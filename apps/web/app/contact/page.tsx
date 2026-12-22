@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function ContactPage() {
   return (
     <div className={styles.page}>
-      <main className={styles.shell}>
+      <header className="public-nav"><a className="brand" href="/"><span className="brand-mark">✦</span> AI Sales Agent</a><a href="/login" className="primary-link">Đăng nhập</a></header><main className={styles.shell}>
         <section className={styles.intro}>
           <h1>Cho chúng tôi biết bạn đang cần gì</h1>
           <p className={styles.lead}>

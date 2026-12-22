@@ -43,3 +43,12 @@ POST /approvals/:id/decision accepts status approved or rejected and only change
 400 validation, 401 authentication, 403 permission, 404 not found, 409 conflict/idempotency, 422 business rule, 429 rate limit, 500 server error, 503 dependency unavailable.
 
 Retry policy belongs to n8n. Do not blindly retry non-idempotent actions.
+
+## Khoa WF-19..24 integration
+- POST /auth/login (public), GET /auth/me (JWT)
+- GET /dashboard/overview, /dashboard/charts, /dashboard/insights: API key + JWT + role admin/manager; organization derived from JWT
+- GET /leads, GET /approvals/pending, POST /approvals/:id/decision: API key + JWT, sale/manager/admin; quote decision writes outbox atomically
+- GET /sales-actions/recommendations, /sales-actions/approved, /sales-actions/retention: API key + JWT
+- POST /sales-actions/approved/:id/sent: API key + JWT, { leadId, consent: true }; call only after actual quote delivery, with consent
+- POST /sales-actions/followups/:id/cancel: API key + JWT, only while pending
+- Shared SQL functions wf19_claim/store/complete, wf22_apply, wf21_claim/complete: transactional outbox; see migration 004 and HUONG_DAN_KHOA.md.

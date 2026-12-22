@@ -1,1 +1,16 @@
-import {IsIn,IsOptional,IsString,IsUUID} from 'class-validator'; export class ApprovalDecisionDto { @IsIn(['approved','rejected']) status!: 'approved'|'rejected'; @IsUUID() approvedBy!:string; @IsOptional() @IsString() decisionNote?:string; }
+import {
+  IsIn,
+  IsOptional,
+  MaxLength,
+  IsString,
+} from 'class-validator';
+
+export class ApprovalDecisionDto {
+  @IsIn(['approved', 'rejected'])
+  status!: 'approved' | 'rejected';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  decisionNote?: string;
+}

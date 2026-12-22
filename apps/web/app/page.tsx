@@ -1,19 +1,4 @@
-const services = [
-  ['NestJS API', 'http://localhost:3000/api/v1/health', 'Core API Gateway'],
-  ['PostgreSQL', 'localhost:5432', 'Shared state + pgvector'],
-  ['n8n', 'http://localhost:5678', 'Automation / Orchestration'],
-  ['Next.js', 'http://localhost:3001', 'Dashboard / Human approval'],
-];
-
+const features = [ ['◎','Customer 360','Quản lý thông tin khách hàng và theo dõi tương tác.'], ['✦','AI Recommendations','Phân tích dữ liệu và đề xuất hành động kinh doanh.'], ['◷','Sales Automation','Theo dõi báo giá và hỗ trợ chăm sóc khách hàng.'] ];
 export default function HomePage() {
-  return <main style={{ maxWidth: 1100, margin: '0 auto', padding: 48 }}>
-    <p style={{ fontWeight: 700, color: '#4f46e5' }}>AI SALES AGENT & CUSTOMER 360</p>
-    <h1 style={{ fontSize: 42 }}>Foundation Dashboard</h1>
-    <p style={{ color: '#6b7280', maxWidth: 720 }}>Sprint 1 baseline: NestJS + Next.js + n8n + PostgreSQL/pgvector. Các workflow AI sẽ được tích hợp theo Product Backlog.</p>
-    <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(240px,1fr))', gap: 16, marginTop: 32 }}>
-      {services.map(([name, endpoint, purpose]) => <article key={name} style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 16, padding: 20 }}>
-        <h2>{name}</h2><p style={{ color: '#6b7280' }}>{purpose}</p><code>{endpoint}</code>
-      </article>)}
-    </section>
-  </main>;
+ return <div className="landing"><header className="public-nav"><a className="brand" href="/"><span className="brand-mark">✦</span> AI Sales Agent</a><nav><a href="/contact">Liên hệ</a><a className="primary-link" href="/login">Đăng nhập ↗</a></nav></header><main className="landing-main"><section className="hero"><div><span className="eyebrow">AI-POWERED · CUSTOMER 360</span><h1>Bán hàng thông minh.<br/><em>Kết nối sâu hơn.</em></h1><p>Không gian làm việc hợp nhất dữ liệu khách hàng, phân tích AI và tự động hóa quy trình kinh doanh.</p><div className="hero-actions"><a className="primary-link" href="/login">Vào workspace →</a><a className="secondary-link" href="/contact">Nhận tư vấn</a></div></div><div className="hero-visual" aria-hidden="true"><div className="visual-top"><span>✦ AI Sales Workspace</span><span>Customer 360</span></div><div className="visual-orbit"><div className="motion-orbit" /><div className="motion-orbit motion-orbit-inner" /><div className="motion-core">✦</div></div><div className="visual-bottom"><span>◎ Customer</span><span>↗ Analytics</span><span>◷ Automation</span></div></div></section><section className="feature-grid">{features.map(([icon,title,desc])=><article key={title}><span className="metric-icon">{icon}</span><h2>{title}</h2><p>{desc}</p></article>)}</section></main><footer className="landing-footer">AI Sales Agent & Customer 360 · Sales Workspace</footer></div>;
 }

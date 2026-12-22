@@ -1,3 +1,5 @@
+import './globals.css';
+import './motion.css';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -6,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="vi"><body style={{ margin: 0, fontFamily: 'Arial, sans-serif', background: '#f5f7fb', color: '#111827' }}>{children}</body></html>;
+  return <html lang="vi"><body>{children}</body></html>;
 }

@@ -1,0 +1,317 @@
+{
+  "name": "WF-24: System Logging & Alerts",
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Ho_Chi_Minh"
+  },
+  "versionId": "77361438-7361-46d5-a566-71879c90b097",
+  "id": "yl6ODyZwKbDhTWJK",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f06ddb67-58e9-4d86-ba6e-75b58e326e57",
+      "name": "Error Trigger"
+    },
+    {
+      "id": "8aabf112-c7dc-427c-9857-fe8d6d12be1a",
+      "name": "Normalize Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const e=$json.execution||{},w=$json.workflow||{},er=e.error||$json.error||$json.trigger?.error||{};\nconst m=String(er.message||'Unknown error').replace(/(Bearer\\s+|gsk_)[A-Za-z0-9_.-]+/gi,'[REDACTED]').slice(0,1000);\nconst code=Number(er.httpCode||er.statusCode||er.status||0);\nconst retryable=[408,429,500,502,503,504].includes(code)||/timeout|timed out|econnreset|econnrefused|network|socket|rate limit|service unavailable/i.test(m);\nconst corr=String($json.correlation_id||e.data?.correlation_id||'');\nreturn {json:{workflow_name:String(w.name||'Unknown workflow'),workflow_id:String(w.id||''),execution_id:String(e.id||''),failed_node:String(e.lastNodeExecuted||er.node?.name||'Unknown node'),error_message:m,error_name:String(er.name||'Error'),correlation_id:/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(corr)?corr:null,retryable,severity:retryable?'HIGH':'CRITICAL',action:retryable?'CHECK_SOURCE_RETRY':'ALERT_ONLY',occurred_at:new Date().toISOString()}};"
+      }
+    },
+    {
+      "id": "0640b4ed-eef4-4355-b7e4-2ece5601a22f",
+      "name": "PostgreSQL - Log Error and Outbox",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        560,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH data AS (SELECT $1::jsonb AS d,coalesce(($1::jsonb->>'correlation_id')::uuid,gen_random_uuid()) AS corr),\nins AS (\nINSERT INTO workflow_runs(organization_id,workflow_key,n8n_execution_id,status,correlation_id,error,finished_at)\nSELECT (SELECT organization_id FROM sales_workflow_config LIMIT 1),'WF-24',nullif(d->>'execution_id',''),'failed',corr,d,now() FROM data\nRETURNING id,organization_id,correlation_id,error),\nevt AS (\nINSERT INTO event_outbox(organization_id,event_name,aggregate_type,aggregate_id,correlation_id,payload)\nSELECT organization_id,'wf24.system.error','workflow_run',id,correlation_id,error FROM ins\n)\nSELECT id,correlation_id,(SELECT alert_email FROM sales_workflow_config LIMIT 1) AS alert_email FROM ins",
+        "options": {
+          "queryReplacement": "={{ [JSON.stringify($json)] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "5RxORXRRLNG0gZCF",
+          "name": "Postgres account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "d16e04f3-817c-49b5-939b-5fbf5070bd40",
+      "name": "Prepare Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        840,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const e=$('Normalize Error').item.json;\nreturn {json:{...e,log_status:$json.id?'LOGGED':'DB_WRITE_FAILED',correlation_id:$json.correlation_id||e.correlation_id||'unavailable',alert_email:$json.alert_email}};"
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.alert_email }}",
+        "emailType": "text",
+        "subject": "={{ \"[WF-24] \"+$json.severity+\" \"+$json.workflow_name }}",
+        "message": "={{ JSON.stringify({workflow:$json.workflow_name,node:$json.failed_node,error:$json.error_message,execution:$json.execution_id,correlation:$json.correlation_id,action:$json.action,log:$json.log_status},null,2) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "f0498b46-a378-47f7-af10-0dd03e6ac6c5",
+      "name": "Send Error Alert Email",
+      "webhookId": "cb121999-a7ab-41dd-940a-ef1c8d575e4d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "8tLEPPznEsB99CEx",
+          "name": "Gmail account"
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "name": "Schedule - Backend Alerts",
+      "id": "e7296c51-8da2-4029-bfa4-dad0f6e8cbab",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        400
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "PostgreSQL - Claim Backend Alerts",
+      "id": "89a3fe9e-cc5b-4238-8cda-26f4d7221f3c",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        280,
+        400
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH stale AS (\n UPDATE wf24_backend_alerts SET state='needs_review',updated_at=now()\n WHERE state='sending' AND updated_at<now()-interval '2 hours'\n), due AS (\n SELECT a.id,c.alert_email FROM wf24_backend_alerts a JOIN sales_workflow_config c ON a.organization_id=c.organization_id OR a.organization_id IS NULL\n WHERE a.state='pending' ORDER BY a.created_at LIMIT 20 FOR UPDATE OF a SKIP LOCKED\n)\nUPDATE wf24_backend_alerts a SET state='sending',updated_at=now() FROM due WHERE a.id=due.id RETURNING a.id,a.correlation_id,a.details,due.alert_email;",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "5RxORXRRLNG0gZCF",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "name": "Gmail - Backend Error Alert",
+      "id": "6d79d009-1ac9-4375-9021-fadee1224ca4",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        400
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.alert_email }}",
+        "emailType": "text",
+        "subject": "={{ \"[WF-24] Backend \"+$json.details.severity }}",
+        "message": "={{ JSON.stringify({...$json.details,correlation_id:$json.correlation_id},null,2) }}",
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "8tLEPPznEsB99CEx",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "name": "PostgreSQL - Mark Alert Sent",
+      "id": "68c1ccef-ec89-4d28-b5c1-8f6fa716fccf",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1080,
+        400
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE wf24_backend_alerts SET state='sent',updated_at=now() WHERE id=$1::uuid AND state='sending' RETURNING id,state",
+        "options": {
+          "queryReplacement": "={{ [$('PostgreSQL - Claim Backend Alerts').item.json.id] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "5RxORXRRLNG0gZCF",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "29519214-41f9-42c6-8d41-c349d59f2fe1",
+              "leftValue": "={{ !!$json.id && !!$json.alert_email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "df791c60-3071-4cda-bc4c-8a0b00dc014c",
+      "name": "IF - Has Valid Alert",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        520,
+        400
+      ]
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalize Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Error": {
+      "main": [
+        [
+          {
+            "node": "PostgreSQL - Log Error and Outbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PostgreSQL - Log Error and Outbox": {
+      "main": [
+        [
+          {
+            "node": "Prepare Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Alert": {
+      "main": [
+        [
+          {
+            "node": "Send Error Alert Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule - Backend Alerts": {
+      "main": [
+        [
+          {
+            "node": "PostgreSQL - Claim Backend Alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PostgreSQL - Claim Backend Alerts": {
+      "main": [
+        [
+          {
+            "node": "IF - Has Valid Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail - Backend Error Alert": {
+      "main": [
+        [
+          {
+            "node": "PostgreSQL - Mark Alert Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Has Valid Alert": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Backend Error Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {}
+}
