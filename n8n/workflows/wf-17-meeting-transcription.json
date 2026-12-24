@@ -94,7 +94,7 @@
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Bearer YOUR_GROQ_API_KEY_HERE"
+              "value": "={{ \"Bearer \" + ($env.GROQ_API_KEY || \"\") }}"
             }
           ]
         },
@@ -159,7 +159,7 @@
           "parameters": [
             {
               "name": "Authorization",
-              "value": "Bearer YOUR_GROQ_API_KEY_HERE"
+              "value": "={{ \"Bearer \" + ($env.GROQ_API_KEY || \"\") }}"
             }
           ]
         },
@@ -314,6 +314,54 @@
       "id": "ff678210-ed22-446b-a0e8-77072de75283",
       "name": "Form",
       "webhookId": "7033006d-f2d1-441f-9657-18cf7ef87524"
+    },
+    {
+      "parameters": {
+        "content": "## WF-17: Meeting-to-Execution Agent (Đức)\n- **Trigger:** n8n Form Upload Audio (`.mp3`, `.wav`, `.m4a`)\n- **Pipeline:** Validate File → **Groq Whisper STT** (`$env.GROQ_API_KEY`) → Pre-clean Text → **Groq LLM Extract Action Items** → Parse & Normalize Tasks → Branch `Has Action Items?`: **Create Jira Issue** + **Slack Meeting Report** → Form Completion.\n- **Error Handling:** `Error Trigger` tự động ghi log lỗi vào bảng `workflow_runs`.",
+        "height": 190,
+        "width": 880,
+        "color": 5
+      },
+      "id": "a9c28af4-798a-56ea-89bd-ce1f808b4694",
+      "name": "Note WF-17",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        -360
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b1e0a97c-bc8d-5728-a503-048bfd7132c9",
+      "name": "Error Trigger (WF-17)",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO workflow_runs (organization_id, workflow_key, status, input, error, finished_at)\nVALUES (\n  (SELECT id FROM organizations LIMIT 1),\n  'WF-17',\n  'failed',\n  '{}'::jsonb,\n  jsonb_build_object('message', '{{ ($json.execution?.error?.message || \"Unknown workflow error\").replace(/'/g, \"''\") }}', 'node', '{{ ($json.execution?.lastNodeExecuted || \"unknown\").replace(/'/g, \"''\") }}'),\n  NOW()\n);",
+        "options": {}
+      },
+      "id": "c29349a2-9362-5f09-a45a-edeb3bb84977",
+      "name": "Postgres - Log Error (WF-17)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        -120,
+        420
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "vSw0PDjZXtCS8QKJ",
+          "name": "Postgres account"
+        }
+      }
     }
   ],
   "pinData": {},
@@ -447,6 +495,17 @@
         [
           {
             "node": "Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger (WF-17)": {
+      "main": [
+        [
+          {
+            "node": "Postgres - Log Error (WF-17)",
             "type": "main",
             "index": 0
           }
