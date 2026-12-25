@@ -5,12 +5,49 @@ import { useState, useEffect, useRef } from 'react';
 interface Message {
   role: 'ai' | 'user';
   text: string;
-  source?: string;
   timestamp: string;
 }
 
+const VOICE_OPTIONS = [
+  {
+    id: 'vn-trucly-female',
+    name: 'Trúc Ly',
+    role: 'Lễ tân nữ · Dịu dàng',
+    orb: 'from-sky-400 via-blue-500 to-cyan-400',
+  },
+  {
+    id: 'vn-minhquan-male',
+    name: 'Minh Quân',
+    role: 'Tư vấn nam · Tin cậy',
+    orb: 'from-slate-600 via-sky-700 to-slate-800',
+  },
+  {
+    id: 'vn-hoaimy-female',
+    name: 'Hoài My',
+    role: 'Nữ miền Nam · Ấm áp',
+    orb: 'from-teal-400 via-emerald-500 to-cyan-500',
+  },
+  {
+    id: 'vn-sontung-mtp',
+    name: 'Sơn Tùng M-TP',
+    role: 'Giọng nam · Năng động',
+    orb: 'from-amber-400 via-orange-500 to-rose-400',
+  },
+  {
+    id: 'vn-domixi',
+    name: 'Độ Mixi',
+    role: 'Giọng nam · Tự nhiên',
+    orb: 'from-emerald-500 via-teal-600 to-sky-600',
+  },
+];
+
+const QUICK_QUESTIONS = [
+  { label: 'Giá gói Pro', text: 'Bảng giá gói Pro bao gồm những tính năng gì?' },
+  { label: 'Dùng thử 14 ngày', text: 'Chính sách dùng thử 14 ngày miễn phí hoạt động như thế nào?' },
+  { label: 'Tích hợp CRM', text: 'Hệ thống có hỗ trợ tích hợp CRM và triển khai hạ tầng riêng không?' },
+];
+
 export default function InteractiveAiConsole() {
-  const [activeMode, setActiveMode] = useState<'voice' | 'agent'>('voice');
   const [selectedVoice, setSelectedVoice] = useState('vn-trucly-female');
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -18,58 +55,32 @@ export default function InteractiveAiConsole() {
   const [isRecording, setIsRecording] = useState(false);
   const [audioError, setAudioError] = useState('');
 
-  const [agentInput, setAgentInput] = useState(
-    'Quy đổi 1500 USD gói Enterprise sang VND và đề xuất kịch bản tư vấn',
-  );
-  const [agentLoading, setAgentLoading] = useState(false);
-  const [agentResult, setAgentResult] = useState<any>(null);
-
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const recognitionRef = useRef<any>(null);
 
   const [messages, setMessages] = useState<Message[]>([
     {
       role: 'ai',
-      text: 'Xin chào, tôi là trợ lý tổng đài AI Sales Agent. Bạn có thể chọn câu hỏi gợi ý hoặc bấm biểu tượng micro để trò chuyện trực tiếp về bảng giá, dùng thử và triển khai.',
-      source: 'Trợ lý tư vấn',
+      text: 'Xin chào! Chọn giọng nói bên trái và bấm câu hỏi gợi ý hoặc nói qua micro để nghe thử ngay.',
       timestamp: 'Sẵn sàng',
     },
   ]);
 
-  const quickQuestions = [
-    { label: 'Bảng giá gói Pro', text: 'Bảng giá gói Pro bao gồm những tính năng gì?' },
-    { label: 'Dùng thử 14 ngày', text: 'Chính sách dùng thử 14 ngày miễn phí hoạt động như thế nào?' },
-    { label: 'Tích hợp CRM & Bảo mật', text: 'Hệ thống có hỗ trợ tích hợp CRM và triển khai hạ tầng riêng không?' },
-  ];
-
-  const voiceOptions = [
-    { id: 'vn-trucly-female', name: 'Trúc Ly · Lễ tân nữ' },
-    { id: 'vn-minhquan-male', name: 'Minh Quân · Tư vấn nam' },
-    { id: 'vn-hoaimy-female', name: 'Hoài My · Miền Nam' },
-    { id: 'vn-sontung-mtp', name: 'Sơn Tùng M-TP · Giọng nam trẻ' },
-    { id: 'vn-domixi', name: 'Độ Mixi · Giọng nam năng động' },
-    { id: 'vn-jack-j97', name: 'Jack J97 · Giọng miền Tây' },
-  ];
+  const activeVoice = VOICE_OPTIONS.find((v) => v.id === selectedVoice) || VOICE_OPTIONS[0];
 
   function playAudioFromBase64(base64: string, mimeType = 'audio/mpeg') {
     if (!base64) return;
     try {
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
+      if (audioRef.current) audioRef.current.pause();
       const audio = new Audio(`data:${mimeType};base64,${base64}`);
       audioRef.current = audio;
-
       audio.onplay = () => setIsPlayingAudio(true);
       audio.onended = () => setIsPlayingAudio(false);
       audio.onerror = () => {
         setIsPlayingAudio(false);
         setAudioError('Không thể phát âm thanh trên trình duyệt.');
       };
-
-      audio.play().catch(() => {
-        setIsPlayingAudio(false);
-      });
+      audio.play().catch(() => setIsPlayingAudio(false));
     } catch {
       setIsPlayingAudio(false);
     }
@@ -90,30 +101,27 @@ export default function InteractiveAiConsole() {
     setAudioError('');
     stopAudio();
 
-    const userMsg: Message = {
-      role: 'user',
-      text,
-      timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
-    };
-
-    setMessages((prev) => [...prev, userMsg]);
+    setMessages((prev) => [
+      ...prev,
+      {
+        role: 'user',
+        text,
+        timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+      },
+    ]);
     setIsLoading(true);
 
     try {
       const res = await fetch('/api/demo/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query: text,
-          voice_id: selectedVoice,
-        }),
+        body: JSON.stringify({ query: text, voice_id: selectedVoice }),
       });
-
       const data = await res.json();
       const aiReply =
         data?.data?.speech_response ||
         data?.speech_response ||
-        'Đã ghi nhận yêu cầu. Hệ thống sẽ phản hồi chi tiết ngay.';
+        'Đã ghi nhận yêu cầu. Hệ thống sẽ phản hồi ngay.';
 
       const audioBase64 = data?.data?.tts_audio?.audio_base64 || data?.tts_audio?.audio_base64;
       const mimeType = data?.data?.tts_audio?.mime_type || data?.tts_audio?.mime_type || 'audio/mpeg';
@@ -123,21 +131,17 @@ export default function InteractiveAiConsole() {
         {
           role: 'ai',
           text: aiReply,
-          source: 'Trợ lý tư vấn · Phản hồi trực tiếp',
           timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
         },
       ]);
 
-      if (audioBase64) {
-        playAudioFromBase64(audioBase64, mimeType);
-      }
+      if (audioBase64) playAudioFromBase64(audioBase64, mimeType);
     } catch {
       setMessages((prev) => [
         ...prev,
         {
           role: 'ai',
-          text: 'Không thể kết nối đến máy chủ Voice AI. Vui lòng thử lại sau giây lát.',
-          source: 'Hệ thống',
+          text: 'Chưa thể kết nối tới tổng đài lúc này. Vui lòng thử lại.',
           timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
         },
       ]);
@@ -152,7 +156,7 @@ export default function InteractiveAiConsole() {
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
-      setAudioError('Trình duyệt không hỗ trợ nhận diện giọng nói. Vui lòng nhập văn bản.');
+      setAudioError('Trình duyệt không hỗ trợ micro. Vui lòng nhập văn bản.');
       return;
     }
 
@@ -167,7 +171,6 @@ export default function InteractiveAiConsole() {
       recognitionRef.current = recognition;
       recognition.lang = 'vi-VN';
       recognition.interimResults = false;
-
       recognition.onstart = () => {
         setIsRecording(true);
         setAudioError('');
@@ -187,26 +190,6 @@ export default function InteractiveAiConsole() {
     }
   }
 
-  async function handleRunAgent() {
-    if (!agentInput.trim() || agentLoading) return;
-    setAgentLoading(true);
-    setAgentResult(null);
-
-    try {
-      const res = await fetch('/api/demo/agent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ input: agentInput.trim() }),
-      });
-      const data = await res.json();
-      setAgentResult(data?.data || data);
-    } catch {
-      setAgentResult({ error: 'Không thể kết nối tới trợ lý tự động hóa. Vui lòng thử lại.' });
-    } finally {
-      setAgentLoading(false);
-    }
-  }
-
   useEffect(() => {
     return () => {
       stopAudio();
@@ -219,235 +202,176 @@ export default function InteractiveAiConsole() {
   }, []);
 
   return (
-    <div className="w-full overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs">
-      {/* Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-4 py-3">
-        <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-0.5">
-          <button
-            type="button"
-            onClick={() => {
-              stopAudio();
-              setActiveMode('voice');
-            }}
-            className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-              activeMode === 'voice'
-                ? 'bg-white text-[#0f172a] shadow-2xs'
-                : 'text-slate-600 hover:text-[#0f172a]'
-            }`}
-          >
-            Trợ lý thoại
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              stopAudio();
-              setActiveMode('agent');
-            }}
-            className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-              activeMode === 'agent'
-                ? 'bg-white text-[#0f172a] shadow-2xs'
-                : 'text-slate-600 hover:text-[#0f172a]'
-            }`}
-          >
-            Tự động hóa
-          </button>
+    <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-elevated">
+      <div className="grid grid-cols-1 lg:grid-cols-12">
+        {/* Left: ElevenLabs-style Visual Voice Picker */}
+        <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-200/80 bg-[#f8fafc] p-4 sm:p-5">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-xs font-semibold text-[#0f172a]">Chọn giọng nói</span>
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+              Trực tuyến
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-2">
+            {VOICE_OPTIONS.map((v) => {
+              const isSelected = selectedVoice === v.id;
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => setSelectedVoice(v.id)}
+                  className={`flex items-center gap-3 rounded-xl border p-2.5 text-left transition-all cursor-pointer ${
+                    isSelected
+                      ? 'border-[#0369a1] bg-white shadow-xs ring-1 ring-[#0369a1]/15'
+                      : 'border-transparent bg-white/60 hover:bg-white hover:border-slate-200'
+                  }`}
+                >
+                  <span
+                    className={`h-8 w-8 shrink-0 rounded-full bg-gradient-to-br ${v.orb} shadow-inner`}
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-semibold text-[#0f172a]">{v.name}</p>
+                    <p className="truncate text-[11px] text-slate-500">{v.role}</p>
+                  </div>
+                  {isSelected && (
+                    <svg className="h-4 w-4 shrink-0 text-[#0369a1]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="flex items-center gap-1.5 text-xs text-slate-500">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-          <span className="text-[11px] font-medium">Trực tuyến</span>
-        </div>
-      </div>
+        {/* Right: Clean Interactive Voice & Chat Stage */}
+        <div className="lg:col-span-8 flex flex-col justify-between bg-white">
+          {/* Active Speaker Header */}
+          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+            <div className="flex items-center gap-3">
+              <span
+                className={`h-7 w-7 rounded-full bg-gradient-to-br ${activeVoice.orb}`}
+                aria-hidden="true"
+              />
+              <div>
+                <p className="text-sm font-semibold text-[#0f172a]">{activeVoice.name}</p>
+                <p className="text-[11px] text-slate-500">{activeVoice.role}</p>
+              </div>
+            </div>
 
-      {activeMode === 'voice' ? (
-        <div className="flex flex-col">
-          {/* Voice selector row */}
-          <div className="flex items-center justify-between gap-3 border-b border-zinc-100 px-4 py-2.5 text-xs">
-            <label htmlFor="demo-voice-select" className="font-medium text-zinc-600">
-              Giọng phản hồi
-            </label>
-            <div className="flex items-center gap-2">
-              <select
-                id="demo-voice-select"
-                value={selectedVoice}
-                onChange={(e) => setSelectedVoice(e.target.value)}
-                className="rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs font-medium text-zinc-900 outline-none focus:border-blue-600"
-              >
-                {voiceOptions.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.name}
-                  </option>
-                ))}
-              </select>
-              {isPlayingAudio && (
+            {isPlayingAudio ? (
+              <div className="flex items-center gap-3">
+                <div className="flex items-end gap-[3px] h-4" aria-hidden="true">
+                  <span className="w-[2px] rounded-full bg-[#0369a1] animate-soundwave-1" />
+                  <span className="w-[2px] rounded-full bg-[#0369a1] animate-soundwave-2" />
+                  <span className="w-[2px] rounded-full bg-[#0369a1] animate-soundwave-3" />
+                  <span className="w-[2px] rounded-full bg-[#0369a1] animate-soundwave-4" />
+                </div>
                 <button
                   type="button"
                   onClick={stopAudio}
-                  className="rounded-md border border-zinc-200 px-2 py-1 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50"
+                  className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
                   Dừng phát
                 </button>
-              )}
-            </div>
+              </div>
+            ) : (
+              <span className="text-xs text-slate-400">Nghe thử trực tiếp</span>
+            )}
           </div>
 
-          {/* Conversation thread (compact, balanced height without dead white space) */}
-          <div className="h-[190px] space-y-3 overflow-y-auto px-4 py-4">
+          {/* Messages */}
+          <div className="h-[190px] space-y-3 overflow-y-auto px-5 py-4">
             {messages.map((msg, idx) => (
               <div
                 key={idx}
                 className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
               >
                 <div
-                  className={`max-w-[85%] rounded-lg px-3.5 py-2.5 text-[13px] leading-relaxed ${
+                  className={`max-w-[82%] rounded-xl px-3.5 py-2.5 text-[13px] leading-relaxed ${
                     msg.role === 'user'
                       ? 'bg-[#0369a1] text-white'
-                      : 'border border-slate-200 bg-slate-50 text-[#0f172a]'
+                      : 'border border-slate-200/80 bg-[#f8fafc] text-[#0f172a]'
                   }`}
                 >
                   {msg.text}
                 </div>
-                <div className="mt-1 flex items-center gap-1.5 text-[11px] text-zinc-400">
-                  <span>{msg.timestamp}</span>
-                  {msg.source && <span>· {msg.source}</span>}
-                </div>
               </div>
             ))}
             {isLoading && (
-              <div className="flex items-center gap-2 text-xs text-zinc-500">
-                <span className="h-1.5 w-1.5 rounded-full bg-zinc-400 animate-pulse" />
-                <span>Đang truy vấn RAG và tổng hợp giọng nói...</span>
+              <div className="flex items-center gap-2 text-xs text-slate-500">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#0369a1] animate-pulse" />
+                <span>Đang trả lời...</span>
               </div>
             )}
           </div>
 
-          {/* Quick prompts */}
-          <div className="flex flex-wrap gap-1.5 border-t border-zinc-100 bg-zinc-50/50 px-4 py-2.5">
-            {quickQuestions.map((q) => (
-              <button
-                key={q.label}
-                type="button"
-                disabled={isLoading}
-                onClick={() => handleSendQuery(q.text)}
-                className="rounded-md border border-zinc-200 bg-white px-2.5 py-1 text-xs text-zinc-700 hover:border-zinc-300 hover:text-zinc-950 transition-colors disabled:opacity-50"
-              >
-                {q.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Input bar */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSendQuery();
-            }}
-            className="flex items-center gap-2 border-t border-zinc-200 p-3"
-          >
-            <button
-              type="button"
-              onClick={toggleSpeechRecognition}
-              title={isRecording ? 'Dừng ghi âm' : 'Nói bằng micro'}
-              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md border transition-colors ${
-                isRecording
-                  ? 'border-red-300 bg-red-50 text-red-600'
-                  : 'border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:text-zinc-950'
-              }`}
-            >
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.75}
-                  d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"
-                />
-              </svg>
-            </button>
-
-            <input
-              type="text"
-              value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              placeholder="Nhập câu hỏi tư vấn sản phẩm hoặc dịch vụ..."
-              className="h-9 flex-1 rounded-md border border-zinc-200 bg-zinc-50 px-3 text-[13px] text-zinc-950 placeholder:text-zinc-400 outline-none focus:border-blue-600 focus:bg-white transition-colors"
-            />
-
-            <button
-              type="submit"
-              disabled={isLoading || !inputText.trim()}
-              className="h-9 rounded-md bg-[#0369a1] px-4 text-xs font-semibold text-white hover:bg-[#075985] transition-colors disabled:bg-slate-100 disabled:text-slate-400 cursor-pointer disabled:cursor-not-allowed"
-            >
-              Gửi
-            </button>
-          </form>
-
-          {audioError && (
-            <div className="border-t border-red-100 bg-red-50 px-4 py-2 text-xs text-red-700">
-              {audioError}
+          {/* Quick Chips + Input */}
+          <div className="border-t border-slate-100 bg-[#f8fafc]/60 p-4 space-y-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {QUICK_QUESTIONS.map((q) => (
+                <button
+                  key={q.label}
+                  type="button"
+                  disabled={isLoading}
+                  onClick={() => handleSendQuery(q.text)}
+                  className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:border-[#0369a1] hover:text-[#0369a1] transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  {q.label}
+                </button>
+              ))}
             </div>
-          )}
-        </div>
-      ) : (
-        <div className="space-y-4 p-4">
-          <div className="space-y-1.5">
-            <label htmlFor="demo-agent-input" className="block text-xs font-medium text-zinc-700">
-              Nhập yêu cầu xử lý tự động
-            </label>
-            <textarea
-              id="demo-agent-input"
-              rows={3}
-              value={agentInput}
-              onChange={(e) => setAgentInput(e.target.value)}
-              className="w-full rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-[13px] text-zinc-950 outline-none focus:border-blue-600 focus:bg-white transition-colors"
-            />
-          </div>
 
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-500">
-              Tự động lập kế hoạch và đề xuất hành động
-            </span>
-            <button
-              type="button"
-              onClick={handleRunAgent}
-              disabled={agentLoading || !agentInput.trim()}
-              className="rounded-md bg-[#0369a1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#075985] transition-colors disabled:bg-slate-100 disabled:text-slate-400 cursor-pointer disabled:cursor-not-allowed"
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSendQuery();
+              }}
+              className="flex items-center gap-2"
             >
-              {agentLoading ? 'Đang xử lý...' : 'Thực thi'}
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={toggleSpeechRecognition}
+                title={isRecording ? 'Dừng ghi âm' : 'Nói bằng micro'}
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
+                  isRecording
+                    ? 'border-red-300 bg-red-50 text-red-600'
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-[#0f172a]'
+                }`}
+              >
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"
+                  />
+                </svg>
+              </button>
 
-          <div className="min-h-[168px] rounded-lg border border-zinc-200 bg-zinc-50 p-3.5 text-xs">
-            {agentResult ? (
-              agentResult.error ? (
-                <p className="text-red-700">{agentResult.error}</p>
-              ) : (
-                <div className="space-y-2.5 text-zinc-700">
-                  {agentResult.task_title && (
-                    <p className="font-semibold text-zinc-950">{agentResult.task_title}</p>
-                  )}
-                  {agentResult.react_trace?.thought && (
-                    <p className="leading-relaxed text-zinc-600">
-                      <span className="font-medium text-zinc-900">Phân tích: </span>
-                      {agentResult.react_trace.thought}
-                    </p>
-                  )}
-                  {agentResult.content && (
-                    <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-md border border-zinc-200 bg-white p-2.5 font-mono text-[11px] text-zinc-800">
-                      {typeof agentResult.content === 'string'
-                        ? agentResult.content
-                        : JSON.stringify(agentResult.content, null, 2)}
-                    </pre>
-                  )}
-                </div>
-              )
-            ) : (
-              <p className="text-zinc-400">
-                Kết quả phân tích và đề xuất hành động sẽ hiển thị tại đây.
-              </p>
-            )}
+              <input
+                type="text"
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+                placeholder="Nhập câu hỏi hoặc bấm micro để nói..."
+                className="h-10 flex-1 rounded-lg border border-slate-200 bg-white px-3.5 text-sm text-[#0f172a] placeholder:text-slate-400 outline-none focus:border-[#0369a1] transition-colors"
+              />
+
+              <button
+                type="submit"
+                disabled={isLoading || !inputText.trim()}
+                className="h-10 rounded-lg bg-[#0369a1] px-4 text-xs font-semibold text-white hover:bg-[#075985] transition-colors disabled:bg-slate-200 disabled:text-slate-500 cursor-pointer disabled:cursor-not-allowed"
+              >
+                Gửi
+              </button>
+            </form>
+
+            {audioError && <p className="text-xs text-red-600">{audioError}</p>}
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
