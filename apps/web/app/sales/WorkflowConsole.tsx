@@ -300,29 +300,29 @@ export default function WorkflowConsole({
 
     if (scenario === 'retail') {
       if (wf === 'wf01') {
-        return `Dạ em chào anh chị ${leadName}! Em là ${agentName} từ Cửa Hàng Công Nghệ TechZone. Em thấy mình vừa quan tâm iPhone 16 Series và MacBook chính hãng, em có thể hỗ trợ tư vấn phiên bản và ưu đãi tốt nhất cho mình ạ?`;
+        return `Chào anh chị ${leadName}, em là ${agentName} từ TechZone. Em hỗ trợ tư vấn giá và ưu đãi iPhone, MacBook hôm nay ạ?`;
       }
-      return `Dạ, Cửa hàng Công nghệ TechZone xin kính chào quý khách! Em là ${agentName}, rất vui được hỗ trợ anh chị tra cứu giá bán, quà tặng và kiểm tra tồn kho sản phẩm ạ!`;
+      return `TechZone xin chào, em là ${agentName}. Anh chị đang cần tra cứu giá hay tồn kho sản phẩm nào ạ?`;
     }
 
     if (wf === 'wf01') {
-      return `Dạ em chào anh chị ${leadName}! Em là ${agentName} từ đội ngũ giải pháp AI Sales Agent. Em thấy bên mình đang quan tâm giải pháp Tổng đài Voice AI và tự động hóa bán hàng, em có thể hỗ trợ tư vấn chi tiết cho bên mình ạ?`;
+      return `Chào anh chị ${leadName}, em là ${agentName} từ AI Sales Agent. Em gọi hỗ trợ tư vấn giải pháp tổng đài Voice AI cho bên mình ạ.`;
     }
-    return `Dạ, Tổng đài AI Sales Agent xin kính chào quý khách! Em là ${agentName} — trợ lý tiếp nhận cuộc gọi, rất vui được hỗ trợ giải đáp thông tin về bảng giá và tính năng cho anh chị ạ!`;
+    return `Tổng đài AI Sales Agent xin nghe, em là ${agentName}. Em có thể hỗ trợ thông tin bảng giá hay tính năng nào cho anh chị ạ?`;
   }
 
-  // Tự động pre-fetch âm thanh lời chào vào bộ nhớ RAM trình duyệt ngay khi đổi giọng, lead, hoặc kịch bản
+  // Pre-fetch duy nhất 1 lời chào của tab đang mở (debounce 450ms + AbortController) để không gây nghẽn hàng đợi GPU
   useEffect(() => {
-    if (!selectedVoiceId || typeof window === 'undefined') return;
+    if (!selectedVoiceId || callStatus !== 'idle' || typeof window === 'undefined') return;
     const lead = leads.find((l) => l.id === selectedLeadId) || leads[0];
     const leadName = lead ? lead.name : 'Quý khách';
+    const text = getGreetingText(activeWf, selectedVoiceId, leadName, scenarioMode);
+    const key = `${activeWf}:${scenarioMode}:${selectedVoiceId}:${text}`;
 
-    for (const w of ['wf01', 'wf02'] as const) {
-      const text = getGreetingText(w, selectedVoiceId, leadName, scenarioMode);
-      const key = `${w}:${scenarioMode}:${selectedVoiceId}:${text}`;
+    if (audioCacheRef.current.has(key)) return;
 
-      if (audioCacheRef.current.has(key)) continue;
-
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
       fetch('/api/sales/voice-workflows', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -330,6 +330,7 @@ export default function WorkflowConsole({
           action: 'tts',
           payload: { text, voice_id: selectedVoiceId },
         }),
+        signal: controller.signal,
       })
         .then((r) => r.json())
         .then((res) => {
@@ -340,8 +341,13 @@ export default function WorkflowConsole({
           }
         })
         .catch(() => {});
-    }
-  }, [selectedVoiceId, selectedLeadId, leads, scenarioMode]);
+    }, 450);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [activeWf, selectedVoiceId, selectedLeadId, leads, scenarioMode, callStatus]);
 
   const SILENT_WAV_BASE64 =
     'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
@@ -540,13 +546,13 @@ export default function WorkflowConsole({
         const textToDisplay = finalRecognizedText || interim;
         setLiveInterimSpeech(textToDisplay);
 
-        // Reset silence timeout: 800ms of no speech -> auto submit for rapid turn turnaround!
+        // Reset silence timeout: 500ms of no speech -> auto submit for snappy phone turnaround
         if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
         silenceTimerRef.current = setTimeout(() => {
           try {
             recognition.stop();
           } catch {}
-        }, 800);
+        }, 500);
       };
 
       recognition.onend = () => {
@@ -724,10 +730,10 @@ export default function WorkflowConsole({
           })
           .catch(() => null);
 
-    // Chuông chờ nhấc máy 500ms tạo cảm giác tự nhiên như cuộc gọi thật
+    // Chuông chờ nhấc máy 250ms tạo cảm giác tự nhiên nhưng phản hồi cực nhanh
     const [ttsData] = await Promise.all([
       ttsFetchPromise,
-      new Promise((resolve) => setTimeout(resolve, 500)),
+      new Promise((resolve) => setTimeout(resolve, 250)),
     ]);
 
     setCallStatus('connected');
