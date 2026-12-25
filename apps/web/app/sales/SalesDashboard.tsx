@@ -29,7 +29,7 @@ export default function SalesDashboard({
   const tabs = [
     {
       id: 'workflows' as const,
-      title: 'Tổng đài & Trợ lý bán hàng',
+      title: 'Tổng đài Voice AI',
       count: null as string | null,
     },
     {

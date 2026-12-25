@@ -1472,16 +1472,13 @@ export default function WorkflowConsole({
 
       {/* Unified Compact Enterprise Toolbar (replaces 3 stacked headers) */}
       <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        {/* Left: Mode Segmented Control */}
+        {/* Left: Mode Segmented Control (User-facing phone modes only) */}
         <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 self-start">
           {[
             { id: 'wf01' as const, label: 'Gọi tư vấn' },
             { id: 'wf02' as const, label: 'Tổng đài 24/7' },
-            { id: 'wf_engine' as const, label: 'Tự động hóa' },
           ].map((tab) => {
-            const isActive =
-              activeWf === tab.id ||
-              (tab.id === 'wf_engine' && (activeWf === 'wf03' || activeWf === 'wf04'));
+            const isActive = activeWf === tab.id;
             return (
               <button
                 key={tab.id}
