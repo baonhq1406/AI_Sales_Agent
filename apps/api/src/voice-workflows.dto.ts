@@ -107,6 +107,10 @@ export class TriggerWf02Dto {
   @IsOptional()
   @IsString()
   scenario?: string;
+
+  @IsOptional()
+  @IsString()
+  context?: string;
 }
 
 export class TriggerWf03Dto {

@@ -1,7 +1,7 @@
 import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { DatabaseService } from './database.service';
 import {
   CloneVoiceRequestDto,
@@ -15,7 +15,6 @@ import {
 import {
   RETAIL_PRODUCTS,
   generateRetailKnowledgeBase,
-  RetailProduct,
 } from './retail-catalog.data';
 
 export interface VoiceProfile {
@@ -977,31 +976,36 @@ export class VoiceWorkflowsService implements OnModuleInit {
       }
     }
 
+    const historyBlock = dto.context?.trim()
+      ? `Lịch sử hội thoại trước đó trong cùng cuộc gọi (BẮT BUỘC bám sát ngữ cảnh này):\n${dto.context.trim()}\n\n`
+      : '';
     const promptContext = isRetail ? RETAIL_SHOP_KNOWLEDGE_BASE : ragContext;
     const promptSystem = isRetail
-      ? `Bạn là chuyên viên tư vấn bán hàng của Hệ thống Cửa Hàng Công Nghệ TechZone (WF-01 Outbound Call) đang gọi điện tư vấn trực tiếp cho khách hàng ${customerName}.\n` +
+      ? `Bạn là chuyên viên tư vấn bán hàng của Hệ thống Cửa Hàng Công Nghệ TechZone đang gọi điện tư vấn trực tiếp cho khách hàng ${customerName}.\n` +
         `Kho dữ liệu sản phẩm, giá bán, tồn kho và chính sách thực tế của TechZone:\n${promptContext}\n\n` +
-        `Khách hàng vừa nói qua điện thoại: "${customerSpeech}"\n` +
+        `${historyBlock}` +
+        `Khách hàng vừa nói tiếp qua điện thoại: "${customerSpeech}"\n` +
         `QUY TẮC BẮT BUỘC:\n` +
-        `- TRẢ LỜI TRỰC TIẾP, DỨT KHOÁT vào câu hỏi của khách hàng ngay trong cuộc gọi này dựa vào kho dữ liệu trên (về giá hôm nay, màu sắc Titan Sa Mạc/Đen/Tự Nhiên, tồn kho theo chi nhánh Hà Nội/Đà Nẵng/TP.HCM, freeship hỏa tốc 2 giờ, bảo hành 1 đổi 1 trong 30 ngày, tặng sạc 30W, thu cũ đổi mới trợ giá 2 triệu, trả góp 0%).\n` +
-        `- TUYỆT ĐỐI KHÔNG hoãn câu trả lời, KHÔNG hứa hẹn "sẽ gửi qua email" hay "gửi qua zalo". Tất cả thông tin phải được giải thích trực tiếp ngay lập tức bằng giọng nói.\n` +
-        `- Phản hồi ngắn gọn, tự nhiên, trả lời thẳng vào câu hỏi trong 1 câu tiếng Việt (tối đa 22 từ) để đàm thoại trực tiếp siêu tốc real-time.\n` +
+        `- BÁM SÁT NGỮ CẢNH HỘI THOẠI: Nếu khách nói ngắn như "40 triệu được không", "giảm thêm đi", "máy đó còn không", phải hiểu đúng sản phẩm đang bàn ở lịch sử trên — TUYỆT ĐỐI KHÔNG tự nhảy sang iPhone hay sản phẩm khác khi khách đang hỏi MacBook (và ngược lại).\n` +
+        `- THƯƠNG LƯỢNG GIÁ THÔNG MINH: Nếu khách trả giá thấp hơn giá ưu đãi của máy đang hỏi, giải thích lịch sự mức giá ưu đãi tốt nhất hiện tại của đúng dòng máy đó (và gợi ý trả góp 0% hoặc dòng máy hợp ngân sách hơn như MacBook Air M2/M3 nếu khách cần tầm 25-30 triệu).\n` +
+        `- Nếu nhận diện giọng nói bị sai nhẹ vài từ (ví dụ "mỡ bụng" thay vì "M4"), hãy tự hiểu theo ngữ cảnh lịch sử hội thoại.\n` +
+        `- Trả lời trực tiếp, tự nhiên, ngắn gọn trong 1–2 câu tiếng Việt (tối đa 35 từ), KHÔNG hứa "gửi email/zalo sau".\n` +
         `Trả về đúng JSON:\n` +
         `{"intent": "product_inquiry|price_check|stock_check|warranty_query|shipping_query", "sentiment": "positive|neutral|negative", "score_boost": 20, "ai_reply": "..."}`
-      : `Bạn là chuyên viên Telesales AI (WF-01) đang gọi điện thoại tư vấn trực tiếp cho khách hàng ${customerName} (${companyName}).\n` +
+      : `Bạn là chuyên viên Telesales AI đang gọi điện thoại tư vấn trực tiếp cho khách hàng ${customerName} (${companyName}).\n` +
         `Tài liệu tri thức chuẩn của hệ thống:\n${ragContext}\n\n` +
-        `Khách hàng vừa nói qua điện thoại: "${customerSpeech}"\n` +
+        `${historyBlock}` +
+        `Khách hàng vừa nói tiếp qua điện thoại: "${customerSpeech}"\n` +
         `QUY TẮC BẮT BUỘC:\n` +
-        `- TRẢ LỜI TRỰC TIẾP, DỨT KHOÁT vào câu hỏi của khách hàng ngay trong cuộc gọi này dựa vào tài liệu tri thức trên (về giá các gói, tính năng, CRM, bảo mật AES-256 On-Premise, thời gian triển khai 24-48h, hoàn vốn ROI, chuyển máy chuyên viên).\n` +
-        `- TUYỆT ĐỐI KHÔNG hoãn câu trả lời, KHÔNG hứa hẹn "sẽ gửi qua email", "gửi tài liệu qua email", hoặc "gửi qua zalo". Tất cả thông tin phải được giải thích trực tiếp ngay lập tức bằng giọng nói.\n` +
-        `- Bảng giá chuẩn: Starter (2 triệu/tháng cho CRM & Lead), Pro (5 triệu/tháng đầy đủ Voice AI tự động gọi & nghe), Enterprise (15 triệu/tháng máy chủ riêng). Dùng thử 14 ngày miễn phí.\n` +
-        `- Phản hồi ngắn gọn, tự nhiên, trả lời thẳng vào câu hỏi trong 1 câu tiếng Việt (tối đa 22 từ) để đàm thoại trực tiếp siêu tốc real-time.\n` +
+        `- BÁM SÁT NGỮ CẢNH HỘI THOẠI và trả lời trực tiếp vào câu hỏi của khách dựa trên tài liệu tri thức trên.\n` +
+        `- Bảng giá chuẩn: Starter (2 triệu/tháng), Pro (5 triệu/tháng đầy đủ Voice AI), Enterprise (15 triệu/tháng). Dùng thử 14 ngày miễn phí.\n` +
+        `- Trả lời ngắn gọn, tự nhiên trong 1–2 câu tiếng Việt (tối đa 35 từ).\n` +
         `Trả về đúng JSON:\n` +
         `{"intent": "request_proposal|schedule_meeting|budget_constraint|not_interested|ask_feature", "sentiment": "positive|neutral|negative", "score_boost": 20, "ai_reply": "..."}`;
 
     const geminiOut = await this.callGeminiText(promptSystem, {
       jsonMode: true,
-      maxOutputTokens: 90,
+      maxOutputTokens: 220,
       temperature: 0.2,
     });
 
@@ -1164,52 +1168,31 @@ export class VoiceWorkflowsService implements OnModuleInit {
       }
 
       if (process.env.GEMINI_API_KEY) {
-        let personaRole = isRetail
+        const personaRole = isRetail
           ? 'Bạn là Lễ tân & Chuyên viên Chăm sóc Khách hàng của Cửa Hàng Công Nghệ TechZone (Hệ thống đại lý ủy quyền chính hãng).'
-          : 'Bạn là Lễ tân Tổng đài AI (WF-02 Inbound Receptionist) đang tiếp nhận cuộc gọi đến từ khách hàng.';
-        const vid = (selectedVoice.id || '').toLowerCase();
-        if (isRetail) {
-          if (vid.includes('sontung') || vid.includes('mtp')) {
-            personaRole =
-              'Bạn là Sơn Tùng M-TP đại sứ thương hiệu Cửa Hàng Công Nghệ TechZone, phong cách trẻ trung, nhiệt huyết và tự tin.';
-          } else if (vid.includes('jack') || vid.includes('j97')) {
-            personaRole =
-              'Bạn là Jack (J97) đại sứ thương hiệu Cửa Hàng Công Nghệ TechZone, phong cách chân chất miền Tây, ấm áp và gần gũi.';
-          } else if (vid.includes('domixi') || vid.includes('mixi')) {
-            personaRole =
-              'Bạn là Độ Mixi (Tộc trưởng Độ Phùng) đại sứ Cửa Hàng Công Nghệ TechZone, phong cách hài hước, dứt khoát, hào sảng.';
-          }
-        } else {
-          if (vid.includes('sontung') || vid.includes('mtp')) {
-            personaRole =
-              'Bạn là Sơn Tùng M-TP đại sứ tư vấn giải pháp AI Sales Agent, phong cách trẻ trung, năng động, nhiệt huyết và tự tin.';
-          } else if (vid.includes('jack') || vid.includes('j97')) {
-            personaRole =
-              'Bạn là Jack (J97) đại sứ tư vấn giải pháp AI Sales Agent, phong cách chân chất miền Tây, ấm áp, tình cảm và gần gũi.';
-          } else if (vid.includes('domixi') || vid.includes('mixi')) {
-            personaRole =
-              'Bạn là Độ Mixi (Tộc trưởng Độ Phùng) đại sứ tư vấn giải pháp AI Sales Agent, phong cách hài hước, dứt khoát, hào sảng.';
-          }
-        }
+          : 'Bạn là Lễ tân Tổng đài AI đang tiếp nhận cuộc gọi đến từ khách hàng.';
+        const historyBlock = dto.context?.trim()
+          ? `Lịch sử hội thoại trước đó trong cùng cuộc gọi (BẮT BUỘC bám sát ngữ cảnh này):\n${dto.context.trim()}\n\n`
+          : '';
 
         const promptText = isRetail
           ? `${personaRole} Dựa vào kho dữ liệu sản phẩm, giá bán, tồn kho và chính sách của Shop TechZone dưới đây:\n${ragText}\n\n` +
-            `Khách hàng (${dto.caller_name || 'Quý khách'}) vừa hỏi qua điện thoại: "${userSpeech}"\n` +
+            `${historyBlock}` +
+            `Khách hàng (${dto.caller_name || 'Quý khách'}) vừa hỏi tiếp qua điện thoại: "${userSpeech}"\n` +
             `QUY TẮC BẮT BUỘC:\n` +
-            `- TRẢ LỜI TRỰC TIẾP, RÕ RÀNG vào câu hỏi của người gọi ngay trong cuộc gọi này (về giá hôm nay, màu sắc Titan Sa Mạc/Đen/Tự Nhiên, tồn kho theo chi nhánh Hà Nội/Đà Nẵng/TP.HCM, freeship hỏa tốc 2 giờ, chính sách 1 đổi 1 trong 30 ngày, bảo hành 12 tháng, quà tặng sạc 30W, trả góp 0%, v.v.).\n` +
-            `- TUYỆT ĐỐI KHÔNG hoãn câu trả lời, KHÔNG nói "sẽ gửi qua email" hay "gửi qua zalo". Toàn bộ thông tin đều phải giải đáp trực tiếp bằng lời nói.\n` +
-            `- Trả lời chính xác, súc tích trong 1 câu tiếng Việt (tối đa 22 từ) để đàm thoại trực tiếp siêu tốc real-time.\n` +
-            `Chỉ trả về trực tiếp nội dung câu trả lời bằng tiếng Việt (không kèm markdown, không trích dẫn nguồn).`
-          : `${personaRole} Dựa vào tài liệu tri thức RAG trong PostgreSQL pgvector dưới đây:\n${ragText}\n\n` +
-            `Khách hàng (${dto.caller_name || 'Quý khách'}) vừa hỏi qua điện thoại: "${userSpeech}"\n` +
+            `- BÁM SÁT NGỮ CẢNH HỘI THOẠI: Nếu khách hỏi tiếp ngắn gọn như "40 triệu được không", "giảm thêm không", phải trả lời đúng sản phẩm đang trao đổi ở lịch sử trên — TUYỆT ĐỐI KHÔNG tự nhảy sang iPhone hay sản phẩm khác.\n` +
+            `- Nếu khách trả giá thấp hơn mức ưu đãi hiện tại, giải thích lịch sự giá tốt nhất của đúng sản phẩm đó và gợi ý trả góp 0% hoặc dòng máy phù hợp ngân sách hơn.\n` +
+            `- Nếu nhận diện giọng nói bị nhầm nhẹ từ ngữ (như "mỡ bụng" thay vì "M4"), tự hiểu theo ngữ cảnh cuộc gọi.\n` +
+            `- Trả lời chính xác, tự nhiên trong 1–2 câu tiếng Việt (tối đa 35 từ), không kèm markdown.`
+          : `${personaRole} Dựa vào tài liệu tri thức RAG dưới đây:\n${ragText}\n\n` +
+            `${historyBlock}` +
+            `Khách hàng (${dto.caller_name || 'Quý khách'}) vừa hỏi tiếp qua điện thoại: "${userSpeech}"\n` +
             `QUY TẮC BẮT BUỘC:\n` +
-            `- TRẢ LỜI TRỰC TIẾP, RÕ RÀNG vào câu hỏi của người gọi ngay trong cuộc gọi này (về tính năng, giá gói, bảo mật, tích hợp CRM, dùng thử 14 ngày, hoàn vốn ROI, thời gian triển khai 24-48h, v.v.).\n` +
-            `- TUYỆT ĐỐI KHÔNG hoãn câu trả lời, KHÔNG nói "sẽ gửi qua email", "gửi tài liệu qua email" hay "gửi qua zalo". Toàn bộ thông tin đều phải giải đáp trực tiếp bằng lời nói.\n` +
-            `- Trả lời chính xác, súc tích trong 1 câu tiếng Việt (tối đa 22 từ) để đàm thoại trực tiếp siêu tốc real-time.\n` +
-            `Chỉ trả về trực tiếp nội dung câu trả lời bằng tiếng Việt (không kèm markdown, không trích dẫn nguồn).`;
+            `- BÁM SÁT NGỮ CẢNH HỘI THOẠI và trả lời trực tiếp, chính xác dựa trên tài liệu tri thức.\n` +
+            `- Trả lời ngắn gọn, tự nhiên trong 1–2 câu tiếng Việt (tối đa 35 từ), không kèm markdown.`;
 
         const geminiRag = await this.callGeminiText(promptText, {
-          maxOutputTokens: 80,
+          maxOutputTokens: 180,
           temperature: 0.2,
         });
         if (geminiRag.text) {

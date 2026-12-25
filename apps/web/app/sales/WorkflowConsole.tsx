@@ -48,7 +48,6 @@ export default function WorkflowConsole({
   onApprovalCreated?: () => void;
   currentUser?: UserProfile | null;
 }) {
-  const isAdmin = currentUser?.role === 'admin';
   const [activeWf, setActiveWf] = useState<WorkflowKey>('wf01');
   const [voices, setVoices] = useState<VoiceProfile[]>([]);
   const [selectedVoiceId, setSelectedVoiceId] = useState<string>('vn-trucly-female');
@@ -70,6 +69,10 @@ export default function WorkflowConsole({
   const [callSpeakerState, setCallSpeakerState] = useState<CallSpeakerState>('idle');
   const [callDurationSec, setCallDurationSec] = useState(0);
   const [liveTurns, setLiveTurns] = useState<LiveCallTurn[]>([]);
+  const liveTurnsRef = useRef<LiveCallTurn[]>([]);
+  useEffect(() => {
+    liveTurnsRef.current = liveTurns;
+  }, [liveTurns]);
   const [liveInterimSpeech, setLiveInterimSpeech] = useState('');
   const [callReport, setCallReport] = useState<any>(null);
   const [isMicMuted, setIsMicMuted] = useState(false);
@@ -85,10 +88,9 @@ export default function WorkflowConsole({
   const [scenarioMode] = useState<'b2b' | 'retail'>('retail');
   const scenarioModeRef = useRef<'b2b' | 'retail'>('retail');
 
-  // Retail Catalog State (134+ items)
+  // Retail Catalog State
   const [retailSearch, setRetailSearch] = useState('');
   const [retailCategory, setRetailCategory] = useState<string>('all');
-  const [isCatalogExpanded, setIsCatalogExpanded] = useState(false);
   const [retailPage, setRetailPage] = useState(1);
 
   // Audio player & recognition refs
@@ -464,7 +466,6 @@ export default function WorkflowConsole({
 
   async function handlePreviewVoice(voiceId: string) {
     primeAudioPlayback();
-    setPreviewVoiceId(voiceId);
     setPreviewLoading(true);
     try {
       const agentName =
@@ -493,7 +494,6 @@ export default function WorkflowConsole({
       }
     } finally {
       setPreviewLoading(false);
-      setPreviewVoiceId(null);
     }
   }
 
@@ -614,6 +614,10 @@ export default function WorkflowConsole({
     try {
       const activeVoiceId = selectedVoiceIdRef.current || selectedVoiceId;
       const lead = leads.find((l) => l.id === selectedLeadId) || leads[0];
+      const historyContext = liveTurnsRef.current
+        .slice(-8)
+        .map((t) => `${t.role === 'customer' ? 'Khách hàng' : activeAgentName}: ${t.text}`)
+        .join('\n');
       const res = await fetch('/api/sales/voice-workflows', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -626,6 +630,7 @@ export default function WorkflowConsole({
                   phone: phone || lead?.phone || '0905112233',
                   voice_id: activeVoiceId,
                   customer_speech: userText,
+                  context: historyContext,
                   scenario: scenarioModeRef.current === 'retail' ? 'retail_tech_store' : 'b2b_saas',
                 }
               : {
@@ -634,6 +639,7 @@ export default function WorkflowConsole({
                   speech: userText,
                   customer_speech: userText,
                   query: userText,
+                  context: historyContext,
                   voice_id: activeVoiceId,
                   scenario: scenarioModeRef.current === 'retail' ? 'retail_tech_store' : 'b2b_saas',
                 },
