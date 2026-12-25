@@ -893,249 +893,177 @@ export default function WorkflowConsole({
     };
 
     return (
-      <div className="p-4 bg-[#f8fafc] rounded-xl border border-slate-200 space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-[#0f172a]">
-                Kịch bản &amp; dữ liệu tư vấn
-              </span>
-              <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#f0f9ff] text-[#0369a1] border border-sky-200">
-                {scenarioMode === 'retail'
-                  ? `Bán lẻ TechZone (${RETAIL_PRODUCTS.length} sản phẩm)`
-                  : 'Doanh nghiệp B2B'}
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {scenarioMode === 'b2b'
-                ? 'Tư vấn các gói giải pháp doanh nghiệp, chấm điểm tiềm năng và lập báo giá.'
-                : `Danh mục ${RETAIL_PRODUCTS.length} sản phẩm công nghệ, kiểm tra tồn kho 3 chi nhánh, bảo hành và trả góp 0%.`}
-            </p>
+      <div className="rounded-xl border border-slate-300/80 bg-white shadow-xs overflow-hidden">
+        {/* Clean Enterprise Navy Header Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#0f2942] px-5 py-3 text-white">
+          <div className="flex items-center gap-2.5">
+            <h4 className="text-xs font-semibold text-white">
+              Kho sản phẩm bán lẻ TechZone
+            </h4>
+            <span className="rounded-md bg-white/10 border border-white/15 px-2 py-0.5 font-mono text-[11px] font-medium text-sky-100 tabular-nums">
+              {filteredProducts.length}/{RETAIL_PRODUCTS.length}
+            </span>
           </div>
 
-          <div className="inline-flex items-center bg-white p-1 rounded-lg shrink-0 border border-slate-200">
-            <button
-              type="button"
-              onClick={() => setScenarioMode('b2b')}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
-                scenarioMode === 'b2b'
-                  ? 'bg-[#0369a1] text-white'
-                  : 'text-slate-600 hover:text-[#0f172a]'
-              }`}
-            >
-              Doanh nghiệp B2B
-            </button>
-            <button
-              type="button"
-              onClick={() => setScenarioMode('retail')}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
-                scenarioMode === 'retail'
-                  ? 'bg-[#0369a1] text-white'
-                  : 'text-slate-600 hover:text-[#0f172a]'
-              }`}
-            >
-              <span>Bán lẻ TechZone</span>
-              <span className={`px-1.5 py-0.5 text-[10px] rounded font-mono ${scenarioMode === 'retail' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
-                {RETAIL_PRODUCTS.length}
-              </span>
-            </button>
+          <div className="flex items-center gap-2 w-full sm:w-auto">
+            <div className="relative flex-1 sm:w-64">
+              <svg
+                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-sky-200/70"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+              >
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+              </svg>
+              <input
+                type="text"
+                value={retailSearch}
+                onChange={(e) => {
+                  setRetailSearch(e.target.value);
+                  setRetailPage(1);
+                }}
+                placeholder="Tìm sản phẩm, mã SKU..."
+                className="w-full rounded-lg border border-white/20 bg-white/10 pl-8 pr-7 py-1.5 text-xs text-white placeholder-sky-200/60 focus:border-sky-300 focus:bg-white/15 focus:outline-none"
+              />
+              {retailSearch && (
+                <button
+                  type="button"
+                  onClick={() => setRetailSearch('')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-sky-200/80 hover:text-white text-xs cursor-pointer"
+                  aria-label="Xóa tìm kiếm"
+                >
+                  ×
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
-        {scenarioMode === 'retail' && (
-          <div className="space-y-3 pt-3 border-t border-slate-200 text-[11px] text-slate-600">
-            {/* Header Toolbar: Search & Category Filter */}
-            <div className="p-3 rounded-2xl bg-white border border-amber-500/30 space-y-2.5">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-base">📦</span>
-                  <span className="font-extrabold text-amber-700 text-xs uppercase tracking-wide">
-                    Kho Dữ Liệu Bán Lẻ TechZone ({filteredProducts.length}/{RETAIL_PRODUCTS.length} sản phẩm)
-                  </span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 font-mono font-bold">
-                    3 Chi Nhánh Real-time
-                  </span>
-                </div>
-                <div className="relative w-full sm:w-64">
-                  <input
-                    type="text"
-                    value={retailSearch}
-                    onChange={(e) => {
-                      setRetailSearch(e.target.value);
-                      setRetailPage(1);
-                    }}
-                    placeholder="🔍 Tìm 16 Pro Max, M4, Marshall..."
-                    className="w-full px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-[#0f172a] placeholder-slate-500 focus:outline-none focus:border-amber-400"
-                  />
-                  {retailSearch && (
-                    <button
-                      type="button"
-                      onClick={() => setRetailSearch('')}
-                      className="absolute right-2.5 top-1.5 text-slate-400 hover:text-[#0f172a] text-xs"
-                    >
-                      ✕
-                    </button>
-                  )}
-                </div>
-              </div>
+        {/* Category Filter Strip */}
+        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-slate-200 bg-[#f8fafc] px-4 py-2.5">
+          {[
+            { key: 'all', label: 'Tất cả', count: RETAIL_PRODUCTS.length },
+            { key: 'iphone', label: 'iPhone', count: RETAIL_PRODUCTS.filter((p) => p.category === 'iphone').length },
+            { key: 'macbook', label: 'MacBook', count: RETAIL_PRODUCTS.filter((p) => p.category === 'macbook').length },
+            { key: 'ipad', label: 'iPad', count: RETAIL_PRODUCTS.filter((p) => p.category === 'ipad').length },
+            { key: 'watch', label: 'Watch', count: RETAIL_PRODUCTS.filter((p) => p.category === 'watch').length },
+            { key: 'audio', label: 'Âm thanh', count: RETAIL_PRODUCTS.filter((p) => p.category === 'audio').length },
+            { key: 'accessories', label: 'Phụ kiện', count: RETAIL_PRODUCTS.filter((p) => p.category === 'accessories').length },
+          ].map((cat) => {
+            const active = retailCategory === cat.key;
+            return (
+              <button
+                key={cat.key}
+                type="button"
+                onClick={() => {
+                  setRetailCategory(cat.key);
+                  setRetailPage(1);
+                }}
+                className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium shrink-0 transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#0369a1] text-white'
+                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <span>{cat.label}</span>
+                <span className={`font-mono text-[10px] ${active ? 'text-sky-100' : 'text-slate-400'}`}>
+                  {cat.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
-              {/* Category Filter Tabs */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-[10px]">
-                {[
-                  { key: 'all', label: `Tất Cả (${RETAIL_PRODUCTS.length})` },
-                  { key: 'iphone', label: `📱 iPhone (${RETAIL_PRODUCTS.filter((p) => p.category === 'iphone').length})` },
-                  { key: 'macbook', label: `💻 Mac (${RETAIL_PRODUCTS.filter((p) => p.category === 'macbook').length})` },
-                  { key: 'ipad', label: `📟 iPad (${RETAIL_PRODUCTS.filter((p) => p.category === 'ipad').length})` },
-                  { key: 'watch', label: `⌚ Watch (${RETAIL_PRODUCTS.filter((p) => p.category === 'watch').length})` },
-                  { key: 'audio', label: `🎧 Audio (${RETAIL_PRODUCTS.filter((p) => p.category === 'audio').length})` },
-                  { key: 'accessories', label: `🔌 Phụ kiện (${RETAIL_PRODUCTS.filter((p) => p.category === 'accessories').length})` },
-                ].map((cat) => (
-                  <button
-                    key={cat.key}
-                    type="button"
-                    onClick={() => {
-                      setRetailCategory(cat.key);
-                      setRetailPage(1);
-                    }}
-                    className={`px-2.5 py-1 rounded-lg font-bold shrink-0 transition-all cursor-pointer ${
-                      retailCategory === cat.key
-                        ? 'bg-amber-500 text-slate-950 shadow'
-                        : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200'
-                    }`}
-                  >
-                    {cat.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Product Grid (Paginated) */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
-                {paginatedProducts.map((p) => (
-                  <div
-                    key={p.id}
-                    className="p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-amber-500/50 transition-all flex flex-col justify-between space-y-2 group"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between text-[9.5px] text-slate-400 mb-1">
-                        <span className="font-mono text-indigo-400 font-bold">{p.sku}</span>
-                        <span className="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-bold">
-                          Tiết kiệm -{(p.discount_vnd / 1000000).toFixed(1)}Tr
-                        </span>
-                      </div>
-                      <div className="font-bold text-[#0f172a] text-xs leading-snug group-hover:text-amber-700 transition-colors">
-                        {p.name}
-                      </div>
-                      <div className="text-[10px] text-slate-400">{p.variant}</div>
-
-                      <div className="flex items-baseline gap-2 mt-1.5">
-                        <span className="text-sm font-black text-amber-400">
-                          {p.sale_price_vnd.toLocaleString('vi-VN')} đ
-                        </span>
-                        <span className="text-[10px] text-slate-500 line-through">
-                          {p.list_price_vnd.toLocaleString('vi-VN')} đ
-                        </span>
-                      </div>
-
-                      <div className="text-[10px] text-slate-400 mt-1 line-clamp-1">
-                        🎁 <span className="text-slate-600">{p.gift}</span>
-                      </div>
-
-                      <div className="flex items-center gap-2 text-[9.5px] text-slate-400 mt-1 font-mono">
-                        <span>Kho:</span>
-                        <span className="text-[#0369a1]">HN:{p.stock_hn}</span>
-                        <span>•</span>
-                        <span className="text-emerald-700">ĐN:{p.stock_dn}</span>
-                        <span>•</span>
-                        <span className="text-amber-700">HCM:{p.stock_hcm}</span>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleAskQuestion(
-                          `Shop còn ${p.name} màu ${p.variant} tại chi nhánh Đà Nẵng không, giá hôm nay và khuyến mãi thế nào em?`,
-                        )
-                      }
-                      className="w-full py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500 text-amber-700 hover:text-slate-950 font-bold text-[10.5px] transition-all flex items-center justify-center gap-1.5 cursor-pointer border border-amber-500/30"
-                    >
-                      <span>💬</span>
-                      <span>Hỏi AI Về Máy Này</span>
-                    </button>
-                  </div>
-                ))}
-              </div>
-
-              {/* Pagination Controls */}
-              {totalPages > 1 && (
-                <div className="flex items-center justify-between pt-1 border-t border-slate-200 text-[10px] text-slate-400">
-                  <span>
-                    Hiển thị {(currentPage - 1) * PAGE_SIZE + 1} -{' '}
-                    {Math.min(currentPage * PAGE_SIZE, filteredProducts.length)} / {filteredProducts.length} sản phẩm
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={currentPage <= 1}
-                      onClick={() => setRetailPage((p) => Math.max(1, p - 1))}
-                      className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-700 disabled:opacity-40 text-slate-800 cursor-pointer"
-                    >
-                      ◀ Trang trước
-                    </button>
-                    <span className="font-bold text-amber-400">
-                      {currentPage} / {totalPages}
+        {/* Clean 3-Column Product Grid */}
+        <div className="p-4 bg-[#eef2f6]">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {paginatedProducts.map((p) => (
+              <div
+                key={p.id}
+                className="rounded-lg border border-slate-200/90 bg-white p-3.5 shadow-2xs flex flex-col justify-between gap-3"
+              >
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] font-medium text-slate-500">
+                      {p.sku}
                     </span>
-                    <button
-                      type="button"
-                      disabled={currentPage >= totalPages}
-                      onClick={() => setRetailPage((p) => Math.min(totalPages, p + 1))}
-                      className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-700 disabled:opacity-40 text-slate-800 cursor-pointer"
-                    >
-                      Trang sau ▶
-                    </button>
+                    <span className="rounded bg-emerald-50 border border-emerald-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                      -{(p.discount_vnd / 1000000).toFixed(1)}tr
+                    </span>
                   </div>
-                </div>
-              )}
-            </div>
 
-            {/* Quick Testing Chips (Click to ask immediately) */}
-            <div>
-              <div className="flex items-center justify-between font-bold text-amber-400 mb-1.5">
-                <div className="flex items-center gap-1.5">
-                  <span>💡</span>
-                  <span>Gợi ý 12 câu hỏi thực tế test RAG &amp; Phản hồi Voice AI tức thì (Click để hỏi):</span>
+                  <div>
+                    <h5 className="text-xs font-semibold text-[#0f172a] leading-snug">
+                      {p.name}
+                    </h5>
+                    <p className="text-[11px] text-slate-500">{p.variant}</p>
+                  </div>
+
+                  <div className="flex items-baseline gap-2 pt-0.5">
+                    <span className="font-mono text-sm font-bold text-[#0f172a] tabular-nums">
+                      {p.sale_price_vnd.toLocaleString('vi-VN')} đ
+                    </span>
+                    <span className="font-mono text-[11px] text-slate-400 line-through tabular-nums">
+                      {p.list_price_vnd.toLocaleString('vi-VN')} đ
+                    </span>
+                  </div>
+
+                  <p className="text-[11px] text-slate-600 line-clamp-1">
+                    Ưu đãi: {p.gift}
+                  </p>
                 </div>
-                <span className="text-[10px] text-slate-400 font-normal">Tự động điền &amp; gửi vào cuộc gọi</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-1.5">
-                {[
-                  'Shop còn iPhone 16 Pro Max 256GB Titan Sa Mạc không, giá hôm nay bao nhiêu?',
-                  'MacBook Pro 14 M4 24GB RAM giá bao nhiêu và có quà tặng gì em?',
-                  'Mac Mini M4 nhỏ gọn có sẵn máy tại Đà Nẵng không, ship mất bao lâu?',
-                  'AirPods Pro 2 cổng USB-C chống ồn giá ưu đãi hôm nay bao nhiêu?',
-                  'Apple Watch Ultra 2 Titanium đen có bảo hành rơi vỡ không em?',
-                  'Loa Marshall Stanmore III kem công suất bao nhiêu, ship 2h không?',
-                  'Bên em hỗ trợ thu cũ đổi mới lên đời iPhone 16 trợ giá thế nào?',
-                  'Chính sách trả góp 0% thẻ tín dụng hoặc CCCD duyệt trong bao lâu?',
-                  'iPad Gen 10 64GB màu xanh có giảm thêm cho học sinh sinh viên không?',
-                  'Củ sạc Apple 30W chính hãng hôm nay mua kèm có được tặng miễn phí không?',
-                  'Chính sách bảo hành lỗi 1 đổi 1 trong 30 ngày áp dụng ra sao em?',
-                  'TechZone có những chi nhánh nào ở Hà Nội, Đà Nẵng và TP.HCM vậy em?',
-                ].map((sample, idx) => (
+
+                <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+                  <span className="font-mono text-[11px] text-slate-500 tabular-nums">
+                    HN {p.stock_hn} · ĐN {p.stock_dn} · HCM {p.stock_hcm}
+                  </span>
                   <button
-                    key={idx}
                     type="button"
-                    onClick={() => handleAskQuestion(sample)}
-                    className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-amber-950/40 border border-slate-200 hover:border-amber-500/50 text-slate-600 hover:text-[#0f172a] text-[10.5px] flex items-center gap-2 text-left transition-all cursor-pointer group"
+                    onClick={() =>
+                      handleAskQuestion(
+                        `Shop còn ${p.name} ${p.variant} tại Đà Nẵng không, giá và ưu đãi hôm nay thế nào?`,
+                      )
+                    }
+                    className="rounded-md border border-slate-200 bg-[#f8fafc] hover:border-[#0369a1] hover:bg-[#e0f2fe]/60 hover:text-[#0369a1] px-2.5 py-1 text-[11px] font-semibold text-[#0f172a] transition-colors cursor-pointer shrink-0"
                   >
-                    <span className="text-amber-400 shrink-0 group-hover:scale-110 transition-transform">💬</span>
-                    <span className="truncate">&ldquo;{sample}&rdquo;</span>
+                    Hỏi giá
                   </button>
-                ))}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="mt-3.5 flex items-center justify-between text-xs text-slate-600">
+              <span className="tabular-nums">
+                {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, filteredProducts.length)} / {filteredProducts.length} sản phẩm
+              </span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={currentPage <= 1}
+                  onClick={() => setRetailPage((p) => Math.max(1, p - 1))}
+                  className="rounded-md border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 px-2.5 py-1 text-xs font-medium text-[#0f172a] transition-colors cursor-pointer"
+                >
+                  Trước
+                </button>
+                <span className="px-2 font-mono text-xs font-semibold text-[#0f172a] tabular-nums">
+                  {currentPage} / {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => setRetailPage((p) => Math.min(totalPages, p + 1))}
+                  className="rounded-md border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 px-2.5 py-1 text-xs font-medium text-[#0f172a] transition-colors cursor-pointer"
+                >
+                  Sau
+                </button>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     );
   }
