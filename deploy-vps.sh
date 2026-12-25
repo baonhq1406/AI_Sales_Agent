@@ -49,6 +49,21 @@ mkdir -p voices
 
 # 3. Build & Deploy Docker Containers
 echo -e "\n${BOLD}[3/6] Build và khởi động các dịch vụ (PostgreSQL + NestJS API + Next.js + n8n)...${NC}"
+# Generate ONLY missing secrets, never rotate an existing n8n encryption key.
+python3 - <<'PYSECRETS'
+from pathlib import Path
+import secrets
+p = Path('.env')
+lines = p.read_text().splitlines()
+for key in ('JWT_SECRET', 'INTERNAL_API_KEY', 'N8N_ENCRYPTION_KEY'):
+    ix = next((i for i,line in enumerate(lines) if line.startswith(key+'=')), None)
+    if ix is None:
+        lines.append(key+'='+secrets.token_urlsafe(48))
+    elif not lines[ix].split('=',1)[1].strip():
+        lines[ix]=key+'='+secrets.token_urlsafe(48)
+p.write_text('\n'.join(lines)+'\n')
+p.chmod(0o600)
+PYSECRETS
 docker compose up -d --build
 
 # 4. Wait for PostgreSQL & API Health
@@ -71,6 +86,10 @@ echo -e "${GREEN}✔ PostgreSQL đã kết nối thành công và đạt trạng
 
 # 5. Seed Real Backend Data
 echo -e "\n${BOLD}[5/6] Nạp dữ liệu thật vào PostgreSQL (Leads 360, Churn, Approvals, Admin)...${NC}"
+# Compose init scripts run only on a new volume. Apply the additive WF19–24 schema
+# to existing installations as well, without deleting data.
+docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < infra/postgres/init/003_user_credentials.sql
+docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < infra/postgres/init/004_khoa_workflows.sql
 docker compose exec -T api node scripts/seed-demo-user.cjs || {
     echo -e "${YELLOW}⚠️ Khởi chạy qua container api gặp hạn chế, chuyển sang thực thi psql trực tiếp...${NC}"
     if [ -f infra/postgres/init/004_seed_data.sql ]; then

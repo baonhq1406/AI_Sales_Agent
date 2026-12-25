@@ -1,0 +1,220 @@
+{
+  "name": "WF-21: Automated Follow-up Agent",
+  "id": "KhoaWF21Followup",
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Ho_Chi_Minh",
+    "errorWorkflow": "yl6ODyZwKbDhTWJK"
+  },
+  "nodes": [
+    {
+      "id": "5c12702c-1c51-424c-a693-381bc7d0fd6d",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "6f8d1463-5ec5-492a-b57a-ecb9f0852493",
+      "name": "Schedule - Every Hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        280,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "762ab2f2-a907-451a-8f92-e299366628de",
+      "name": "PostgreSQL - Claim Due Follow-ups",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        560,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM wf21_claim()",
+        "options": {}
+      },
+      "credentials": {
+        "postgres": {
+          "id": "5RxORXRRLNG0gZCF",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "id": "fb582ecc-859a-4f10-81ce-385d4682d946",
+      "name": "PostgreSQL - Recheck Before Send",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        840,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH invalid AS (\nUPDATE quote_followups f SET status='cancelled',updated_at=now()\nWHERE f.id=$1::uuid AND f.status='sending' AND (\nNOT EXISTS(SELECT 1 FROM sales_workflow_config c WHERE c.organization_id=f.organization_id AND c.followup_enabled)\nOR NOT EXISTS(SELECT 1 FROM leads l WHERE l.id=f.lead_id AND l.organization_id=f.organization_id AND lower(trim(l.email))=lower(trim(f.recipient)) AND l.status NOT IN ('lost','disqualified','closed','won'))\nOR EXISTS(SELECT 1 FROM interactions i WHERE i.organization_id=f.organization_id AND i.lead_id=f.lead_id AND i.direction='inbound' AND coalesce(i.occurred_at,i.created_at)>=f.sent_at))\nRETURNING id)\nSELECT * FROM quote_followups f WHERE f.id=$1::uuid AND f.status='sending' AND NOT EXISTS(SELECT 1 FROM invalid)",
+        "options": {
+          "queryReplacement": "={{ [$json.id] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "5RxORXRRLNG0gZCF",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "id": "db915592-7f82-4a37-a4db-e42f51867637",
+      "name": "Prepare Reminder",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return {json:{...$json,subject:'Nhắc phản hồi báo giá – '+$json.approval_id.slice(0,8),message:'Xin chào,\\nChúng tôi xin phép hỏi anh/chị đã có dịp xem báo giá trước đó chưa? Nếu cần giải đáp hoặc điều chỉnh, vui lòng phản hồi email này. Nếu không muốn tiếp tục nhận nhắc nhở, xin vui lòng cho chúng tôi biết. Xin cảm ơn!'}};"
+      }
+    },
+    {
+      "id": "7a77862c-73d4-40ad-a126-85a37aff0785",
+      "name": "Gmail - Send Follow-up",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1400,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.recipient }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.message }}",
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "8tLEPPznEsB99CEx",
+          "name": "Gmail account"
+        }
+      },
+      "retryOnFail": false
+    },
+    {
+      "id": "ef43c3a8-b29d-4a85-b2b4-ca64a201ab2b",
+      "name": "PostgreSQL - Log Successful Follow-up",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        220
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM wf21_complete($1::uuid,$2,$3)",
+        "options": {
+          "queryReplacement": "={{ [$('Prepare Reminder').item.json.id,$json.id,String($execution.id)] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "5RxORXRRLNG0gZCF",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "PostgreSQL - Claim Due Follow-ups": {
+      "main": [
+        [
+          {
+            "node": "PostgreSQL - Recheck Before Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PostgreSQL - Recheck Before Send": {
+      "main": [
+        [
+          {
+            "node": "Prepare Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Reminder": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Send Follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail - Send Follow-up": {
+      "main": [
+        [
+          {
+            "node": "PostgreSQL - Log Successful Follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "PostgreSQL - Claim Due Follow-ups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule - Every Hour": {
+      "main": [
+        [
+          {
+            "node": "PostgreSQL - Claim Due Follow-ups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "versionId": "07592bf8-f21a-4201-bdb9-5fcd77bfe15b"
+}

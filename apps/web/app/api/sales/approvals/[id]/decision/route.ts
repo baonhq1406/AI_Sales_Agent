@@ -23,7 +23,7 @@ export async function POST(
   const origin = request.headers.get('origin');
   const allowedOrigin = getSalesAppOrigin();
 
-  if (origin && origin !== allowedOrigin && origin !== 'http://localhost:3000' && origin !== 'http://localhost:3001') {
+  if (origin !== allowedOrigin) {
     return NextResponse.json(
       { error: 'Nguồn yêu cầu không hợp lệ' },
       { status: 403 }
@@ -66,7 +66,7 @@ export async function POST(
 
   if (
     data.decisionNote !== undefined &&
-    typeof data.decisionNote !== 'string'
+    (typeof data.decisionNote !== 'string' || data.decisionNote.length > 2000)
   ) {
     return NextResponse.json(
       { error: 'Ghi chú không hợp lệ' },

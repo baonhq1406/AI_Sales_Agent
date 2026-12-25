@@ -34,45 +34,45 @@ export interface VoiceProfile {
 
 const DEFAULT_VOICES: VoiceProfile[] = [
   {
-    id: 'vn-sontung-mtp',
-    display_name: 'Sơn Tùng M-TP (Sky Edition — AI Celebrity Voice)',
-    type: 'neural_free',
-    gender: 'male',
-    region: 'Miền Bắc (Thái Bình)',
-    description: 'Giọng Sơn Tùng M-TP trẻ trung, năng động, âm sắc cao nhẹ và phong thái tự tin (RVC v2 chungbv321/sontungmtp132).',
-    playback_rate: 1.07,
-    pitch_shift: 1.08,
-    created_at: '2026-01-01T00:00:00.000Z',
-  },
-  {
-    id: 'vn-jack-j97',
-    display_name: 'Jack — J97 (Đom Đóm Edition — AI Celebrity Voice)',
-    type: 'neural_free',
-    gender: 'male',
-    region: 'Miền Tây (Bến Tre)',
-    description: 'Giọng Jack J97 trầm ấm, mộc mạc miền Tây, ngữ điệu tình cảm và luyến láy đặc trưng.',
-    playback_rate: 0.97,
-    pitch_shift: 0.95,
-    created_at: '2026-01-01T00:00:00.000Z',
-  },
-  {
-    id: 'vn-domixi',
-    display_name: 'Độ Mixi (Bộ Tộc MixiGaming — AI Celebrity Voice)',
-    type: 'neural_free',
-    gender: 'male',
-    region: 'Miền Bắc (Cao Bằng)',
-    description: 'Giọng Tộc Trưởng Độ Phùng hài hước, dứt khoát, hào sảng, tốc độ nhanh siêu giải trí (RVC Michaelbua/DoMixi).',
-    playback_rate: 1.12,
-    pitch_shift: 0.90,
-    created_at: '2026-01-01T00:00:00.000Z',
-  },
-  {
     id: 'vn-trucly-female',
-    display_name: 'Trúc Ly — Nữ Tiếp Tân (VieNeu AI Tự Nhiên)',
+    display_name: 'Trúc Ly — Nữ Lễ Tân (Miền Bắc)',
     type: 'neural_free',
     gender: 'female',
     region: 'Miền Bắc',
-    description: 'Giọng Nữ giao tiếp tự nhiên, thân thiện, ngữ điệu tiếp tân chuyên nghiệp B2B.',
+    description: 'Giọng nữ tự nhiên, thân thiện chuẩn tổng đài doanh nghiệp (VieNeu-TTS v3 Turbo 48kHz).',
+    playback_rate: 1.0,
+    pitch_shift: 1.0,
+    created_at: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'vn-thuydung-female',
+    display_name: 'Thùy Dung — Nữ Tư Vấn (Miền Nam)',
+    type: 'neural_free',
+    gender: 'female',
+    region: 'Miền Nam',
+    description: 'Giọng nữ miền Nam rõ ràng, chuyên nghiệp, phù hợp tư vấn khách hàng (VieNeu-TTS v3 Turbo 48kHz).',
+    playback_rate: 1.0,
+    pitch_shift: 1.0,
+    created_at: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'vn-haidang-male',
+    display_name: 'Hải Đăng — Nam Chuyên Viên (Miền Bắc)',
+    type: 'neural_free',
+    gender: 'male',
+    region: 'Miền Bắc',
+    description: 'Giọng nam miền Bắc điềm đạm, tự nhiên, tin cậy cho tư vấn B2B (VieNeu-TTS v3 Turbo 48kHz).',
+    playback_rate: 1.0,
+    pitch_shift: 1.0,
+    created_at: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'vn-minhtriet-male',
+    display_name: 'Minh Triết — Nam Tư Vấn (Miền Nam)',
+    type: 'neural_free',
+    gender: 'male',
+    region: 'Miền Nam',
+    description: 'Giọng nam miền Nam chuẩn xác, ấm áp, dễ nghe khi đàm thoại (VieNeu-TTS v3 Turbo 48kHz).',
     playback_rate: 1.0,
     pitch_shift: 1.0,
     created_at: '2026-01-01T00:00:00.000Z',
@@ -131,55 +131,7 @@ export class VoiceWorkflowsService implements OnModuleInit {
         fs.mkdirSync(this.voicesDir, { recursive: true });
       }
       if (!fs.existsSync(this.profilesPath)) {
-        const initialCloned: VoiceProfile[] = [
-          {
-            id: 'vn-sontung-mtp',
-            display_name: 'Sơn Tùng M-TP (Sky Edition — AI Celebrity Voice)',
-            type: 'celebrity_ai',
-            gender: 'male',
-            region: 'Miền Bắc (Thái Bình)',
-            description:
-              'Giọng Sơn Tùng M-TP trẻ trung, năng động, âm sắc cao nhẹ và phong thái tự tin (RVC v2 chungbv321/sontungmtp132).',
-            reference_text:
-              'Xin chào cả nhà, mình là Sơn Tùng M-TP đây! Chúc các bạn một ngày bùng nổ năng lượng cùng AI Sales Agent nhé!',
-            playback_rate: 1.07,
-            pitch_shift: 1.08,
-            created_at: '2026-01-01T00:00:00.000Z',
-          },
-          {
-            id: 'vn-jack-j97',
-            display_name: 'Jack — J97 (Đom Đóm Edition — AI Celebrity Voice)',
-            type: 'celebrity_ai',
-            gender: 'male',
-            region: 'Miền Tây (Bến Tre)',
-            description:
-              'Giọng Jack J97 trầm ấm, mộc mạc miền Tây, ngữ điệu tình cảm và luyến láy đặc trưng.',
-            reference_text:
-              'Alo alo, Jack chào cả nhà Đom Đóm và quý khách nha! Hôm nay để Jack hỗ trợ tư vấn giải pháp tối ưu nhất cho mình nghen!',
-            playback_rate: 0.97,
-            pitch_shift: 0.95,
-            created_at: '2026-01-01T00:00:00.000Z',
-          },
-          {
-            id: 'vn-domixi',
-            display_name: 'Độ Mixi (Bộ Tộc MixiGaming — AI Celebrity Voice)',
-            type: 'celebrity_ai',
-            gender: 'male',
-            region: 'Miền Bắc (Cao Bằng)',
-            description:
-              'Giọng Tộc Trưởng Độ Phùng hài hước, dứt khoát, hào sảng, tốc độ nhanh siêu giải trí (RVC Michaelbua/DoMixi).',
-            reference_text:
-              'Hê sờ lô hế sô! Tôi là Độ Phùng đây anh em ơi. Hôm nay hệ thống AI Sales Agent đã sẵn sàng, anh em mình vào việc tư vấn ngay thôi!',
-            playback_rate: 1.12,
-            pitch_shift: 0.90,
-            created_at: '2026-01-01T00:00:00.000Z',
-          },
-        ];
-        fs.writeFileSync(
-          this.profilesPath,
-          JSON.stringify(initialCloned, null, 2),
-          'utf8',
-        );
+        fs.writeFileSync(this.profilesPath, JSON.stringify([], null, 2), 'utf8');
       }
     } catch {
       // ignore fs errors on read-only environments
@@ -287,7 +239,7 @@ export class VoiceWorkflowsService implements OnModuleInit {
       voices: uniqueVoices,
       default_voice_id:
         process.env.DEFAULT_VOICE_ID ||
-        'vn-sontung-mtp',
+        'vn-trucly-female',
     };
   }
 
@@ -447,36 +399,23 @@ export class VoiceWorkflowsService implements OnModuleInit {
    */
   async synthesizeSpeech(dto: TtsRequestDto) {
     const selectedVoice = this.resolveVoice(dto.voice_id);
-    const isCeleb = ['vn-sontung-mtp', 'vn-jack-j97', 'vn-domixi'].includes(
-      selectedVoice.id,
-    );
 
     const rawText = (dto.text || '').trim();
     if (!rawText) {
       return {
         audio_base64: '',
-        mime_type: 'audio/mpeg',
+        mime_type: 'audio/wav',
         voice: selectedVoice,
       };
     }
 
     const cacheKey = `${selectedVoice.id}:${rawText}`;
     const cachedTts = this.ttsCache.get(cacheKey);
-    if (
-      cachedTts &&
-      (!isCeleb ||
-        String(cachedTts.provider || '')
-          .toLowerCase()
-          .includes('rvc'))
-    ) {
+    if (cachedTts) {
       return cachedTts;
     }
 
-    const diskHash = createHash('md5').update(cacheKey).digest('hex');
-    const rvcCacheDir = path.join(this.voicesDir, 'rvc_cache');
-    const diskCachePath = path.join(rvcCacheDir, `${diskHash}.json`);
-
-    // 1. GỌI RVC V2 GPU SERVICE (Thử qua TTS_SERVICE_URL / host.docker.internal / 172.17.0.1)
+    // 1. GỌI VIENEU-TTS V3 TURBO (48kHz Local GPU Service trên cổng 8008)
     const configuredUrl = process.env.TTS_SERVICE_URL?.trim();
     const candidateUrls = Array.from(
       new Set(
@@ -519,26 +458,10 @@ export class VoiceWorkflowsService implements OnModuleInit {
               playback_rate: 1.0,
               pitch_shift: 1.0,
               cost_tokens: 0,
-              provider: `${data.provider || 'rvc-v2-gpu'} (${data.voice || selectedVoice.display_name})`,
+              provider: `${data.provider || 'vieneu-tts-v3-turbo'} (${data.voice || selectedVoice.display_name})`,
             };
             if (this.ttsCache.size > 300) this.ttsCache.clear();
             this.ttsCache.set(cacheKey, result);
-            if (isCeleb) {
-              try {
-                if (!fs.existsSync(rvcCacheDir)) {
-                  fs.mkdirSync(rvcCacheDir, { recursive: true });
-                }
-                if (!fs.existsSync(diskCachePath)) {
-                  fs.writeFileSync(
-                    diskCachePath,
-                    JSON.stringify( data ),
-                    'utf8',
-                  );
-                }
-              } catch {
-                // ignore disk write errors
-              }
-            }
             return result;
           }
         } else {
@@ -550,29 +473,7 @@ export class VoiceWorkflowsService implements OnModuleInit {
       }
     }
 
-    // 1.5. Nếu Tunnel tạm thời gián đoạn, đọc từ Disk RVC Cache đã pre-warm sẵn trên VPS
-    if (isCeleb && fs.existsSync(diskCachePath)) {
-      try {
-        const rawDisk = JSON.parse(fs.readFileSync(diskCachePath, 'utf8'));
-        if (rawDisk?.audio_base64) {
-          const result = {
-            audio_base64: rawDisk.audio_base64,
-            mime_type: rawDisk.mime_type || 'audio/wav',
-            voice: selectedVoice,
-            playback_rate: 1.0,
-            pitch_shift: 1.0,
-            cost_tokens: 0,
-            provider: `${rawDisk.provider || 'rvc-v2-disk-cache'} (${selectedVoice.display_name})`,
-          };
-          this.ttsCache.set(cacheKey, result);
-          return result;
-        }
-      } catch {
-        // ignore disk read errors
-      }
-    }
-
-    // 2. Fallback sang Edge Neural Studio TTS (Không lưu vào cache nếu là giọng Celebrity để tránh kẹt giọng fallback)
+    // 2. Fallback sang Edge Neural Studio TTS nếu dịch vụ GPU local tạm thời không khả dụng
     try {
       const edgeConfig = this.resolveEdgeVoice(selectedVoice);
       const audioBuffer = await this.callEdgeTts(
@@ -591,10 +492,8 @@ export class VoiceWorkflowsService implements OnModuleInit {
           cost_tokens: 0,
           provider: 'microsoft-edge-vietnamese-neural-studio',
         };
-        if (!isCeleb) {
-          if (this.ttsCache.size > 300) this.ttsCache.clear();
-          this.ttsCache.set(cacheKey, result);
-        }
+        if (this.ttsCache.size > 300) this.ttsCache.clear();
+        this.ttsCache.set(cacheKey, result);
         return result;
       }
     } catch {
@@ -733,41 +632,11 @@ export class VoiceWorkflowsService implements OnModuleInit {
     options: { pitch?: string; rate?: string };
   } {
     const vid = (voice.id || '').toLowerCase();
-    const vname = (voice.display_name || '').toLowerCase();
-
-    // 1. Celebrity: Sơn Tùng M-TP (Sky) - Trẻ trung, năng động, thanh thoát, pitch +4Hz, rate +7%
-    if (vid.includes('sontung') || vid.includes('mtp') || vname.includes('sơn tùng') || vname.includes('son tung')) {
-      return {
-        name: 'vi-VN-NamMinhNeural',
-        options: { pitch: '+4Hz', rate: '+7%' },
-      };
-    }
-
-    // 2. Celebrity: Jack (J97) - Đom Đóm, trầm ấm, mộc mạc miền Tây, pitch -2Hz, rate -3%
-    if (vid.includes('jack') || vid.includes('j97') || vname.includes('jack') || vname.includes('j97')) {
-      return {
-        name: 'vi-VN-NamMinhNeural',
-        options: { pitch: '-2Hz', rate: '-3%' },
-      };
-    }
-
-    // 3. Celebrity: Độ Mixi - Bộ tộc MixiGaming, dứt khoát, hào sảng, pitch -4Hz, rate +12%
-    if (vid.includes('domixi') || vid.includes('mixi') || vname.includes('độ mixi') || vname.includes('do mixi')) {
-      return {
-        name: 'vi-VN-NamMinhNeural',
-        options: { pitch: '-4Hz', rate: '+12%' },
-      };
-    }
-
-    // 4. Nữ: Hoài My, Trúc Ly, Mỹ Duyên, Ái Hân, Linh San
     if (
       voice.gender === 'female' ||
       vid.includes('female') ||
       vid.includes('trucly') ||
-      vid.includes('myduyen') ||
-      vid.includes('aihan') ||
-      vid.includes('hoaimy') ||
-      vid.includes('linhsan')
+      vid.includes('thuydung')
     ) {
       return {
         name: 'vi-VN-HoaiMyNeural',
@@ -775,38 +644,10 @@ export class VoiceWorkflowsService implements OnModuleInit {
       };
     }
 
-    // 5. Mặc định: Nam Minh (Nam B2B Chuyên Nghiệp)
     return {
       name: 'vi-VN-NamMinhNeural',
       options: { pitch: '+0Hz', rate: '+0%' },
     };
-  }
-
-  private createWavBuffer(
-    pcmData: Buffer,
-    sampleRate = 24000,
-    channels = 1,
-    bitsPerSample = 16,
-  ): Buffer {
-    const byteRate = (sampleRate * channels * bitsPerSample) / 8;
-    const blockAlign = (channels * bitsPerSample) / 8;
-    const header = Buffer.alloc(44);
-
-    header.write('RIFF', 0);
-    header.writeUInt32LE(36 + pcmData.length, 4);
-    header.write('WAVE', 8);
-    header.write('fmt ', 12);
-    header.writeUInt32LE(16, 16);
-    header.writeUInt16LE(1, 20); // PCM format
-    header.writeUInt16LE(channels, 22);
-    header.writeUInt32LE(sampleRate, 24);
-    header.writeUInt32LE(byteRate, 28);
-    header.writeUInt16LE(blockAlign, 32);
-    header.writeUInt16LE(bitsPerSample, 34);
-    header.write('data', 36);
-    header.writeUInt32LE(pcmData.length, 40);
-
-    return Buffer.concat([header, pcmData]);
   }
 
   private async callEdgeTts(

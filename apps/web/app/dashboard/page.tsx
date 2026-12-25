@@ -25,6 +25,8 @@ export default function DashboardPage() {
   async function loadData() {
     try {
       const res = await fetch('/api/dashboard/overview');
+      if (res.status === 401) { window.location.assign('/login'); throw new Error('Bạn cần đăng nhập'); }
+      if (res.status === 403) throw new Error('Chỉ quản lý hoặc admin được xem dashboard.');
       if (!res.ok) throw new Error('Không thể tải dữ liệu thống kê từ máy chủ');
       const result = await res.json();
       setData(result.data);
@@ -53,278 +55,154 @@ export default function DashboardPage() {
 
   const kpis = [
     {
-      title: 'Khách hàng Tiềm năng',
-      badge: 'Total Leads',
+      title: 'Tổng khách hàng tiềm năng',
       value: data?.total_leads ?? 0,
       unit: 'hồ sơ',
-      hint: 'Tổng số lead ghi nhận trong hệ thống',
-      color: 'from-indigo-600 to-blue-600',
-      progress: null,
-      icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z',
+      hint: 'Tổng số hồ sơ khách hàng đang quản lý',
+      progress: null as number | null,
+      tone: 'default' as const,
     },
     {
-      title: 'Tương tác Đa kênh',
-      badge: 'Omnichannel',
+      title: 'Tương tác đa kênh',
       value: data?.total_interactions ?? 0,
       unit: 'lượt',
-      hint: 'Tổng hợp Voice AI, Email, Web Form',
-      color: 'from-violet-600 to-purple-600',
-      progress: null,
-      icon: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
+      hint: 'Tổng hợp cuộc gọi thoại, Email và biểu mẫu web',
+      progress: null as number | null,
+      tone: 'default' as const,
     },
     {
-      title: 'Điểm Lead Trung bình',
-      badge: 'AI Lead Score',
+      title: 'Điểm tiềm năng trung bình',
       value: avgLeadNum !== null ? avgLeadNum.toFixed(1) : '—',
       unit: '/ 100',
-      hint: 'Đánh giá tự động bởi Llama 3.3 (WF-13)',
-      color: 'from-emerald-600 to-teal-600',
+      hint: 'Đánh giá mức độ sẵn sàng mua hàng',
       progress: avgLeadNum,
-      icon: 'M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z',
+      tone: 'default' as const,
     },
     {
-      title: 'Chỉ số Sức khỏe KH',
-      badge: 'Health Score',
+      title: 'Chỉ số gắn kết khách hàng',
       value: avgHealthNum !== null ? avgHealthNum.toFixed(1) : '—',
       unit: '/ 100',
-      hint: 'Mức độ gắn kết & hài lòng Customer 360',
-      color: 'from-amber-500 to-orange-600',
+      hint: 'Mức độ hài lòng và tương tác định kỳ',
       progress: avgHealthNum,
-      icon: 'M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z',
+      tone: 'default' as const,
     },
     {
-      title: 'Cảnh báo Rời bỏ Cao',
-      badge: 'Churn Risk ≥70',
+      title: 'Cảnh báo rủi ro rời bỏ',
       value: data?.high_churn_customers ?? 0,
       unit: 'khách hàng',
-      hint: 'Cần kích hoạt kịch bản giữ chân (WF-22)',
-      color: 'from-rose-600 to-red-600',
-      progress: null,
-      icon: 'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z',
+      hint: 'Khách hàng cần ưu tiên chăm sóc giữ chân',
+      progress: null as number | null,
+      tone: (data?.high_churn_customers ?? 0) > 0 ? ('danger' as const) : ('default' as const),
     },
     {
-      title: 'Tác vụ AI Đang chờ',
-      badge: 'Agent Queue',
+      title: 'Tác vụ đang chờ xử lý',
       value: data?.pending_tasks ?? 0,
       unit: 'tác vụ',
-      hint: 'Cuộc gọi & yêu cầu chờ xử lý trong hàng đợi',
-      color: 'from-cyan-600 to-blue-600',
-      progress: null,
-      icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4',
+      hint: 'Cuộc gọi và yêu cầu trong hàng đợi',
+      progress: null as number | null,
+      tone: 'default' as const,
     },
   ];
 
   return (
-    <main className="min-h-screen bg-slate-50/70 py-6 px-4 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl space-y-6">
-        {/* Executive Header Card */}
-        <div className="spotlight-card rounded-3xl border border-slate-200/90 bg-white/90 backdrop-blur-md p-6 shadow-xs animate-fade-in-up">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div className="flex flex-wrap items-center gap-2 mb-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700 border border-emerald-200">
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-                  </span>
-                  Real-time BI Telemetry
-                </span>
-                <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 border border-indigo-200/60">
-                  PostgreSQL + Groq Llama 3.3
-                </span>
-                {lastUpdated && (
-                  <span className="text-xs text-slate-400">
-                    &bull; Cập nhật lúc {lastUpdated}
-                  </span>
-                )}
-              </div>
-              <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-                Executive Analytics &amp; AI Business Intelligence
-              </h1>
-              <p className="mt-1 text-xs sm:text-sm text-slate-500">
-                Tổng quan chỉ số phễu bán hàng, lưu lượng tương tác đa kênh và khuyến nghị chiến lược tự động từ AI.
-              </p>
-            </div>
+    <main className="bg-[#f8fafc]">
+      <div className="mx-auto min-h-[calc(100vh-140px)] max-w-[1240px] border-x border-slate-200/80 bg-white">
+        {/* Header Band */}
+        <div className="flex flex-col gap-4 border-b border-slate-200/80 px-6 py-8 sm:flex-row sm:items-end sm:justify-between sm:px-10">
+          <div>
+            <h1 className="text-2xl font-bold tracking-[-0.025em] text-[#020617]">
+              Báo cáo kinh doanh &amp; Hiệu suất
+            </h1>
+            <p className="mt-1 text-sm text-slate-500">
+              Tổng quan phễu khách hàng, lưu lượng tương tác và khuyến nghị hành động.
+              {lastUpdated ? ` Cập nhật lúc ${lastUpdated}.` : ''}
+            </p>
+          </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-center">
-              <Link
-                href="/sales"
-                className="btn-shimmer inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-2xs hover:bg-indigo-600 transition-all card-hover"
-              >
-                <span>Mở Sales Workspace</span>
-                <span>&rarr;</span>
-              </Link>
-              <button
-                type="button"
-                onClick={handleRefresh}
-                disabled={refreshing || loading}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 hover:border-slate-300 transition-all disabled:opacity-50"
-              >
-                <svg
-                  className={`h-4 w-4 ${refreshing ? 'animate-spin text-indigo-600' : 'text-slate-500'}`}
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                  />
-                </svg>
-                <span>{refreshing ? 'Đang đồng bộ...' : 'Làm mới dữ liệu'}</span>
-              </button>
-            </div>
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={handleRefresh}
+              disabled={refreshing || loading}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              <span>{refreshing ? 'Đang cập nhật...' : 'Làm mới'}</span>
+            </button>
+            <Link
+              href="/sales"
+              className="inline-flex items-center rounded-lg bg-[#0369a1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#075985] transition-colors"
+            >
+              Mở Sales Workspace
+            </Link>
           </div>
         </div>
 
         {/* Loading Skeleton */}
         {loading && (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 divide-y divide-slate-200/80 border-b border-slate-200/80 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3, 4, 5, 6].map((n) => (
-              <div
-                key={n}
-                className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs animate-pulse"
-              >
-                <div className="flex items-start justify-between">
-                  <div className="space-y-3 w-2/3">
-                    <div className="h-4 w-24 rounded-md bg-slate-200" />
-                    <div className="h-8 w-20 rounded-lg bg-slate-200" />
-                    <div className="h-3 w-40 rounded-md bg-slate-200" />
-                  </div>
-                  <div className="h-12 w-12 rounded-2xl bg-slate-200" />
-                </div>
+              <div key={n} className="p-6 animate-pulse space-y-3">
+                <div className="h-3.5 w-32 rounded bg-slate-100" />
+                <div className="h-7 w-20 rounded bg-slate-100" />
+                <div className="h-3 w-44 rounded bg-slate-100" />
               </div>
             ))}
           </div>
         )}
 
         {error && (
-          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs font-semibold text-rose-700 flex items-center justify-between animate-fade-in-up">
+          <div className="mx-6 my-6 sm:mx-10 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
             <span>{error}</span>
             <button
               type="button"
               onClick={handleRefresh}
-              className="rounded-lg bg-white px-3 py-1 text-xs font-bold text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors"
+              className="rounded border border-red-200 bg-white px-2.5 py-1 font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
             >
               Thử lại
             </button>
           </div>
         )}
 
-        {/* Unified Executive Telemetry Command Deck (Stripe / Datadog Style) */}
+        {/* Hairline 6-Metric Architectural Grid */}
         {!loading && !error && (
-          <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white/95 backdrop-blur-md shadow-xs">
-            {/* Top Row: Primary Health & Volume Metrics */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 border-b border-slate-200/80">
-              {kpis.slice(0, 3).map((card) => (
-                <div
-                  key={card.title}
-                  className="p-6 transition-all hover:bg-slate-50/60 group relative flex flex-col justify-between"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <div className="flex items-center gap-2 mb-1.5">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                          {card.badge}
-                        </span>
-                      </div>
-                      <p className="text-xs font-bold text-slate-600">
-                        {card.title}
-                      </p>
-                    </div>
+          <div className="grid grid-cols-1 gap-px border-b border-slate-200/80 bg-slate-200/80 sm:grid-cols-2 lg:grid-cols-3">
+            {kpis.map((card) => (
+              <div key={card.title} className="bg-white p-6 flex flex-col justify-between">
+                <p className="text-xs font-medium text-slate-500">{card.title}</p>
 
-                    <div
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr ${card.color} text-white shadow-xs group-hover:scale-105 transition-transform`}
+                <div className="mt-3">
+                  <div className="flex items-baseline gap-1.5">
+                    <span
+                      className={`text-3xl font-bold tracking-tight tabular-nums ${
+                        card.tone === 'danger' ? 'text-red-600' : 'text-[#020617]'
+                      }`}
                     >
-                      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={card.icon} />
-                      </svg>
-                    </div>
+                      {card.value}
+                    </span>
+                    <span className="text-xs text-slate-400">{card.unit}</span>
                   </div>
 
-                  <div className="mt-4">
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-3xl font-black text-slate-900 tracking-tight font-mono group-hover:text-indigo-600 transition-colors">
-                        {card.value}
-                      </span>
-                      <span className="text-xs font-bold text-slate-400">{card.unit}</span>
+                  {card.progress !== null && (
+                    <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        className="h-full rounded-full bg-[#0369a1]"
+                        style={{ width: `${Math.min(100, Math.max(0, card.progress))}%` }}
+                      />
                     </div>
+                  )}
 
-                    {card.progress !== null && (
-                      <div className="mt-3 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
-                        <div
-                          className={`h-full rounded-full bg-gradient-to-r ${card.color} transition-all duration-1000`}
-                          style={{ width: `${Math.min(100, Math.max(0, card.progress))}%` }}
-                        />
-                      </div>
-                    )}
-
-                    <p className="mt-2 text-[11px] text-slate-400 font-medium">{card.hint}</p>
-                  </div>
+                  <p className="mt-2 text-xs text-slate-500">{card.hint}</p>
                 </div>
-              ))}
-            </div>
-
-            {/* Bottom Row: Risk, Telemetry & Queue Indicators */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200/80 bg-slate-50/40">
-              {kpis.slice(3, 6).map((card) => (
-                <div
-                  key={card.title}
-                  className="p-6 transition-all hover:bg-white group relative flex flex-col justify-between"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <div className="flex items-center gap-2 mb-1.5">
-                        <span className="h-1.5 w-1.5 rounded-full bg-indigo-500 animate-pulse" />
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                          {card.badge}
-                        </span>
-                      </div>
-                      <p className="text-xs font-bold text-slate-600">
-                        {card.title}
-                      </p>
-                    </div>
-
-                    <div
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr ${card.color} text-white shadow-xs group-hover:scale-105 transition-transform`}
-                    >
-                      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={card.icon} />
-                      </svg>
-                    </div>
-                  </div>
-
-                  <div className="mt-4">
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-3xl font-black text-slate-900 tracking-tight font-mono group-hover:text-indigo-600 transition-colors">
-                        {card.value}
-                      </span>
-                      <span className="text-xs font-bold text-slate-400">{card.unit}</span>
-                    </div>
-
-                    {card.progress !== null && (
-                      <div className="mt-3 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
-                        <div
-                          className={`h-full rounded-full bg-gradient-to-r ${card.color} transition-all duration-1000`}
-                          style={{ width: `${Math.min(100, Math.max(0, card.progress))}%` }}
-                        />
-                      </div>
-                    )}
-
-                    <p className="mt-2 text-[11px] text-slate-400 font-medium">{card.hint}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         )}
 
         {/* Charts & AI Insights */}
-        <DashboardCharts refreshKey={refreshKey} />
-        <AIInsights />
+        <div className="space-y-6 p-6 sm:p-10 bg-[#f8fafc]/50">
+          <DashboardCharts refreshKey={refreshKey} />
+          <AIInsights />
+        </div>
       </div>
     </main>
   );

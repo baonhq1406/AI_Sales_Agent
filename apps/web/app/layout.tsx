@@ -1,15 +1,26 @@
 import type { Metadata } from 'next';
+import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
 import Link from 'next/link';
 import './globals.css';
-import CustomCursor from '@/components/CustomCursor';
-import AmbientBackground from '@/components/AmbientBackground';
-import TopProgressBar from '@/components/TopProgressBar';
 import Navbar from '@/components/Navbar';
 
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin', 'vietnamese'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-jakarta',
+  display: 'swap',
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin', 'vietnamese'],
+  variable: '--font-mono',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
-  title: 'AI Sales Agent | Nền tảng Quản trị Bán hàng & Chăm sóc Khách hàng 360',
+  title: 'AI Sales Agent — Nền tảng Tổng đài Voice AI & Vận hành Bán hàng',
   description:
-    'Hệ thống AI Sales Agent tự động hóa tiếp nhận khách hàng đa kênh, chấm điểm tiềm năng, đàm thoại Voice AI và phê duyệt báo giá tích hợp n8n.',
+    'Tự động hóa cuộc gọi tư vấn hai chiều, quản trị khách hàng 360, phê duyệt báo giá và phân tích hiệu suất kinh doanh cho doanh nghiệp.',
   icons: {
     icon: [
       { url: '/icon.svg', type: 'image/svg+xml' },
@@ -27,102 +38,48 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" className="h-full">
-      <body className="flex min-h-screen flex-col bg-slate-50 text-slate-900 antialiased selection:bg-indigo-600 selection:text-white">
-        <TopProgressBar />
-        <AmbientBackground />
-        <CustomCursor />
+    <html lang="vi" className={`${plusJakarta.variable} ${jetbrainsMono.variable} h-full`}>
+      <body className="flex min-h-screen flex-col bg-[#f8fafc] text-[#020617] antialiased selection:bg-[#0369a1] selection:text-white">
         <Navbar />
         <div className="flex-1">{children}</div>
-        {/* Standard Minimalist Website Footer */}
-        <footer className="w-full bg-white border-t border-slate-200 mt-auto text-slate-600">
-          <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
-              {/* Cột 1: Giới thiệu Tổng quan Dự án (col-span-5) */}
-              <div className="md:col-span-5 space-y-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-white text-xs font-black shadow-xs">
-                    AI
-                  </div>
-                  <span className="text-sm font-black tracking-tight text-slate-900">
-                    AI Sales Agent Platform
-                  </span>
-                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 border border-emerald-200">
-                    Hệ Thống Trực Tuyến
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500 leading-relaxed pr-4">
-                  Hệ sinh thái tự động hóa quy trình bán hàng toàn diện, tích hợp tổng đài Voice AI đàm thoại hai chiều thời gian thực, kho tri thức vector pgvector và điều phối đa tác tử thông minh.
-                </p>
-                <div className="flex items-center gap-3 text-xs text-slate-500 pt-1">
-                  <span className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <span className="text-emerald-700 font-semibold">Tất cả dịch vụ sẵn sàng</span>
-                  </span>
-                  <span>•</span>
-                  <span>Đồ án Học kỳ 5 • VKU</span>
-                </div>
-              </div>
 
-              {/* Cột 2: Giải Pháp Trọng Tâm (col-span-4) */}
-              <div className="md:col-span-4 space-y-3">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                  Giải Pháp Cốt Lõi
-                </p>
-                <ul className="space-y-2 text-xs text-slate-500">
-                  <li className="flex items-start gap-2">
-                    <span className="text-indigo-600 font-bold shrink-0">▸</span>
-                    <span><strong>Voice AI Telephony:</strong> Đàm thoại 2 chiều rảnh tay, giọng nói thật tự train &amp; Gemini TTS.</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-indigo-600 font-bold shrink-0">▸</span>
-                    <span><strong>RAG Knowledge Base:</strong> Tra cứu tài liệu và bảng giá theo ngữ nghĩa với pgvector.</span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-indigo-600 font-bold shrink-0">▸</span>
-                    <span><strong>Multi-Agent &amp; HITL:</strong> Tự động chấm điểm lead, tạo báo giá và gửi quản lý duyệt.</span>
-                  </li>
-                </ul>
-              </div>
-
-              {/* Cột 3: Điều Hướng Nhanh (col-span-3) */}
-              <div className="md:col-span-3 space-y-3">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                  Điều Hướng
-                </p>
-                <div className="grid grid-cols-2 gap-2 text-xs text-slate-500">
-                  <Link href="/" className="hover:text-indigo-600 transition-colors">
-                    Trang chủ
-                  </Link>
-                  <Link href="/sales" className="hover:text-indigo-600 transition-colors">
-                    Sales Console
-                  </Link>
-                  <Link href="/dashboard" className="hover:text-indigo-600 transition-colors">
-                    Báo cáo BI
-                  </Link>
-                  <Link href="/contact" className="hover:text-indigo-600 transition-colors">
-                    Thu thập Lead
-                  </Link>
-                  <Link href="/login" className="hover:text-indigo-600 transition-colors">
-                    Đăng nhập
-                  </Link>
+        <footer className="mt-auto w-full border-t border-slate-200 bg-white text-slate-500">
+          <div className="mx-auto flex max-w-[1240px] flex-col items-start justify-between gap-4 border-x border-slate-200/80 px-6 py-5 sm:flex-row sm:items-center sm:px-10">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <Link href="/" className="flex items-center gap-2">
+                <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[#0369a1] text-white">
+                  <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 12h3l2.5-6 4 12 2.5-6H20" />
+                  </svg>
                 </div>
-                <div className="pt-2 text-[11px] text-slate-400">
-                  <div>Phụ trách: <strong className="text-slate-700">Nguyễn Hữu Quốc Bảo</strong></div>
-                  <div>Trường: <span className="text-slate-600">ĐH CNTT &amp; TT Việt - Hàn (VKU)</span></div>
-                </div>
-              </div>
+                <span className="text-xs font-bold tracking-tight text-[#0f172a]">
+                  AI Sales Agent
+                </span>
+              </Link>
+              <span className="text-xs text-slate-400">&copy; 2026</span>
+              <span className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                Hệ thống trực tuyến
+              </span>
             </div>
 
-            {/* Dòng bản quyền chuẩn tối giản */}
-            <div className="mt-8 pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2">
-              <p>
-                &copy; 2026 AI Sales Agent Platform &bull; Đại học CNTT &amp; Truyền thông Việt - Hàn (VKU).
-              </p>
-              <p className="text-[11px] text-slate-400">
-                Next.js 16 • NestJS • PostgreSQL 17 pgvector • n8n Multi-Agent
-              </p>
-            </div>
+            <nav className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs" aria-label="Liên kết chân trang">
+              <Link href="/" className="hover:text-[#0369a1] transition-colors">
+                Tổng quan
+              </Link>
+              <Link href="/sales" className="hover:text-[#0369a1] transition-colors">
+                Workspace
+              </Link>
+              <Link href="/dashboard" className="hover:text-[#0369a1] transition-colors">
+                Phân tích
+              </Link>
+              <Link href="/contact" className="hover:text-[#0369a1] transition-colors">
+                Liên hệ
+              </Link>
+              <span className="text-slate-300">|</span>
+              <span className="text-slate-400">Bảo mật</span>
+              <span className="text-slate-400">Điều khoản</span>
+            </nav>
           </div>
         </footer>
       </body>
