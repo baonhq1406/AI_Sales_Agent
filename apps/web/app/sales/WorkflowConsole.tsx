@@ -81,12 +81,9 @@ export default function WorkflowConsole({
   const [copiedToast, setCopiedToast] = useState<string | null>(null);
   const [autoBgStatus, setAutoBgStatus] = useState<'idle' | 'running' | 'completed' | 'error'>('idle');
 
-  // Demo Scenario Mode: 'b2b' (Mặc định Doanh nghiệp B2B) vs 'retail' (Test Shop Công Nghệ Thực Tế)
-  const [scenarioMode, setScenarioMode] = useState<'b2b' | 'retail'>('b2b');
-  const scenarioModeRef = useRef<'b2b' | 'retail'>('b2b');
-  useEffect(() => {
-    scenarioModeRef.current = scenarioMode;
-  }, [scenarioMode]);
+  // Scenario Mode: Mặc định Bán lẻ TechZone (iPhone 13-16 & MacBook)
+  const [scenarioMode] = useState<'b2b' | 'retail'>('retail');
+  const scenarioModeRef = useRef<'b2b' | 'retail'>('retail');
 
   // Retail Catalog State (134+ items)
   const [retailSearch, setRetailSearch] = useState('');
@@ -1266,16 +1263,16 @@ export default function WorkflowConsole({
 
     const quickPrompts = isInbound
       ? [
-          'Bảng giá gói dịch vụ hiện tại là bao nhiêu?',
-          'Có chính sách dùng thử 14 ngày không?',
-          'Tích hợp với CRM mất bao lâu?',
-          'Chuyển máy giúp anh sang chuyên viên.',
+          'iPhone 16 Pro Max 256GB giá bao nhiêu và còn hàng không?',
+          'MacBook Air M3 có sẵn máy tại Đà Nẵng không?',
+          'Shop có hỗ trợ trả góp 0% và bảo hành 1 đổi 1 không?',
+          'Chuyển máy giúp anh sang chuyên viên tư vấn.',
         ]
       : [
-          'Gói Pro giá bao nhiêu và có chiết khấu không?',
-          'Chính sách dùng thử 14 ngày như thế nào?',
-          'Hệ thống có bảo mật và triển khai riêng không?',
-          'Gửi giúp anh báo giá qua email nhé.',
+          'iPhone 15 Pro Max và iPhone 16 Pro Max giá chênh nhau bao nhiêu?',
+          'MacBook Pro 14 M4 có ưu đãi và quà tặng gì không?',
+          'Shop có chương trình thu cũ đổi mới không em?',
+          'Chốt giúp anh đơn và gửi thông tin qua Zalo nhé.',
         ];
 
     return (
@@ -1620,31 +1617,6 @@ export default function WorkflowConsole({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
-            <button
-              type="button"
-              onClick={() => setScenarioMode('b2b')}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                scenarioMode === 'b2b'
-                  ? 'bg-[#0369a1] text-white'
-                  : 'text-slate-600 hover:text-[#0f172a]'
-              }`}
-            >
-              Doanh nghiệp B2B
-            </button>
-            <button
-              type="button"
-              onClick={() => setScenarioMode('retail')}
-              className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-                scenarioMode === 'retail'
-                  ? 'bg-[#0369a1] text-white'
-                  : 'text-slate-600 hover:text-[#0f172a]'
-              }`}
-            >
-              Bán lẻ TechZone
-            </button>
-          </div>
-
           <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5" title="Tốc độ giọng đọc">
             {[1.0, 1.15, 1.3].map((spd) => (
               <button
@@ -1676,7 +1648,7 @@ export default function WorkflowConsole({
         </div>
       </div>
 
-      {scenarioMode === 'retail' && renderScenarioSelector()}
+      {renderScenarioSelector()}
 
       {/* Active Call or Ended Summary (Unified across WF-01 & WF-02) */}
       {(callStatus === 'dialing' || callStatus === 'connected') && renderActiveCallTerminal(activeWf)}
