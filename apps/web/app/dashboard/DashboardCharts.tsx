@@ -38,8 +38,8 @@ const STATUS_LABELS: Record<string, string> = {
 
 const CHANNEL_LABELS: Record<string, string> = {
   voice: 'Voice AI (Twilio)',
-  web: 'Web Form (WF-07)',
-  form: 'Web Form (WF-07)',
+  web: 'Biểu mẫu Web',
+  form: 'Biểu mẫu Web',
   email: 'Email Triage',
   chat: 'Live Chat AI',
 };
@@ -70,7 +70,7 @@ export default function DashboardCharts({ refreshKey = 0 }: { refreshKey?: numbe
         {[1, 2].map((n) => (
           <div
             key={n}
-            className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-2xs"
+            className="rounded-xl border border-slate-200/80 bg-white p-6 shadow-2xs"
           >
             <div className="h-5 w-48 rounded-md animate-shimmer mb-2" />
             <div className="h-3 w-64 rounded-md animate-shimmer mb-6" />
@@ -119,18 +119,18 @@ export default function DashboardCharts({ refreshKey = 0 }: { refreshKey?: numbe
     <section className="space-y-4">
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Lead Status Donut Chart + Breakdown Table */}
-        <div className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-2xs flex flex-col justify-between">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-2xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-600">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#0369a1]">
                   Conversion Funnel
                 </span>
                 <h3 className="text-base font-extrabold text-slate-900">
                   Phân Bố Trạng Thái Khách Hàng (Leads)
                 </h3>
               </div>
-              <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 border border-indigo-200/60">
+              <span className="rounded-full bg-[#f0f9ff] px-3 py-1 text-xs font-bold text-[#0369a1] border border-sky-200/60">
                 {totalLeads} tổng số
               </span>
             </div>
@@ -213,7 +213,7 @@ export default function DashboardCharts({ refreshKey = 0 }: { refreshKey?: numbe
         </div>
 
         {/* Channel Interactions Bar Chart */}
-        <div className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-2xs flex flex-col justify-between">
+        <div className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-2xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
               <div>
@@ -278,7 +278,7 @@ export default function DashboardCharts({ refreshKey = 0 }: { refreshKey?: numbe
           </div>
 
           <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-            <span>Đồng bộ từ Voice AI (WF-01/02) &amp; Omnichannel Webhook (WF-07)</span>
+            <span>Đồng bộ trực tiếp từ Tổng đài Voice AI &amp; Kênh tiếp nhận trực tuyến</span>
             <span>Multi-Channel</span>
           </div>
         </div>

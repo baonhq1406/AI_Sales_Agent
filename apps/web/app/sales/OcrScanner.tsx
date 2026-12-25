@@ -1,6 +1,6 @@
 'use client';
 
-// WF-10 | Giao diện quét danh thiếp / hợp đồng bằng OCR (AI Vision).
+// Hệ thống | Giao diện quét danh thiếp / hợp đồng bằng OCR (AI Vision).
 import { useEffect, useRef, useState } from 'react';
 
 type BusinessCard = {
@@ -104,7 +104,7 @@ export default function OcrScanner() {
       {/* Cột trái: chọn file */}
       <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 space-y-4">
         <div>
-          <h2 className="text-lg font-black text-slate-900">Quét danh thiếp / hợp đồng (WF-10)</h2>
+          <h2 className="text-lg font-black text-slate-900">Quét danh thiếp / hợp đồng </h2>
           <p className="text-sm text-slate-600">Chụp hoặc tải ảnh lên, AI sẽ tự đọc và lưu thông tin — không cần gõ tay.</p>
         </div>
 
@@ -215,7 +215,7 @@ export default function OcrScanner() {
             )}
 
             {result.lead && (
-              <p className="rounded-lg bg-indigo-50 p-3 text-sm text-indigo-800">
+              <p className="rounded-lg bg-[#f0f9ff] p-3 text-sm text-indigo-800">
                 👤 {result.lead.created ? 'Đã tạo khách hàng mới' : 'Đã cập nhật khách hàng có sẵn'} — xem ở tab “Khách Hàng & Lead 360”.
               </p>
             )}

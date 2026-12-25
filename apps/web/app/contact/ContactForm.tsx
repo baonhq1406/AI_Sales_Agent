@@ -40,7 +40,7 @@ const SAMPLE_SCENARIOS: Array<{ label: string; badge: string; data: Values }> = 
       phone: '0918765432',
       companyName: 'Viettel Post Logistics miền Trung',
       message:
-        'Doanh nghiệp cần tư vấn tích hợp WF-01 & WF-02 (Twilio + Whisper STT) với hệ thống CRM nội bộ để tự động xác nhận đơn hàng và giải đáp cước phí vận chuyển.',
+        'Doanh nghiệp cần tư vấn tích hợp Hệ thống & Hệ thống (Twilio + Whisper STT) với hệ thống CRM nội bộ để tự động xác nhận đơn hàng và giải đáp cước phí vận chuyển.',
     },
   },
   {
@@ -66,7 +66,7 @@ function newSubmissionId(): string {
   });
 }
 
-// Kiểm tra phía trình duyệt để báo lỗi sớm. Quy tắc quyết định vẫn nằm ở workflow WF-07 (node "02").
+// Kiểm tra phía trình duyệt để báo lỗi sớm. Quy tắc quyết định vẫn nằm ở workflow Hệ thống (node "02").
 function validate(v: Values): Errors {
   const errors: Errors = {};
   const email = v.email.trim();
@@ -209,7 +209,7 @@ export default function ContactForm() {
     return (
       <section
         aria-labelledby="receipt-title"
-        className="rounded-3xl border border-emerald-200 bg-white p-6 sm:p-10 shadow-xl shadow-slate-200/50"
+        className="rounded-xl border border-emerald-200 bg-white p-6 sm:p-10 shadow-xl shadow-slate-200/50"
       >
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 mb-5">
           <svg className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -218,7 +218,7 @@ export default function ContactForm() {
         </div>
 
         <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200 mb-3">
-          <span>{receipt.duplicate ? 'Chống trùng lặp • Đã ghi nhận' : 'WF-07 Webhook Accepted'}</span>
+          <span>{receipt.duplicate ? 'Chống trùng lặp • Đã ghi nhận' : 'Hệ thống Webhook Accepted'}</span>
         </div>
 
         <h2
@@ -235,19 +235,19 @@ export default function ContactForm() {
         </p>
 
         {receipt.reference && (
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-dashed border-indigo-200 bg-indigo-50/50 p-4 sm:p-5">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-dashed border-sky-200 bg-[#f0f9ff]/50 p-4 sm:p-5">
             <div>
               <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 Mã tham chiếu đối soát (Correlation ID)
               </span>
-              <output className="mt-1 block font-mono text-2xl font-extrabold tracking-widest text-indigo-700">
+              <output className="mt-1 block font-mono text-2xl font-extrabold tracking-widest text-[#0369a1]">
                 {receipt.reference}
               </output>
             </div>
             <button
               type="button"
               onClick={copyReference}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-4 py-2 text-xs font-bold text-indigo-700 shadow-2xs hover:bg-indigo-50 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 bg-white px-4 py-2 text-xs font-bold text-[#0369a1] shadow-2xs hover:bg-[#f0f9ff] transition-colors"
             >
               <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
@@ -261,7 +261,7 @@ export default function ContactForm() {
           <button
             type="button"
             onClick={sendAnother}
-            className="rounded-md bg-[#0052cc] px-5 py-2.5 text-xs font-medium text-white hover:bg-[#0747a6] transition-colors"
+            className="rounded-md bg-[#0369a1] px-5 py-2.5 text-xs font-medium text-white hover:bg-[#075985] transition-colors"
           >
             + Gửi yêu cầu khác
           </button>
@@ -279,7 +279,7 @@ export default function ContactForm() {
   const contactErr = errors.contact;
 
   return (
-    <div className="rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xl shadow-slate-200/50">
+    <div className="rounded-xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xl shadow-slate-200/50">
       {/* Header & Quick Demo Scenarios */}
       <div className="mb-6 border-b border-slate-100 pb-5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
@@ -288,7 +288,7 @@ export default function ContactForm() {
               Biểu mẫu Tiếp nhận Khách hàng Tiềm năng
             </h2>
             <p className="text-xs text-slate-500">
-              Điền thông tin bên dưới hoặc chọn kịch bản mẫu để kiểm thử luồng WF-07.
+              Điền thông tin bên dưới hoặc chọn kịch bản mẫu để kiểm thử luồng Hệ thống.
             </p>
           </div>
           <span className="self-start sm:self-auto rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-[10px] font-semibold text-slate-600">
@@ -319,10 +319,10 @@ export default function ContactForm() {
                 key={item.label}
                 type="button"
                 onClick={() => applySample(item.data)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:border-indigo-300 hover:text-indigo-700 hover:bg-indigo-50/40 transition-all"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:border-indigo-300 hover:text-[#0369a1] hover:bg-[#f0f9ff]/40 transition-all"
               >
                 <span>{item.label}</span>
-                <span className="rounded bg-indigo-50 px-1.5 py-0.2 text-[10px] font-bold text-indigo-600">
+                <span className="rounded bg-[#f0f9ff] px-1.5 py-0.2 text-[10px] font-bold text-[#0369a1]">
                   {item.badge}
                 </span>
               </button>
@@ -350,7 +350,7 @@ export default function ContactForm() {
           </div>
         )}
 
-        {/* Honeypot: người thật không thấy và không focus được; bot điền vào sẽ bị WF-07 từ chối. */}
+        {/* Honeypot: người thật không thấy và không focus được; bot điền vào sẽ bị Hệ thống từ chối. */}
         <div
           aria-hidden="true"
           className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden"
@@ -399,7 +399,7 @@ export default function ContactForm() {
 
         <fieldset className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4" aria-describedby="contact-hint">
           <legend className="px-2 text-xs font-bold uppercase tracking-wider text-slate-700">
-            Phương thức liên hệ <span className="text-indigo-600">*</span>
+            Phương thức liên hệ <span className="text-[#0369a1]">*</span>
           </legend>
           <p
             id="contact-hint"
@@ -513,12 +513,12 @@ export default function ContactForm() {
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-2">
           <p className="text-[11px] text-slate-400">
-            Bằng việc gửi yêu cầu, dữ liệu sẽ được xử lý tự động qua n8n Workflow WF-07.
+            Bằng việc gửi yêu cầu, dữ liệu sẽ được xử lý tự động qua n8n Workflow Hệ thống.
           </p>
           <button
             type="submit"
             disabled={sending}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-md shadow-indigo-500/20 hover:bg-indigo-700 transition-all disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0369a1] px-6 py-3 text-sm font-bold text-white shadow-md shadow-indigo-500/20 hover:bg-[#075985] transition-all disabled:opacity-60"
           >
             {sending ? (
               <>

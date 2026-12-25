@@ -67,9 +67,9 @@ export default function AIInsights() {
         return (
           <h4
             key={idx}
-            className="mt-5 mb-2.5 text-xs font-extrabold uppercase tracking-wider text-indigo-950 flex items-center gap-2 bg-indigo-50/70 px-3 py-1.5 rounded-lg border border-indigo-100"
+            className="mt-5 mb-2.5 text-xs font-extrabold uppercase tracking-wider text-indigo-950 flex items-center gap-2 bg-[#f0f9ff]/70 px-3 py-1.5 rounded-lg border border-indigo-100"
           >
-            <span className="h-2 w-2 rounded-full bg-indigo-600 inline-block" />
+            <span className="h-2 w-2 rounded-full bg-[#0369a1] inline-block" />
             <span>{title}</span>
           </h4>
         );
@@ -79,7 +79,7 @@ export default function AIInsights() {
         const item = trimmed.replace(/^([-*]|\d+\.)\s*/, '').replace(/\*\*/g, '');
         return (
           <div key={idx} className="flex items-start gap-2.5 my-2 text-xs sm:text-sm text-slate-700 pl-1">
-            <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-indigo-500 shrink-0" />
+            <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#f0f9ff]0 shrink-0" />
             <span className="leading-relaxed">{item}</span>
           </div>
         );
@@ -94,13 +94,13 @@ export default function AIInsights() {
   }
 
   return (
-    <section className="rounded-3xl border border-indigo-200/80 bg-gradient-to-b from-indigo-50/40 via-white to-white p-6 sm:p-8 shadow-xs">
+    <section className="rounded-xl border border-sky-200/80 bg-gradient-to-b from-indigo-50/40 via-white to-white p-6 sm:p-8 shadow-xs">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-0.5 text-xs font-bold text-indigo-800">
-              <span className="h-1.5 w-1.5 rounded-full bg-indigo-600 animate-pulse" />
-              Groq Llama 3.3 70B Engine
+              <span className="h-1.5 w-1.5 rounded-full bg-[#0369a1] animate-pulse" />
+              Trợ lý phân tích dữ liệu AI
             </span>
             <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-600 border border-slate-200">
               Executive Decision Support
@@ -161,7 +161,7 @@ export default function AIInsights() {
         <div className="mt-6 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5 mb-4">
             <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 text-sm">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f0f9ff] text-[#0369a1] text-sm">
                 📊
               </span>
               <div>
@@ -190,8 +190,8 @@ export default function AIInsights() {
       )}
 
       {!insights && !loading && !error && (
-        <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed border-indigo-200 bg-white/80 py-10 px-4 text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 mb-3 border border-indigo-100">
+        <div className="mt-6 flex flex-col items-center justify-center rounded-2xl border border-dashed border-sky-200 bg-white/80 py-10 px-4 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#f0f9ff] text-[#0369a1] mb-3 border border-indigo-100">
             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path
                 strokeLinecap="round"
@@ -205,7 +205,7 @@ export default function AIInsights() {
             Sẵn sàng khởi tạo phân tích chiến lược bằng AI
           </p>
           <p className="mt-1 text-xs text-slate-500 max-w-lg leading-relaxed">
-            Nhấn <strong>&ldquo;Khởi tạo Báo cáo Chiến lược AI&rdquo;</strong> để mô hình Llama 3.3 quét toàn bộ dữ liệu phễu khách hàng, đánh giá rủi ro rời bỏ và đề xuất hành động ưu tiên.
+            Nhấn <strong>&ldquo;Khởi tạo Báo cáo Chiến lược AI&rdquo;</strong> để hệ thống quét toàn bộ dữ liệu phễu khách hàng, đánh giá rủi ro rời bỏ và đề xuất hành động ưu tiên.
           </p>
         </div>
       )}

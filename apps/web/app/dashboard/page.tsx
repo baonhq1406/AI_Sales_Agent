@@ -56,7 +56,7 @@ export default function DashboardPage() {
       title: 'Tổng khách hàng tiềm năng',
       value: data?.total_leads ?? 0,
       unit: 'hồ sơ',
-      hint: 'Tổng số lead ghi nhận trong PostgreSQL',
+      hint: 'Tổng số hồ sơ khách hàng đang quản lý',
       progress: null as number | null,
       tone: 'default' as const,
     },
@@ -64,23 +64,23 @@ export default function DashboardPage() {
       title: 'Tương tác đa kênh',
       value: data?.total_interactions ?? 0,
       unit: 'lượt',
-      hint: 'Voice AI, Email và Web Form',
+      hint: 'Tổng hợp cuộc gọi thoại, Email và biểu mẫu web',
       progress: null as number | null,
       tone: 'default' as const,
     },
     {
-      title: 'Điểm lead trung bình',
+      title: 'Điểm tiềm năng trung bình',
       value: avgLeadNum !== null ? avgLeadNum.toFixed(1) : '—',
       unit: '/ 100',
-      hint: 'Chấm điểm tự động theo ngữ cảnh',
+      hint: 'Đánh giá mức độ sẵn sàng mua hàng',
       progress: avgLeadNum,
       tone: 'default' as const,
     },
     {
-      title: 'Chỉ số sức khỏe khách hàng',
+      title: 'Chỉ số gắn kết khách hàng',
       value: avgHealthNum !== null ? avgHealthNum.toFixed(1) : '—',
       unit: '/ 100',
-      hint: 'Mức độ gắn kết Customer 360',
+      hint: 'Mức độ hài lòng và tương tác định kỳ',
       progress: avgHealthNum,
       tone: 'default' as const,
     },
@@ -88,31 +88,31 @@ export default function DashboardPage() {
       title: 'Cảnh báo rủi ro rời bỏ',
       value: data?.high_churn_customers ?? 0,
       unit: 'khách hàng',
-      hint: 'Churn risk ≥ 70 cần chăm sóc',
+      hint: 'Khách hàng cần ưu tiên chăm sóc giữ chân',
       progress: null as number | null,
       tone: (data?.high_churn_customers ?? 0) > 0 ? ('danger' as const) : ('default' as const),
     },
     {
-      title: 'Tác vụ AI đang chờ',
+      title: 'Tác vụ đang chờ xử lý',
       value: data?.pending_tasks ?? 0,
       unit: 'tác vụ',
-      hint: 'Hàng đợi xử lý cuộc gọi & yêu cầu',
+      hint: 'Cuộc gọi và yêu cầu trong hàng đợi',
       progress: null as number | null,
       tone: 'default' as const,
     },
   ];
 
   return (
-    <main className="min-h-[calc(100vh-140px)] bg-[#f6f9fc] py-8 px-4 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 border-b border-zinc-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
+    <main className="bg-[#f8fafc]">
+      <div className="mx-auto min-h-[calc(100vh-140px)] max-w-[1240px] border-x border-slate-200/80 bg-white">
+        {/* Header Band */}
+        <div className="flex flex-col gap-4 border-b border-slate-200/80 px-6 py-8 sm:flex-row sm:items-end sm:justify-between sm:px-10">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
-              Báo cáo kinh doanh &amp; AI Analytics
+            <h1 className="text-2xl font-bold tracking-[-0.025em] text-[#020617]">
+              Báo cáo kinh doanh &amp; Hiệu suất
             </h1>
-            <p className="mt-1 text-sm text-zinc-500">
-              Tổng hợp chỉ số phễu bán hàng, lưu lượng tương tác và khuyến nghị vận hành.
+            <p className="mt-1 text-sm text-slate-500">
+              Tổng quan phễu khách hàng, lưu lượng tương tác và khuyến nghị hành động.
               {lastUpdated ? ` Cập nhật lúc ${lastUpdated}.` : ''}
             </p>
           </div>
@@ -122,13 +122,13 @@ export default function DashboardPage() {
               type="button"
               onClick={handleRefresh}
               disabled={refreshing || loading}
-              className="inline-flex items-center gap-2 rounded-md border border-zinc-200 bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-50 transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors disabled:opacity-50 cursor-pointer"
             >
-              <span>{refreshing ? 'Đang đồng bộ...' : 'Làm mới'}</span>
+              <span>{refreshing ? 'Đang cập nhật...' : 'Làm mới'}</span>
             </button>
             <Link
               href="/sales"
-              className="inline-flex items-center rounded-md bg-[#0052cc] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#0747a6] transition-colors"
+              className="inline-flex items-center rounded-lg bg-[#0369a1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#075985] transition-colors"
             >
               Mở Sales Workspace
             </Link>
@@ -137,62 +137,59 @@ export default function DashboardPage() {
 
         {/* Loading Skeleton */}
         {loading && (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 divide-y divide-slate-200/80 border-b border-slate-200/80 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3, 4, 5, 6].map((n) => (
-              <div
-                key={n}
-                className="rounded-xl border border-zinc-200 bg-white p-5 animate-pulse space-y-3"
-              >
-                <div className="h-3.5 w-32 rounded bg-zinc-100" />
-                <div className="h-7 w-20 rounded bg-zinc-100" />
-                <div className="h-3 w-44 rounded bg-zinc-100" />
+              <div key={n} className="p-6 animate-pulse space-y-3">
+                <div className="h-3.5 w-32 rounded bg-slate-100" />
+                <div className="h-7 w-20 rounded bg-slate-100" />
+                <div className="h-3 w-44 rounded bg-slate-100" />
               </div>
             ))}
           </div>
         )}
 
         {error && (
-          <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">
+          <div className="mx-6 my-6 sm:mx-10 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-700">
             <span>{error}</span>
             <button
               type="button"
               onClick={handleRefresh}
-              className="rounded border border-red-200 bg-white px-2.5 py-1 font-medium text-red-700 hover:bg-red-50"
+              className="rounded border border-red-200 bg-white px-2.5 py-1 font-semibold text-red-700 hover:bg-red-50 cursor-pointer"
             >
               Thử lại
             </button>
           </div>
         )}
 
-        {/* Clean 6-Metric Hairline Grid */}
+        {/* Hairline 6-Metric Architectural Grid */}
         {!loading && !error && (
-          <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-zinc-200 bg-zinc-200 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-px border-b border-slate-200/80 bg-slate-200/80 sm:grid-cols-2 lg:grid-cols-3">
             {kpis.map((card) => (
-              <div key={card.title} className="bg-white p-5 flex flex-col justify-between">
-                <p className="text-xs font-medium text-zinc-500">{card.title}</p>
+              <div key={card.title} className="bg-white p-6 flex flex-col justify-between">
+                <p className="text-xs font-medium text-slate-500">{card.title}</p>
 
                 <div className="mt-3">
                   <div className="flex items-baseline gap-1.5">
                     <span
-                      className={`text-2xl font-semibold tracking-tight tabular-nums ${
-                        card.tone === 'danger' ? 'text-red-600' : 'text-zinc-950'
+                      className={`text-3xl font-bold tracking-tight tabular-nums ${
+                        card.tone === 'danger' ? 'text-red-600' : 'text-[#020617]'
                       }`}
                     >
                       {card.value}
                     </span>
-                    <span className="text-xs text-zinc-400">{card.unit}</span>
+                    <span className="text-xs text-slate-400">{card.unit}</span>
                   </div>
 
                   {card.progress !== null && (
-                    <div className="mt-3 h-1 w-full overflow-hidden rounded-full bg-zinc-100">
+                    <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
                       <div
-                        className="h-full rounded-full bg-[#0052cc]"
+                        className="h-full rounded-full bg-[#0369a1]"
                         style={{ width: `${Math.min(100, Math.max(0, card.progress))}%` }}
                       />
                     </div>
                   )}
 
-                  <p className="mt-2 text-xs text-zinc-400">{card.hint}</p>
+                  <p className="mt-2 text-xs text-slate-500">{card.hint}</p>
                 </div>
               </div>
             ))}
@@ -200,8 +197,10 @@ export default function DashboardPage() {
         )}
 
         {/* Charts & AI Insights */}
-        <DashboardCharts refreshKey={refreshKey} />
-        <AIInsights />
+        <div className="space-y-6 p-6 sm:p-10 bg-[#f8fafc]/50">
+          <DashboardCharts refreshKey={refreshKey} />
+          <AIInsights />
+        </div>
       </div>
     </main>
   );

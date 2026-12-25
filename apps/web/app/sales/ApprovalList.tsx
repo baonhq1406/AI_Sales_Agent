@@ -123,7 +123,7 @@ export default function ApprovalList({
   const isAdmin = currentUser?.role === 'admin';
 
   return (
-    <section className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs">
+    <section className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-xs">
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-5">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -135,7 +135,7 @@ export default function ApprovalList({
             </span>
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Cơ chế Human-in-the-Loop (WF-16 &amp; WF-23): Kiểm soát các đề xuất vượt trần chiết khấu trước khi gửi khách hàng.
+            Cơ chế Human-in-the-Loop (Hệ thống &amp; Hệ thống): Kiểm soát các đề xuất vượt trần chiết khấu trước khi gửi khách hàng.
           </p>
         </div>
 
@@ -144,7 +144,7 @@ export default function ApprovalList({
           onClick={loadApprovals}
           className="inline-flex items-center gap-1.5 self-start rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
         >
-          <svg className={`h-4 w-4 ${loading ? 'animate-spin text-indigo-600' : 'text-slate-500'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className={`h-4 w-4 ${loading ? 'animate-spin text-[#0369a1]' : 'text-slate-500'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
           <span>Làm mới</span>
@@ -162,7 +162,7 @@ export default function ApprovalList({
               </span>
             </div>
             <p className="text-amber-900/90 leading-relaxed">
-              Bạn có thể theo dõi tiến độ phê duyệt báo giá của khách hàng. Theo quy trình kiểm soát nội bộ (HITL), thẩm quyền phê duyệt chiết khấu ngoại lệ và phát hành hợp đồng thuộc về <strong>Quản lý / Ban Giám đốc (Admin)</strong>.
+              Bạn có thể theo dõi tiến độ phê duyệt báo giá của khách hàng. Theo quy trình kiểm soát nội bộ , thẩm quyền phê duyệt chiết khấu ngoại lệ và phát hành hợp đồng thuộc về <strong>Quản lý / Ban Giám đốc (Admin)</strong>.
             </p>
           </div>
         </div>
@@ -170,7 +170,7 @@ export default function ApprovalList({
 
       {loading && (
         <div className="py-12 text-center text-xs text-slate-500">
-          <svg className="mx-auto h-7 w-7 animate-spin text-indigo-600 mb-2.5" fill="none" viewBox="0 0 24 24">
+          <svg className="mx-auto h-7 w-7 animate-spin text-[#0369a1] mb-2.5" fill="none" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
           </svg>
@@ -223,7 +223,7 @@ export default function ApprovalList({
             return (
               <article
                 key={approval.id}
-                className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-2xs hover:border-indigo-200 transition-all"
+                className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 shadow-2xs hover:border-sky-200 transition-all"
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-4">
                   <div>
@@ -259,7 +259,7 @@ export default function ApprovalList({
                     <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                       Giá trị hợp đồng
                     </span>
-                    <p className="font-extrabold text-indigo-700 mt-1 text-sm">
+                    <p className="font-extrabold text-[#0369a1] mt-1 text-sm">
                       {formatCurrency(p.proposed_value_vnd)}
                     </p>
                   </div>
@@ -285,8 +285,8 @@ export default function ApprovalList({
                 {/* AI Recommendation & Reason */}
                 <div className="grid gap-3 sm:grid-cols-2 mb-4">
                   {p.ai_recommendation && (
-                    <div className="rounded-2xl border border-indigo-100 bg-indigo-50/50 p-3.5 text-xs text-indigo-950">
-                      <div className="flex items-center gap-1.5 font-bold text-indigo-700 mb-1">
+                    <div className="rounded-2xl border border-indigo-100 bg-[#f0f9ff]/50 p-3.5 text-xs text-indigo-950">
+                      <div className="flex items-center gap-1.5 font-bold text-[#0369a1] mb-1">
                         <span>🤖 Khuyến nghị từ AI Risk Engine:</span>
                       </div>
                       <p className="leading-relaxed text-slate-700">{p.ai_recommendation}</p>
@@ -364,7 +364,7 @@ export default function ApprovalList({
       {/* Decision Confirmation Modal (Admin Only) */}
       {isAdmin && activeDecision && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 sm:p-7 shadow-2xl">
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 sm:p-7 shadow-2xl">
             <div className="mb-3">
               <span
                 className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${

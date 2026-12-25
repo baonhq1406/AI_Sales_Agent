@@ -37,8 +37,8 @@ export default async function SalesPage() {
   }
 
   return (
-    <main className="min-h-[calc(100vh-140px)] bg-[#f6f9fc] py-8 px-4 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-7xl">
+    <main className="bg-[#f8fafc]">
+      <div className="mx-auto min-h-[calc(100vh-140px)] max-w-[1240px] border-x border-slate-200/80 bg-white">
         <SalesDashboard currentUser={currentUser} />
       </div>
     </main>

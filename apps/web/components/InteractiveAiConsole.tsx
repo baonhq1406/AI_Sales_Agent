@@ -201,7 +201,7 @@ export default function InteractiveAiConsole() {
       const data = await res.json();
       setAgentResult(data?.data || data);
     } catch {
-      setAgentResult({ error: 'Không thể kết nối tới Autonomous Workflow Agent (WF-04).' });
+      setAgentResult({ error: 'Không thể kết nối tới trợ lý tự động hóa. Vui lòng thử lại.' });
     } finally {
       setAgentLoading(false);
     }
@@ -391,7 +391,7 @@ export default function InteractiveAiConsole() {
         <div className="space-y-4 p-4">
           <div className="space-y-1.5">
             <label htmlFor="demo-agent-input" className="block text-xs font-medium text-zinc-700">
-              Yêu cầu cho Autonomous Workflow Agent (WF-04)
+              Nhập yêu cầu xử lý tự động
             </label>
             <textarea
               id="demo-agent-input"
@@ -442,7 +442,7 @@ export default function InteractiveAiConsole() {
               )
             ) : (
               <p className="text-zinc-400">
-                Kết quả suy luận và dữ liệu trả về từ WF-04 sẽ hiển thị tại đây.
+                Kết quả phân tích và đề xuất hành động sẽ hiển thị tại đây.
               </p>
             )}
           </div>
