@@ -24,22 +24,26 @@ IDS=(
   "PNehNd84HbZ004WI"
 )
 
-echo ">>> Đang import 6 workflow WF-13..WF-18 vào container n8n..."
+echo ">>> Đang import 6 workflow WF-13..WF-18 vào container n8n (từ /workflows)..."
 for wf in "${WORKFLOWS[@]}"; do
   file="n8n/workflows/$wf"
   if [[ ! -f "$file" ]]; then
     echo "WARN: Không tìm thấy $file, bỏ qua."
     continue
   fi
-  docker compose cp "$file" "n8n:/tmp/$wf"
-  docker compose exec -T n8n n8n import:workflow --input="/tmp/$wf"
-  docker compose exec -T n8n rm -f "/tmp/$wf"
+  docker compose exec -T n8n n8n import:workflow --input="/workflows/$wf"
 done
 
-echo ">>> Đang kích hoạt (Active) các workflow WF-13..WF-16, WF-18..."
-for id in "${IDS[@]}"; do
-  docker compose exec -T n8n n8n update:workflow --id="$id" --active=true || true
-done
+echo ">>> Đang kích hoạt (Publish/Active) các workflow WF-13..WF-18..."
+if docker compose exec -T n8n n8n publish:workflow --help >/dev/null 2>&1; then
+  for id in "${IDS[@]}"; do
+    docker compose exec -T n8n n8n publish:workflow --id="$id" || true
+  done
+else
+  for id in "${IDS[@]}"; do
+    docker compose exec -T n8n n8n update:workflow --id="$id" --active=true || true
+  done
+fi
 
 echo ">>> Khởi động lại n8n để đăng ký toàn bộ webhook..."
 docker compose restart n8n

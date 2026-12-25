@@ -11,6 +11,13 @@ type ActionItem = {
   description?: string;
 };
 
+type JiraCreatedTask = {
+  key: string;
+  id?: string | null;
+  url?: string;
+  title?: string;
+};
+
 type MeetingResult = {
   file_name?: string;
   transcript?: string;
@@ -22,6 +29,13 @@ type MeetingResult = {
     notes?: string;
   } | null;
   jira_project?: string;
+  n8n_dispatched?: boolean;
+  jira_created_count?: number;
+  jira_tasks?: JiraCreatedTask[];
+  slack_sent?: boolean;
+  slack_channel?: string;
+  dispatch_error?: string;
+  slack_error?: string | null;
 };
 
 type RenewalContract = {
@@ -49,7 +63,6 @@ export default function MeetingRenewalHub() {
   const [wf17Loading, setWf17Loading] = useState(false);
   const [wf17Result, setWf17Result] = useState<MeetingResult | null>(null);
   const [wf17Error, setWf17Error] = useState('');
-  const [n8nFormUrl, setN8nFormUrl] = useState('http://localhost:5678/form/83379929-b8cd-4b41-9f1b-34406cbef931');
 
   // WF-18 state
   const [contracts, setContracts] = useState<RenewalContract[]>([]);
@@ -58,13 +71,6 @@ export default function MeetingRenewalHub() {
   const [wf18Loading, setWf18Loading] = useState(false);
   const [wf18Result, setWf18Result] = useState<Record<string, unknown> | null>(null);
   const [wf18Error, setWf18Error] = useState('');
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const host = window.location.hostname || 'localhost';
-      setN8nFormUrl(`http://${host}:5678/form/83379929-b8cd-4b41-9f1b-34406cbef931`);
-    }
-  }, []);
 
   const loadContracts = useCallback(async () => {
     try {
@@ -172,24 +178,20 @@ export default function MeetingRenewalHub() {
           </button>
         </div>
 
-        <a
-          href={n8nFormUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="rounded-lg border border-slate-200 bg-[#f8fafc] hover:bg-slate-100 px-3 py-1.5 text-xs font-semibold text-[#0369a1] transition-colors"
-        >
-          Mở biểu mẫu tải file trực tiếp ↗
-        </a>
+        <span className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-[#f8fafc] px-3 py-1.5 text-xs font-medium text-slate-600">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+          <span>Đồng bộ trực tiếp Jira &amp; Slack</span>
+        </span>
       </div>
 
       {/* ==================== MEETING-TO-EXECUTION ==================== */}
       {subTab === 'wf17' && (
         <div className="grid gap-5 lg:grid-cols-2">
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
+          <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
             <div>
               <h2 className="text-base font-semibold text-[#0f172a]">Trợ lý bóc băng cuộc họp</h2>
               <p className="mt-1 text-xs text-slate-500">
-                Tải file ghi âm cuộc họp với khách hàng (.mp3, .wav, .m4a) để tự động bóc băng, tóm tắt, tạo đầu việc Jira và đề xuất lịch họp tiếp theo.
+                Tải file ghi âm cuộc họp với khách hàng (.mp3, .wav, .m4a) để tự động bóc băng, tóm tắt, tạo đầu việc trên Jira và gửi báo cáo tới Slack.
               </p>
             </div>
 
@@ -237,61 +239,103 @@ export default function MeetingRenewalHub() {
             </button>
           </section>
 
-          <section className="rounded-xl border border-slate-300/80 bg-[#eef2f6] shadow-xs overflow-hidden">
+          <section className="min-w-0 rounded-xl border border-slate-300/80 bg-[#eef2f6] shadow-xs overflow-hidden">
             <div className="bg-[#0f2942] px-5 py-3.5 text-white">
               <h3 className="text-sm font-semibold text-white">Biên bản &amp; Đầu việc hành động</h3>
             </div>
             <div className="p-5 space-y-4">
-            {!wf17Result ? (
-              <p className="text-xs text-slate-500">Tải tệp ghi âm và bấm nút phân tích để xem biên bản cuộc họp.</p>
-            ) : (
-              <div className="space-y-4">
-                {wf17Result.summary && (
-                  <div className="rounded-lg border border-sky-200 bg-[#f0f9ff] p-3.5 text-xs text-[#0f172a]">
-                    <p className="font-semibold text-[#0369a1] mb-1">Tóm tắt cuộc họp</p>
-                    <p className="leading-relaxed">{wf17Result.summary}</p>
-                  </div>
-                )}
-
-                {wf17Result.action_items && wf17Result.action_items.length > 0 && (
-                  <div className="space-y-2">
-                    <p className="text-xs font-semibold text-slate-600">
-                      Danh sách đầu việc Jira ({wf17Result.action_items.length} việc · Dự án {wf17Result.jira_project || 'ESFLDHJA'})
-                    </p>
-                    {wf17Result.action_items.map((item, idx) => (
-                      <div key={idx} className="rounded-lg border border-slate-200 bg-[#f8fafc] p-3 text-xs space-y-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-[#0f172a]">{item.title}</span>
-                          <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                            {item.priority || 'Medium'}
+              {!wf17Result ? (
+                <p className="text-xs text-slate-500">Tải tệp ghi âm và bấm nút phân tích để xem biên bản cuộc họp.</p>
+              ) : (
+                <div className="space-y-4">
+                  {(wf17Result.n8n_dispatched || wf17Result.dispatch_error) && (
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      {wf17Result.n8n_dispatched ? (
+                        <>
+                          <span className="rounded-md border border-sky-200 bg-[#f0f9ff] px-2.5 py-1 font-semibold text-[#0369a1]">
+                            Jira: Đã tạo {wf17Result.jira_created_count ?? 0} đầu việc
                           </span>
-                        </div>
-                        {item.description && <p className="text-slate-600">{item.description}</p>}
-                        <p className="text-[11px] text-slate-500">
-                          Phụ trách: <strong>{item.assignee || 'Sales Team'}</strong> · Hạn: <strong>{item.due_date || 'Trong tuần'}</strong>
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
+                          <span
+                            className={`rounded-md border px-2.5 py-1 font-semibold ${
+                              wf17Result.slack_sent
+                                ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                                : 'border-amber-200 bg-amber-50 text-amber-800'
+                            }`}
+                          >
+                            {wf17Result.slack_sent
+                              ? `Slack: Đã gửi ${wf17Result.slack_channel || '#all-duc-w'}`
+                              : `Slack: ${wf17Result.slack_error || 'Chưa gửi được'}`}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 font-medium text-amber-800">
+                          Chưa đồng bộ được Jira/Slack: {wf17Result.dispatch_error}
+                        </span>
+                      )}
+                    </div>
+                  )}
 
-                {wf17Result.calendar_event && (
-                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-950 space-y-1">
-                    <p className="font-semibold text-emerald-700">Đề xuất lịch Google Calendar</p>
-                    <p className="font-semibold">{wf17Result.calendar_event.title}</p>
-                    <p>Thời gian: {wf17Result.calendar_event.suggested_time}</p>
-                    {wf17Result.calendar_event.notes && <p className="text-emerald-800">{wf17Result.calendar_event.notes}</p>}
-                  </div>
-                )}
+                  {wf17Result.summary && (
+                    <div className="rounded-lg border border-sky-200 bg-[#f0f9ff] p-3.5 text-xs text-[#0f172a]">
+                      <p className="font-semibold text-[#0369a1] mb-1">Tóm tắt cuộc họp</p>
+                      <p className="leading-relaxed">{wf17Result.summary}</p>
+                    </div>
+                  )}
 
-                {wf17Result.transcript && (
-                  <details className="rounded-lg border border-slate-200 bg-[#f8fafc] p-3 text-xs">
-                    <summary className="cursor-pointer font-semibold text-slate-600">Xem toàn bộ nội dung bóc băng</summary>
-                    <p className="mt-2 whitespace-pre-wrap text-slate-700 leading-relaxed">{wf17Result.transcript}</p>
-                  </details>
-                )}
-              </div>
-            )}
+                  {wf17Result.action_items && wf17Result.action_items.length > 0 && (
+                    <div className="space-y-2">
+                      <p className="text-xs font-semibold text-slate-600">
+                        Danh sách đầu việc Jira ({wf17Result.action_items.length} việc · Dự án {wf17Result.jira_project || 'ESFLDHJA'})
+                      </p>
+                      {wf17Result.action_items.map((item, idx) => {
+                        const createdTicket = wf17Result.jira_tasks?.[idx];
+                        return (
+                          <div key={idx} className="rounded-lg border border-slate-200 bg-[#f8fafc] p-3 text-xs space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-[#0f172a]">{item.title}</span>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {createdTicket?.key && (
+                                  <a
+                                    href={createdTicket.url || '#'}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="rounded-md border border-sky-200 bg-[#f0f9ff] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#0369a1] hover:bg-sky-100 transition-colors"
+                                  >
+                                    {createdTicket.key} ↗
+                                  </a>
+                                )}
+                                <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                                  {item.priority || 'Medium'}
+                                </span>
+                              </div>
+                            </div>
+                            {item.description && <p className="text-slate-600">{item.description}</p>}
+                            <p className="text-[11px] text-slate-500">
+                              Phụ trách: <strong>{item.assignee || 'Sales Team'}</strong> · Hạn: <strong>{item.due_date || 'Trong tuần'}</strong>
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {(wf17Result.calendar_event?.title || wf17Result.calendar_event?.suggested_time) && (
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-950 space-y-1">
+                      <p className="font-semibold text-emerald-700">Đề xuất lịch Google Calendar</p>
+                      {wf17Result.calendar_event.title && <p className="font-semibold">{wf17Result.calendar_event.title}</p>}
+                      {wf17Result.calendar_event.suggested_time && <p>Thời gian: {wf17Result.calendar_event.suggested_time}</p>}
+                      {wf17Result.calendar_event.notes && <p className="text-emerald-800">{wf17Result.calendar_event.notes}</p>}
+                    </div>
+                  )}
+
+                  {wf17Result.transcript && (
+                    <details className="rounded-lg border border-slate-200 bg-[#f8fafc] p-3 text-xs">
+                      <summary className="cursor-pointer font-semibold text-slate-600">Xem toàn bộ nội dung bóc băng</summary>
+                      <p className="mt-2 whitespace-pre-wrap text-slate-700 leading-relaxed">{wf17Result.transcript}</p>
+                    </details>
+                  )}
+                </div>
+              )}
             </div>
           </section>
         </div>
@@ -300,7 +344,7 @@ export default function MeetingRenewalHub() {
       {/* ==================== CONTRACT RENEWAL TRACKING ==================== */}
       {subTab === 'wf18' && (
         <div className="grid gap-5 lg:grid-cols-2">
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
+          <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
             <div>
               <h2 className="text-base font-semibold text-[#0f172a]">Quản lý gia hạn hợp đồng</h2>
               <p className="mt-1 text-xs text-slate-500">
@@ -369,23 +413,23 @@ export default function MeetingRenewalHub() {
             </button>
           </section>
 
-          <section className="rounded-xl border border-slate-300/80 bg-[#eef2f6] shadow-xs overflow-hidden">
+          <section className="min-w-0 rounded-xl border border-slate-300/80 bg-[#eef2f6] shadow-xs overflow-hidden">
             <div className="bg-[#0f2942] px-5 py-3.5 text-white">
               <h3 className="text-sm font-semibold text-white">Báo cáo thực thi</h3>
             </div>
             <div className="p-5 space-y-4">
-            {!wf18Result ? (
-              <p className="text-xs text-slate-500">Bấm “Quét &amp; Kích hoạt nhắc gia hạn” để xem kết quả đánh giá rủi ro và ưu đãi gia hạn.</p>
-            ) : (
-              <div className="space-y-3">
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-900">
-                  Đã hoàn tất quét hợp đồng sắp hết hạn và cập nhật kế hoạch gia hạn vào hệ thống.
+              {!wf18Result ? (
+                <p className="text-xs text-slate-500">Bấm “Quét &amp; Kích hoạt nhắc gia hạn” để xem kết quả đánh giá rủi ro và ưu đãi gia hạn.</p>
+              ) : (
+                <div className="space-y-3">
+                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-900">
+                    Đã hoàn tất quét hợp đồng sắp hết hạn và cập nhật kế hoạch gia hạn vào hệ thống.
+                  </div>
+                  <pre className="max-h-80 overflow-auto rounded-lg border border-slate-200 bg-[#f8fafc] p-3 text-[11px] text-slate-700">
+                    {JSON.stringify(wf18Result, null, 2)}
+                  </pre>
                 </div>
-                <pre className="max-h-80 overflow-auto rounded-lg border border-slate-200 bg-[#f8fafc] p-3 text-[11px] text-slate-700">
-                  {JSON.stringify(wf18Result, null, 2)}
-                </pre>
-              </div>
-            )}
+              )}
             </div>
           </section>
         </div>

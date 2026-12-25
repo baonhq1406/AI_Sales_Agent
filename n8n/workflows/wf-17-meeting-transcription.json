@@ -288,7 +288,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nconst summary = item.meeting_summary || 'Không có tóm tắt cuộc họp.';\n\nlet formattedReport = `📋 *KẾT QUẢ XỬ LÝ BIÊN BẢN CUỘC HỌP*\\n\\n`;\nformattedReport += `📝 *Tóm tắt cuộc họp:*\\n${summary}\\n\\n`;\nformattedReport += `ℹ️ *Trạng thái:* Cuộc họp đã hoàn thành và *không có Action Item nào mới* cần tạo trên Jira.`;\n\nreturn [\n  {\n    json: {\n      status: \"no_tasks\",\n      total_created: 0,\n      meeting_summary: summary,\n      report_message: formattedReport,\n      created_at: new Date().toISOString()\n    }\n  }\n];const item = $input.first().json;\nconst summary = item.meeting_summary || 'Không có tóm tắt cuộc họp.';\n\nlet formattedReport = `📋 *KẾT QUẢ XỬ LÝ BIÊN BẢN CUỘC HỌP*\\n\\n`;\nformattedReport += `📝 *Tóm tắt cuộc họp:*\\n${summary}\\n\\n`;\nformattedReport += `ℹ️ *Trạng thái:* Cuộc họp đã hoàn thành và *không có Action Item nào mới* cần tạo trên Jira.`;\n\nreturn [\n  {\n    json: {\n      status: \"no_tasks\",\n      total_created: 0,\n      meeting_summary: summary,\n      report_message: formattedReport,\n      created_at: new Date().toISOString()\n    }\n  }\n];"
+        "jsCode": "const item = $input.first().json;\nconst summary = item.meeting_summary || 'Không có tóm tắt cuộc họp.';\n\nlet formattedReport = `📋 *KẾT QUẢ XỬ LÝ BIÊN BẢN CUỘC HỌP*\\n\\n`;\nformattedReport += `📝 *Tóm tắt cuộc họp:*\\n${summary}\\n\\n`;\nformattedReport += `ℹ️ *Trạng thái:* Cuộc họp đã hoàn thành và *không có Action Item nào mới* cần tạo trên Jira.`;\n\nreturn [\n  {\n    json: {\n      status: \"no_tasks\",\n      total_created: 0,\n      meeting_summary: summary,\n      report_message: formattedReport,\n      created_at: new Date().toISOString()\n    }\n  }\n];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -317,7 +317,7 @@
     },
     {
       "parameters": {
-        "content": "## WF-17: Meeting-to-Execution Agent (Đức)\n- **Trigger:** n8n Form Upload Audio (`.mp3`, `.wav`, `.m4a`)\n- **Pipeline:** Validate File → **Groq Whisper STT** (`$env.GROQ_API_KEY`) → Pre-clean Text → **Groq LLM Extract Action Items** → Parse & Normalize Tasks → Branch `Has Action Items?`: **Create Jira Issue** + **Slack Meeting Report** → Form Completion.\n- **Error Handling:** `Error Trigger` tự động ghi log lỗi vào bảng `workflow_runs`.",
+        "content": "## WF-17: Meeting-to-Execution Agent (Đức)\n- **Triggers:** (1) Web UI Webhook `POST /webhook/meeting-execution` (nhận transcript/action_items từ Sales Web UI) và (2) n8n Form Upload Audio.\n- **Execution:** Tạo Issue thật trên **Jira Cloud** (Project `DucW` / `ESFLDHJA`) + gửi biên bản kèm link ticket tới **Slack `#all-duc-w`** + trả JSON kết quả về Web UI.\n- **Error Handling:** `Error Trigger` tự động ghi log lỗi vào bảng `workflow_runs`.",
         "height": 190,
         "width": 880,
         "color": 5
@@ -362,6 +362,189 @@
           "name": "Postgres account"
         }
       }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "meeting-execution",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "wf17-web-webhook-01",
+      "name": "Webhook - Web Meeting Dispatch",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -912,
+        160
+      ],
+      "webhookId": "wf17-meeting-execution"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json || {};\nconst body = (raw && typeof raw.body === 'object' && raw.body !== null) ? raw.body : raw;\nconst summary = String(body.summary || body.meeting_summary || 'Không có tóm tắt cuộc họp.').trim();\nconst fileName = String(body.file_name || 'meeting-audio').trim();\nconst calendarEvent = body.calendar_event || null;\nconst items = Array.isArray(body.action_items) ? body.action_items : [];\n\nif (items.length === 0) {\n  return [{\n    json: {\n      has_tasks: false,\n      file_name: fileName,\n      meeting_summary: summary,\n      calendar_event: calendarEvent,\n      total_tasks: 0\n    }\n  }];\n}\n\nreturn items.slice(0, 10).map((item, idx) => {\n  const title = String(item.title || item.summary || `Action Item ${idx + 1}`).trim().slice(0, 120);\n  const descParts = [];\n  if (item.description) descParts.push(String(item.description).trim());\n  if (item.assignee) descParts.push(`Phụ trách: ${item.assignee}`);\n  if (item.priority) descParts.push(`Ưu tiên: ${item.priority}`);\n  if (item.due_date) descParts.push(`Hạn: ${item.due_date}`);\n  descParts.push(`Nguồn: File ghi âm \"${fileName}\" (Sales Web UI — WF-17)`);\n  return {\n    json: {\n      has_tasks: true,\n      task_index: idx + 1,\n      total_tasks: items.length,\n      file_name: fileName,\n      meeting_summary: summary,\n      calendar_event: calendarEvent,\n      summary: title,\n      description: descParts.join('\\n'),\n      priority: ['High', 'Medium', 'Low'].includes(item.priority) ? item.priority : 'Medium'\n    }\n  };\n});"
+      },
+      "id": "wf17-web-prepare-02",
+      "name": "Code - Prepare Web Tasks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -640,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "wf17-web-has-tasks-cond",
+              "leftValue": "={{ $json.has_tasks }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf17-web-if-03",
+      "name": "If - Web Has Action Items?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -384,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "project": {
+          "__rl": true,
+          "value": "10000",
+          "mode": "list",
+          "cachedResultName": "DucW"
+        },
+        "issueType": {
+          "__rl": true,
+          "value": "10003",
+          "mode": "list",
+          "cachedResultName": "Task"
+        },
+        "summary": "={{ $json.summary }}",
+        "additionalFields": {
+          "description": "={{ $json.description }}"
+        }
+      },
+      "id": "wf17-web-jira-04",
+      "name": "Jira - Create Web Issue",
+      "type": "n8n-nodes-base.jira",
+      "typeVersion": 1,
+      "position": [
+        -96,
+        80
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "jiraSoftwareCloudApi": {
+          "id": "k1x8BN8rVOlu1xFK",
+          "name": "Jira SW Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const jiraOutputs = $input.all();\nconst preparedItems = $('Code - Prepare Web Tasks').all();\nconst firstPrepared = preparedItems[0]?.json || {};\nconst meetingSummary = firstPrepared.meeting_summary || 'Không có tóm tắt.';\nconst fileName = firstPrepared.file_name || 'meeting-audio';\nconst calendarEvent = firstPrepared.calendar_event || null;\n\nconst createdTasks = [];\nconst failedTasks = [];\n\njiraOutputs.forEach((item, idx) => {\n  const j = item.json || {};\n  const src = preparedItems[idx]?.json || {};\n  if (j.key) {\n    let browseUrl = '';\n    if (j.self) {\n      const m = String(j.self).match(/https:\\/\\/[^/]+/);\n      if (m) browseUrl = `${m[0]}/browse/${j.key}`;\n    }\n    createdTasks.push({\n      key: j.key,\n      id: j.id || null,\n      url: browseUrl || `https://lehoaiduc.atlassian.net/browse/${j.key}`,\n      title: src.summary || j.key\n    });\n  } else {\n    failedTasks.push({\n      title: src.summary || `Task ${idx + 1}`,\n      error: j.error || j.message || 'Jira API không trả về key'\n    });\n  }\n});\n\nlet report = `📋 *KẾT QUẢ XỬ LÝ BIÊN BẢN CUỘC HỌP (WF-17)*\\n`;\nreport += `🎵 *File:* ${fileName}\\n\\n`;\nreport += `📝 *Tóm tắt cuộc họp:*\\n${meetingSummary}\\n\\n`;\nif (createdTasks.length > 0) {\n  report += `📌 *Danh sách Jira Tasks đã tạo (${createdTasks.length}):*\\n`;\n  createdTasks.forEach((t, i) => {\n    report += `${i + 1}. <${t.url}|${t.key}> — ${t.title}\\n`;\n  });\n} else {\n  report += `⚠️ *Jira:* Không tạo được task nào trên Jira.\\n`;\n}\nif (calendarEvent && calendarEvent.title) {\n  report += `\\n📅 *Đề xuất lịch hẹn tiếp theo:* ${calendarEvent.title} (${calendarEvent.suggested_time || 'Sớm nhất'})`;\n}\n\nreturn [{\n  json: {\n    status: 'success',\n    total_created: createdTasks.length,\n    meeting_summary: meetingSummary,\n    jira_tasks: createdTasks,\n    jira_errors: failedTasks,\n    report_message: report,\n    created_at: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "wf17-web-format-05",
+      "name": "Code - Format Web Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        176,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const firstPrepared = $input.first().json || {};\nconst summary = firstPrepared.meeting_summary || 'Không có tóm tắt cuộc họp.';\nconst fileName = firstPrepared.file_name || 'meeting-audio';\n\nlet report = `📋 *KẾT QUẢ XỬ LÝ BIÊN BẢN CUỘC HỌP (WF-17)*\\n`;\nreport += `🎵 *File:* ${fileName}\\n\\n`;\nreport += `📝 *Tóm tắt cuộc họp:*\\n${summary}\\n\\n`;\nreport += `ℹ️ *Trạng thái:* Cuộc họp không phát sinh Action Item mới cần tạo trên Jira.`;\n\nreturn [{\n  json: {\n    status: 'no_tasks',\n    total_created: 0,\n    meeting_summary: summary,\n    jira_tasks: [],\n    jira_errors: [],\n    report_message: report,\n    created_at: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "wf17-web-notask-06",
+      "name": "Code - Format Web No-Task Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        176,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0C793F15FZ",
+          "mode": "list",
+          "cachedResultName": "all-duc-w"
+        },
+        "text": "={{ $json.report_message }}",
+        "otherOptions": {}
+      },
+      "id": "wf17-web-slack-07",
+      "name": "Slack - Send Web Report",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        448,
+        160
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "slackApi": {
+          "id": "6dyaUdVsJrTC2SSW",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const slackOut = $input.first().json || {};\nconst slackSent = Boolean(slackOut.ok === true || slackOut.ts || slackOut.message_timestamp) && !slackOut.error;\nlet reportPayload = null;\ntry {\n  const r = $('Code - Format Web Report').first();\n  if (r && r.json) reportPayload = r.json;\n} catch {}\nif (!reportPayload) {\n  try {\n    const r = $('Code - Format Web No-Task Report').first();\n    if (r && r.json) reportPayload = r.json;\n  } catch {}\n}\nreportPayload = reportPayload || { total_created: 0, jira_tasks: [], jira_errors: [] };\nreturn [{\n  json: {\n    success: true,\n    workflow: 'WF-17',\n    jira_created_count: reportPayload.total_created || 0,\n    jira_tasks: reportPayload.jira_tasks || [],\n    jira_errors: reportPayload.jira_errors || [],\n    slack_sent: slackSent,\n    slack_channel: '#all-duc-w',\n    slack_error: slackSent ? null : (slackOut.error || slackOut.message || null),\n    created_at: reportPayload.created_at || new Date().toISOString()\n  }\n}];"
+      },
+      "id": "wf17-web-response-08",
+      "name": "Code - Build Web Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "wf17-web-respond-09",
+      "name": "Respond - Web Meeting Dispatch",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        160
+      ]
     }
   ],
   "pinData": {},
@@ -506,6 +689,101 @@
         [
           {
             "node": "Postgres - Log Error (WF-17)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - Web Meeting Dispatch": {
+      "main": [
+        [
+          {
+            "node": "Code - Prepare Web Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Prepare Web Tasks": {
+      "main": [
+        [
+          {
+            "node": "If - Web Has Action Items?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If - Web Has Action Items?": {
+      "main": [
+        [
+          {
+            "node": "Jira - Create Web Issue",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code - Format Web No-Task Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jira - Create Web Issue": {
+      "main": [
+        [
+          {
+            "node": "Code - Format Web Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Format Web Report": {
+      "main": [
+        [
+          {
+            "node": "Slack - Send Web Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Format Web No-Task Report": {
+      "main": [
+        [
+          {
+            "node": "Slack - Send Web Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack - Send Web Report": {
+      "main": [
+        [
+          {
+            "node": "Code - Build Web Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code - Build Web Response": {
+      "main": [
+        [
+          {
+            "node": "Respond - Web Meeting Dispatch",
             "type": "main",
             "index": 0
           }
