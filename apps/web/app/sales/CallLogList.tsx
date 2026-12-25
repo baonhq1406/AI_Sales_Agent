@@ -108,7 +108,23 @@ export default function CallLogList({
       },
       product_inquiry: {
         label: 'Tìm hiểu giải pháp',
-        cls: 'bg-violet-50 text-violet-700 border-violet-200',
+        cls: 'bg-[#f0f9ff] text-[#0369a1] border-sky-200',
+      },
+      ask_feature: {
+        label: 'Hỏi tính năng',
+        cls: 'bg-[#f0f9ff] text-[#0369a1] border-sky-200',
+      },
+      trial_request: {
+        label: 'Yêu cầu dùng thử',
+        cls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      },
+      order_confirm: {
+        label: 'Xác nhận đơn hàng',
+        cls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      },
+      support: {
+        label: 'Hỗ trợ kỹ thuật',
+        cls: 'bg-amber-50 text-amber-700 border-amber-200',
       },
     };
     const item = (intent && map[intent]) || {
@@ -194,15 +210,15 @@ export default function CallLogList({
   }
 
   return (
-    <section className="rounded-3xl border border-slate-200/90 bg-white p-6 shadow-xs">
+    <section className="rounded-xl border border-slate-200/90 bg-white p-6 shadow-xs">
       {/* Header */}
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-5">
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
-            <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700 border border-indigo-200">
-              WF-01 Outbound &amp; WF-02 Inbound
+            <span className="rounded-full bg-[#f0f9ff] px-2.5 py-0.5 text-[11px] font-bold text-[#0369a1] border border-sky-200">
+              Tổng đài gọi đi &amp; tiếp nhận cuộc gọi đến
             </span>
-            <span className="text-xs text-slate-400">&bull; Twilio VoIP + OpenAI Whisper STT + Groq</span>
+            <span className="text-xs text-slate-400">&bull; Ghi âm và chuyển ngữ tự động</span>
           </div>
           <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
             Nhật Ký Đàm Thoại &amp; Tổng Đài Viên Voice AI
@@ -217,7 +233,7 @@ export default function CallLogList({
           onClick={loadCalls}
           className="inline-flex items-center gap-1.5 self-start rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
         >
-          <svg className={`h-4 w-4 ${loading ? 'animate-spin text-indigo-600' : 'text-slate-500'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className={`h-4 w-4 ${loading ? 'animate-spin text-[#0369a1]' : 'text-slate-500'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
           <span>Làm mới</span>
@@ -247,7 +263,7 @@ export default function CallLogList({
                 : 'text-slate-600 hover:text-blue-700'
             }`}
           >
-            📞 Gọi đi Outbound ({outboundCount})
+            Gọi đi ({outboundCount})
           </button>
           <button
             type="button"
@@ -287,7 +303,7 @@ export default function CallLogList({
 
       {loading && (
         <div className="py-14 text-center text-xs text-slate-500">
-          <svg className="mx-auto h-7 w-7 animate-spin text-indigo-600 mb-2.5" fill="none" viewBox="0 0 24 24">
+          <svg className="mx-auto h-7 w-7 animate-spin text-[#0369a1] mb-2.5" fill="none" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
           </svg>
@@ -332,22 +348,22 @@ export default function CallLogList({
                   <tr
                     key={call.id}
                     onClick={() => setSelectedCall(call)}
-                    className="cursor-pointer hover:bg-indigo-50/35 transition-colors group"
+                    className="cursor-pointer hover:bg-[#f0f9ff]/35 transition-colors group"
                   >
                     <td className="py-3.5 px-4">
                       {isOutbound ? (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700 border border-blue-200">
-                          <span>📞 Outbound</span>
-                          <span className="text-[10px] opacity-75">(WF-01)</span>
+                          <span>Gọi đi</span>
+                          <span className="text-[10px] opacity-75"></span>
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-bold text-violet-700 border border-violet-200">
                           <span>📲 Inbound</span>
-                          <span className="text-[10px] opacity-75">(WF-02)</span>
+                          <span className="text-[10px] opacity-75"></span>
                         </span>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 font-semibold text-slate-900 group-hover:text-indigo-600 transition-colors">
+                    <td className="py-3.5 px-4 font-semibold text-slate-900 group-hover:text-[#0369a1] transition-colors">
                       <div className="font-bold">{customerName}</div>
                       <div className="text-[11px] text-slate-400 font-normal">
                         {call.company_name || 'Doanh nghiệp B2B'}
@@ -366,7 +382,7 @@ export default function CallLogList({
                           e.stopPropagation();
                           setSelectedCall(call);
                         }}
-                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-indigo-700 hover:bg-indigo-50 hover:border-indigo-300 transition-all"
+                        className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold text-[#0369a1] hover:bg-[#f0f9ff] hover:border-indigo-300 transition-all"
                       >
                         <span>Xem Transcript</span>
                         <span>&rarr;</span>
@@ -383,15 +399,15 @@ export default function CallLogList({
       {/* Transcript Detail Modal */}
       {selectedCall && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-2xl max-h-[90vh] flex flex-col">
+          <div className="w-full max-w-2xl rounded-xl border border-slate-200 bg-white p-6 sm:p-8 shadow-2xl max-h-[90vh] flex flex-col">
             {/* Header */}
             <div className="flex items-start justify-between border-b border-slate-100 pb-4 mb-4 shrink-0">
               <div>
                 <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                  <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-700 border border-indigo-200/70">
+                  <span className="rounded-full bg-[#f0f9ff] px-2.5 py-0.5 text-xs font-bold text-[#0369a1] border border-sky-200/70">
                     {selectedCall.direction === 'outbound'
-                      ? '📞 Cuộc gọi đi tự động (WF-01)'
-                      : '📲 Tổng đài viên AI Inbound (WF-02)'}
+                      ? 'Cuộc gọi tư vấn chủ động'
+                      : '📲 Tổng đài viên AI Inbound '}
                   </span>
                   {getIntentBadge(selectedCall.metadata?.intent)}
                 </div>
@@ -436,7 +452,7 @@ export default function CallLogList({
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
                   Quyết định của AI
                 </span>
-                <strong className="text-indigo-700 font-bold mt-0.5 block">
+                <strong className="text-[#0369a1] font-bold mt-0.5 block">
                   {selectedCall.metadata?.action === 'transferred_to_human'
                     ? 'Chuyển tiếp chuyên viên Sale'
                     : 'Tự động giải đáp & Ghi nhận'}
@@ -448,7 +464,7 @@ export default function CallLogList({
             <div className="flex-1 overflow-y-auto pr-2 py-2">
               <div className="flex items-center justify-between mb-3">
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  🎙️ Lời thoại chuyển ngữ tự động (Whisper STT)
+                  Nội dung hội thoại đã chuyển ngữ
                 </p>
                 <span className="text-[11px] text-slate-400">Độ trễ &lt; 650ms</span>
               </div>
