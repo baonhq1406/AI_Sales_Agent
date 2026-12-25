@@ -170,13 +170,13 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "INSERT INTO interactions (organization_id, lead_id, channel, direction, interaction_type, subject, transcript, occurred_at, metadata)\nVALUES (COALESCE((SELECT id FROM organizations WHERE id = $1::uuid), (SELECT id FROM organizations LIMIT 1)), (SELECT id FROM leads WHERE id = $2::uuid LIMIT 1), 'voice', 'outbound', 'sales_call', $3::text, $4::text, NOW(), $5::jsonb)\nRETURNING id;",
+        "query": "WITH org AS (\n  SELECT COALESCE((SELECT id FROM organizations WHERE id = $1::uuid), (SELECT id FROM organizations LIMIT 1)) AS id\n),\nlead_ref AS (\n  SELECT id FROM leads WHERE id = $2::uuid LIMIT 1\n),\nins_int AS (\n  INSERT INTO interactions (organization_id, lead_id, channel, direction, interaction_type, subject, transcript, occurred_at, metadata)\n  SELECT org.id, lead_ref.id, 'voice', 'outbound', 'sales_call', $3::text, $4::text, NOW(), $5::jsonb\n  FROM org LEFT JOIN lead_ref ON true\n  RETURNING id\n),\nupd_lead AS (\n  UPDATE leads\n  SET\n    status = 'contacted',\n    score = LEAST(100, GREATEST(0, COALESCE(score, 50) + $6::numeric)),\n    metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object('last_voice_call', NOW(), 'sentiment', $7::text, 'intent', $8::text),\n    updated_at = NOW()\n  WHERE id = (SELECT id FROM lead_ref)\n  RETURNING id, status, score\n),\nins_outbox AS (\n  INSERT INTO event_outbox (organization_id, event_name, aggregate_type, aggregate_id, correlation_id, payload, status)\n  SELECT org.id, 'voice.outbound.completed', 'lead', lead_ref.id, $9::uuid, $10::jsonb, 'pending'\n  FROM org LEFT JOIN lead_ref ON true\n  RETURNING id\n),\nupd_run AS (\n  UPDATE workflow_runs SET status = 'completed', output = $11::jsonb, finished_at = NOW()\n  WHERE id = $12::uuid\n  RETURNING id, status\n)\nSELECT\n  (SELECT id FROM ins_int) AS interaction_id,\n  COALESCE((SELECT id FROM upd_lead), $2::uuid) AS lead_id,\n  COALESCE((SELECT status FROM upd_lead), 'contacted') AS lead_status,\n  COALESCE((SELECT score FROM upd_lead), 50) AS lead_score,\n  (SELECT id FROM ins_outbox) AS outbox_id,\n  (SELECT status FROM upd_run) AS run_status;",
         "options": {
-          "queryReplacement": "={{ [ $json.organization_id, $json.lead_id, 'Outbound Sales AI Call - ' + $json.phone, $json.call_result.transcript, JSON.stringify({ call_sid: $json.call_result.call_sid, duration: $json.call_result.duration_seconds, sentiment: $json.call_result.sentiment, intent: $json.call_result.intent }) ] }}"
+          "queryReplacement": "={{ [ $json.organization_id, $json.lead_id, 'Outbound Sales AI Call - ' + $json.phone, $json.call_result.transcript, JSON.stringify({ call_sid: $json.call_result.call_sid, duration: $json.call_result.duration_seconds, sentiment: $json.call_result.sentiment, intent: $json.call_result.intent }), $json.call_result.score_boost, $json.call_result.sentiment, $json.call_result.intent, $json.correlation_id, JSON.stringify({ call_sid: $json.call_result.call_sid, sentiment: $json.call_result.sentiment, intent: $json.call_result.intent }), JSON.stringify($json.call_result), $json.workflow_run_id ] }}"
         }
       },
       "id": "bb960001-7b70-4284-883a-44249be5c3df",
-      "name": "09 Save Interaction",
+      "name": "09 Persist Call & Update CRM",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
@@ -192,79 +192,10 @@
     },
     {
       "parameters": {
-        "operation": "executeQuery",
-        "query": "WITH upd AS (\n  UPDATE leads\n  SET\n    status = 'contacted',\n    score = LEAST(100, GREATEST(0, COALESCE(score, 50) + $1::numeric)),\n    metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object('last_voice_call', NOW(), 'sentiment', $2::text, 'intent', $3::text),\n    updated_at = NOW()\n  WHERE id = (SELECT id FROM leads WHERE id = $4::uuid LIMIT 1)\n  RETURNING id, status, score\n)\nSELECT id, status, score FROM upd\nUNION ALL\nSELECT $4::uuid AS id, 'contacted'::character varying(40) AS status, 50::numeric(5,2) AS score\nWHERE NOT EXISTS (SELECT 1 FROM upd)\nLIMIT 1;",
-        "options": {
-          "queryReplacement": "={{ [ $('08 Call Analysis & Transcript').first().json.call_result.score_boost, $('08 Call Analysis & Transcript').first().json.call_result.sentiment, $('08 Call Analysis & Transcript').first().json.call_result.intent, $('08 Call Analysis & Transcript').first().json.lead_id ] }}"
-        }
-      },
-      "id": "3c720001-287c-4861-9c60-ec1e69b2da5f",
-      "name": "10 Update Lead State",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.5,
-      "position": [
-        2180,
-        0
-      ],
-      "credentials": {
-        "postgres": {
-          "id": "wf07Postgres",
-          "name": "Sales Agent Postgres"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "INSERT INTO event_outbox (organization_id, event_name, aggregate_type, aggregate_id, correlation_id, payload, status)\nVALUES (COALESCE((SELECT id FROM organizations WHERE id = $1::uuid), (SELECT id FROM organizations LIMIT 1)), 'voice.outbound.completed', 'lead', (SELECT id FROM leads WHERE id = $2::uuid LIMIT 1), $3::uuid, $4::jsonb, 'pending')\nRETURNING id;",
-        "options": {
-          "queryReplacement": "={{ [ $('08 Call Analysis & Transcript').first().json.organization_id, $('08 Call Analysis & Transcript').first().json.lead_id, $('08 Call Analysis & Transcript').first().json.correlation_id, JSON.stringify({ call_sid: $('08 Call Analysis & Transcript').first().json.call_result.call_sid, sentiment: $('08 Call Analysis & Transcript').first().json.call_result.sentiment, intent: $('08 Call Analysis & Transcript').first().json.call_result.intent }) ] }}"
-        }
-      },
-      "id": "5e1f0001-3e4b-449e-8fa9-99ff2461d567",
-      "name": "11 Outbox Event Dispatch",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.5,
-      "position": [
-        2420,
-        0
-      ],
-      "credentials": {
-        "postgres": {
-          "id": "wf07Postgres",
-          "name": "Sales Agent Postgres"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "UPDATE workflow_runs SET status = 'completed', output = $1::jsonb, finished_at = NOW() WHERE id = $2::uuid RETURNING id, status;",
-        "options": {
-          "queryReplacement": "={{ [ JSON.stringify($('08 Call Analysis & Transcript').first().json.call_result), $('08 Call Analysis & Transcript').first().json.workflow_run_id ] }}"
-        }
-      },
-      "id": "7a8b0001-3e4b-449e-8fa9-99ff2461d567",
-      "name": "12 PostgreSQL Update Run",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.5,
-      "position": [
-        2660,
-        0
-      ],
-      "credentials": {
-        "postgres": {
-          "id": "wf07Postgres",
-          "name": "Sales Agent Postgres"
-        }
-      }
-    },
-    {
-      "parameters": {
         "options": {
           "responseCode": 200
         },
-        "responseBody": "={{ JSON.stringify({ status: \"success\", data: { lead_id: $(\"08 Call Analysis & Transcript\").first().json.lead_id, interaction_id: $(\"09 Save Interaction\").first().json.id, customer_name: $(\"08 Call Analysis & Transcript\").first().json.customer_name, company_name: $(\"08 Call Analysis & Transcript\").first().json.company_name, phone: $(\"08 Call Analysis & Transcript\").first().json.phone, llm_model: $(\"08 Call Analysis & Transcript\").first().json.llm_model, voice_profile: $(\"08 Call Analysis & Transcript\").first().json.voice_profile, dialogue_script: $(\"08 Call Analysis & Transcript\").first().json.dialogue_script, call_result: $(\"08 Call Analysis & Transcript\").first().json.call_result, updated_lead: $(\"10 Update Lead State\").first().json, workflow_run_id: $(\"08 Call Analysis & Transcript\").first().json.workflow_run_id, correlation_id: $(\"08 Call Analysis & Transcript\").first().json.correlation_id } }) }}",
+        "responseBody": "={{ JSON.stringify({ status: \"success\", data: { lead_id: $(\"08 Call Analysis & Transcript\").first().json.lead_id, interaction_id: $json.interaction_id, customer_name: $(\"08 Call Analysis & Transcript\").first().json.customer_name, company_name: $(\"08 Call Analysis & Transcript\").first().json.company_name, phone: $(\"08 Call Analysis & Transcript\").first().json.phone, llm_model: $(\"08 Call Analysis & Transcript\").first().json.llm_model, voice_profile: $(\"08 Call Analysis & Transcript\").first().json.voice_profile, dialogue_script: $(\"08 Call Analysis & Transcript\").first().json.dialogue_script, call_result: $(\"08 Call Analysis & Transcript\").first().json.call_result, updated_lead: { id: $json.lead_id, status: $json.lead_status, score: $json.lead_score }, workflow_run_id: $(\"08 Call Analysis & Transcript\").first().json.workflow_run_id, correlation_id: $(\"08 Call Analysis & Transcript\").first().json.correlation_id } }) }}",
         "respondWith": "json"
       },
       "id": "9c0d0001-3e4b-449e-8fa9-99ff2461d567",
@@ -391,51 +322,7 @@
       "main": [
         [
           {
-            "node": "09 Save Interaction",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "09 Save Interaction": {
-      "main": [
-        [
-          {
-            "node": "10 Update Lead State",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "10 Update Lead State": {
-      "main": [
-        [
-          {
-            "node": "11 Outbox Event Dispatch",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "11 Outbox Event Dispatch": {
-      "main": [
-        [
-          {
-            "node": "12 PostgreSQL Update Run",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "12 PostgreSQL Update Run": {
-      "main": [
-        [
-          {
-            "node": "14 Respond to Webhook",
+            "node": "09 Persist Call & Update CRM",
             "type": "main",
             "index": 0
           }
@@ -469,6 +356,17 @@
         [
           {
             "node": "08 Call Analysis & Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "09 Persist Call & Update CRM": {
+      "main": [
+        [
+          {
+            "node": "14 Respond to Webhook",
             "type": "main",
             "index": 0
           }
