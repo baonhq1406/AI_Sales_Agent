@@ -135,7 +135,7 @@ export default function ApprovalList({
             </span>
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Cơ chế Human-in-the-Loop (Hệ thống &amp; Hệ thống): Kiểm soát các đề xuất vượt trần chiết khấu trước khi gửi khách hàng.
+            Kiểm soát các đề xuất vượt hạn mức chiết khấu trước khi gửi báo giá tới khách hàng.
           </p>
         </div>
 
@@ -232,7 +232,7 @@ export default function ApprovalList({
                         REF: {approval.id.slice(0, 8).toUpperCase()}
                       </span>
                       <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 border border-amber-200">
-                        ⏳ Chờ Quản lý phê duyệt
+                        Chờ quản lý phê duyệt
                       </span>
                     </div>
                     <h3 className="text-base sm:text-lg font-extrabold text-slate-900 mt-1.5">
@@ -287,7 +287,7 @@ export default function ApprovalList({
                   {p.ai_recommendation && (
                     <div className="rounded-2xl border border-indigo-100 bg-[#f0f9ff]/50 p-3.5 text-xs text-indigo-950">
                       <div className="flex items-center gap-1.5 font-bold text-[#0369a1] mb-1">
-                        <span>🤖 Khuyến nghị từ AI Risk Engine:</span>
+                        <span>Đề xuất từ hệ thống đánh giá:</span>
                       </div>
                       <p className="leading-relaxed text-slate-700">{p.ai_recommendation}</p>
                     </div>
@@ -296,7 +296,7 @@ export default function ApprovalList({
                   {p.reason && (
                     <div className="rounded-2xl border border-slate-200/70 bg-slate-50/60 p-3.5 text-xs text-slate-700">
                       <div className="font-bold text-slate-800 mb-1">
-                        📝 Giải trình từ Chuyên viên Sale:
+                        Ghi chú từ chuyên viên kinh doanh:
                       </div>
                       <p className="leading-relaxed text-slate-600">{p.reason}</p>
                     </div>
@@ -306,7 +306,7 @@ export default function ApprovalList({
                 {/* Actions */}
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100">
                   <span className="text-[11px] text-slate-400">
-                    Quyết định sẽ được ghi log kiểm toán (Audit Trail) và kích hoạt webhook n8n.
+                    Quyết định sẽ được lưu lịch sử phê duyệt và tự động cập nhật tới khách hàng.
                   </span>
                   {isAdmin ? (
                     <div className="flex items-center gap-2.5">

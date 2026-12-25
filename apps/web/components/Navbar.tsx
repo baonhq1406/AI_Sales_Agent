@@ -25,26 +25,9 @@ export default function Navbar({ currentUser: initialUser }: NavbarProps = {}) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    if (initialUser) {
-      cachedAuth = true;
-      cachedUser = initialUser;
-      return true;
-    }
-    if (cachedAuth !== null) return cachedAuth;
-    if (typeof document !== 'undefined') {
-      const hasCookie = document.cookie.includes('sale_logged_in=1');
-      if (hasCookie) cachedAuth = true;
-      return hasCookie;
-    }
-    return false;
-  });
-
-  const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => {
-    if (initialUser) return initialUser;
-    if (cachedUser) return cachedUser;
-    return null;
-  });
+  // Start consistently between SSR and client to prevent React Hydration Error #418
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => Boolean(initialUser));
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => initialUser ?? null);
 
   async function checkAuthSession() {
     try {
@@ -129,9 +112,9 @@ export default function Navbar({ currentUser: initialUser }: NavbarProps = {}) {
 
   const navLinks = [
     { href: '/', label: 'Tổng quan' },
-    { href: '/sales', label: 'Sales Workspace' },
-    { href: '/dashboard', label: 'Báo cáo BI' },
-    { href: '/contact', label: 'Tiếp nhận Lead' },
+    { href: '/sales', label: 'Workspace' },
+    { href: '/dashboard', label: 'Phân tích' },
+    { href: '/contact', label: 'Liên hệ' },
   ];
 
   const isAuthPage = pathname === '/login';
@@ -297,7 +280,7 @@ export default function Navbar({ currentUser: initialUser }: NavbarProps = {}) {
               <Link
                 href="/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="block w-full rounded-md bg-[#0052cc] px-3 py-2 text-center text-xs font-medium text-white hover:bg-[#0747a6]"
+                className="block w-full rounded-lg bg-[#0369a1] px-3 py-2 text-center text-xs font-semibold text-white hover:bg-[#075985]"
               >
                 Đăng nhập
               </Link>

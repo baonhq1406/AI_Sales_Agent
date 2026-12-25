@@ -229,7 +229,7 @@ export default function CustomerList({
       ? 'bg-amber-500'
       : 'bg-slate-400';
 
-    const tierLabel = isHot ? '🔥 Hot' : isWarm ? '⚡ Warm' : '❄️ Cold';
+    const tierLabel = isHot ? 'Tiềm năng cao' : isWarm ? 'Quan tâm' : 'Mới';
 
     return (
       <div className="flex items-center gap-2.5">
@@ -282,7 +282,7 @@ export default function CustomerList({
             </span>
           </div>
           <p className="mt-1 text-xs text-slate-500">
-            Dữ liệu đồng bộ thời gian thực từ Web Form , Voice AI (Hệ thống/02) và AI Lead Scoring .
+            Dữ liệu khách hàng đồng bộ trực tiếp từ biểu mẫu trực tuyến, tổng đài thoại và hệ thống chấm điểm tiềm năng.
           </p>
         </div>
 
@@ -347,9 +347,9 @@ export default function CustomerList({
           <div className="flex items-center gap-1 rounded-xl border border-slate-200/80 bg-white p-1">
             {[
               { id: 'ALL' as const, label: 'Mọi điểm số' },
-              { id: 'HOT' as const, label: '🔥 Hot (≥75)' },
-              { id: 'WARM' as const, label: '⚡ Warm' },
-              { id: 'COLD' as const, label: '❄️ Cold' },
+              { id: 'HOT' as const, label: 'Tiềm năng cao (≥75)' },
+              { id: 'WARM' as const, label: 'Quan tâm' },
+              { id: 'COLD' as const, label: 'Mới' },
             ].map((tier) => (
               <button
                 key={tier.id}
@@ -436,13 +436,13 @@ export default function CustomerList({
                   >
                     <td className="py-3.5 px-4 font-semibold text-slate-900 group-hover:text-[#0369a1] transition-colors">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-xs font-bold text-white shadow-2xs">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#f0f9ff] border border-sky-200 text-xs font-semibold text-[#0369a1]">
                           {fullName.charAt(0).toUpperCase()}
                         </div>
                         <div>
-                          <div className="font-bold">{fullName}</div>
+                          <div className="font-semibold text-[#0f172a]">{fullName}</div>
                           <div className="font-mono text-[10px] text-slate-400">
-                            ID: {customer.id.slice(0, 8)}
+                            #{customer.id.slice(-8)}
                           </div>
                         </div>
                       </div>
@@ -618,7 +618,7 @@ export default function CustomerList({
             {/* Interactive Workflow Trigger Actions */}
             <div className="rounded-2xl border border-indigo-100 bg-[#f0f9ff]/40 p-4">
               <p className="text-xs font-bold uppercase tracking-wider text-indigo-950 mb-3">
-                ⚡ Kích hoạt Tác vụ Tự động hóa n8n (AI Workflows)
+                Kích hoạt quy trình chăm sóc tự động
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">

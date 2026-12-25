@@ -1017,59 +1017,50 @@ export default function WorkflowConsole({
     };
 
     return (
-      <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 shadow-lg space-y-3.5">
+      <div className="p-4 bg-[#f8fafc] rounded-xl border border-slate-200 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <span className="text-xl">🎯</span>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-black uppercase tracking-wider text-slate-800">
-                  Kịch Bản Đàm Thoại &amp; Cơ Sở Dữ Liệu Bán Hàng
-                </span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                    scenarioMode === 'retail'
-                      ? 'bg-amber-500/20 text-amber-700 border border-amber-500/30'
-                      : 'bg-blue-500/20 text-[#0369a1] border border-blue-500/30'
-                  }`}
-                >
-                  {scenarioMode === 'retail'
-                    ? `🛒 Shop Bán Lẻ TechZone (${RETAIL_PRODUCTS.length}+ Sản Phẩm Sẵn Hàng)`
-                    : '🏢 Doanh Nghiệp B2B SaaS'}
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                {scenarioMode === 'b2b'
-                  ? 'Quy trình chuẩn Doanh Nghiệp B2B SaaS (Gói Starter, Pro, Enterprise, Lead Scoring, Phê duyệt báo giá).'
-                  : `Cửa hàng TechZone thực tế: Kho ${RETAIL_PRODUCTS.length} sản phẩm Apple & Phụ kiện, tồn kho 3 chi nhánh (Hà Nội, Đà Nẵng, TP.HCM), bảo hành 1 đổi 1 30 ngày, ship 2h, trả góp 0%.`}
-              </p>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold text-[#0f172a]">
+                Kịch bản &amp; dữ liệu tư vấn
+              </span>
+              <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#f0f9ff] text-[#0369a1] border border-sky-200">
+                {scenarioMode === 'retail'
+                  ? `Bán lẻ TechZone (${RETAIL_PRODUCTS.length} sản phẩm)`
+                  : 'Doanh nghiệp B2B'}
+              </span>
             </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {scenarioMode === 'b2b'
+                ? 'Tư vấn các gói giải pháp doanh nghiệp, chấm điểm tiềm năng và lập báo giá.'
+                : `Danh mục ${RETAIL_PRODUCTS.length} sản phẩm công nghệ, kiểm tra tồn kho 3 chi nhánh, bảo hành và trả góp 0%.`}
+            </p>
           </div>
 
-          <div className="flex items-center bg-white p-1 rounded-xl shrink-0 border border-slate-200">
+          <div className="inline-flex items-center bg-white p-1 rounded-lg shrink-0 border border-slate-200">
             <button
               type="button"
               onClick={() => setScenarioMode('b2b')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
                 scenarioMode === 'b2b'
-                  ? 'bg-blue-600 text-white shadow-md'
-                  : 'text-slate-400 hover:text-slate-800'
+                  ? 'bg-[#0369a1] text-white'
+                  : 'text-slate-600 hover:text-[#0f172a]'
               }`}
             >
-              🏢 Doanh Nghiệp B2B
+              Doanh nghiệp B2B
             </button>
             <button
               type="button"
               onClick={() => setScenarioMode('retail')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1.5 ${
                 scenarioMode === 'retail'
-                  ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md'
-                  : 'text-slate-400 hover:text-slate-800'
+                  ? 'bg-[#0369a1] text-white'
+                  : 'text-slate-600 hover:text-[#0f172a]'
               }`}
             >
-              <span>🛒 Test Shop Bán Lẻ</span>
-              <span className="px-1.5 py-0.5 text-[9px] bg-white/20 rounded font-mono font-bold">
-                {RETAIL_PRODUCTS.length} Data
+              <span>Bán lẻ TechZone</span>
+              <span className={`px-1.5 py-0.5 text-[10px] rounded font-mono ${scenarioMode === 'retail' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>
+                {RETAIL_PRODUCTS.length}
               </span>
             </button>
           </div>
@@ -1275,7 +1266,7 @@ export default function WorkflowConsole({
 
   function renderAutonomousPostCallPanel() {
     return (
-      <div className="rounded-xl bg-white border border-indigo-500/30 p-5 sm:p-6 space-y-4">
+      <div className="rounded-xl bg-white border border-[#0369a1]/30 p-5 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
           <div className="flex items-center gap-3">
             <span className="relative flex h-3 w-3">
@@ -1307,7 +1298,7 @@ export default function WorkflowConsole({
         </div>
 
         {autoBgStatus === 'running' ? (
-          <div className="p-6 rounded-2xl bg-indigo-950/30 border border-indigo-500/30 text-center space-y-3 animate-pulse">
+          <div className="p-6 rounded-2xl bg-indigo-950/30 border border-[#0369a1]/30 text-center space-y-3 animate-pulse">
             <div className="inline-block h-6 w-6 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin" />
             <div className="text-xs font-bold text-indigo-200">
               Đang tự động phân tích biên bản đàm thoại, kiểm tra quy chế thẩm quyền chiết khấu và soạn thảo follow-up...
@@ -1339,7 +1330,7 @@ export default function WorkflowConsole({
                     href={wf03Result.meeting_link}
                     target="_blank"
                     rel="noreferrer"
-                    className="block w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-center text-[11px] transition-all"
+                    className="block w-full py-2 rounded-xl bg-[#0369a1] hover:bg-[#f0f9ff]0 text-white font-bold text-center text-[11px] transition-all"
                   >
                     Mở Google Meet Demo ↗
                   </a>
@@ -1442,68 +1433,45 @@ export default function WorkflowConsole({
     {
       id: 'wf01' as const,
       code: 'Gọi ra',
-      layer: 'Frontline Voice AI',
-      title: 'Gọi Thoại Outbound',
-      desc: 'AI đàm thoại & chốt sale tự động',
-      icon: '📞',
-      tech: 'Twilio / STT-TTS Full Duplex',
-      color: 'from-blue-600 to-indigo-600',
+      layer: 'Tổng đài chủ động',
+      title: 'Gọi tư vấn khách hàng',
+      desc: 'AI chủ động gọi điện, tư vấn và ghi nhận nhu cầu',
+      icon: '',
+      tech: 'Tổng đài thoại hai chiều',
+      color: 'from-sky-600 to-sky-700',
     },
     {
       id: 'wf02' as const,
       code: 'Gọi đến',
-      layer: 'Frontline Voice AI',
-      title: 'Lễ Tân Inbound & RAG',
-      desc: 'Tổng đài tiếp nhận & tra cứu tri thức',
-      icon: '🎧',
-      tech: 'Tổng đài thoại & Kho tri thức',
-      color: 'from-purple-600 to-pink-600',
+      layer: 'Tổng đài 24/7',
+      title: 'Tiếp nhận cuộc gọi đến',
+      desc: 'Giải đáp từ kho tri thức sản phẩm & chuyển máy',
+      icon: '',
+      tech: 'Tổng đài tiếp nhận thông minh',
+      color: 'from-sky-600 to-sky-700',
     },
     {
       id: 'wf_engine' as const,
       code: 'Tự động hóa',
-      layer: 'Underlying Daemon Engine',
-      title: 'Hệ Thống Tác Tử Tự Động Hóa Chạy Ngầm',
-      desc: 'Tự động kích hoạt hậu cuộc gọi: Duyệt giá & ReAct Copilot',
-      icon: '⚡🤖',
-      tech: 'Tự động hóa báo giá & Chăm sóc',
-      color: 'from-amber-500 via-emerald-500 to-teal-600',
+      layer: 'Xử lý sau cuộc gọi',
+      title: 'Báo giá & Chăm sóc tự động',
+      desc: 'Thẩm định chiết khấu, lập báo giá và soạn tin chăm sóc',
+      icon: '',
+      tech: 'Điều phối quy trình tự động',
+      color: 'from-sky-600 to-sky-700',
     },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <audio
         ref={audioPlayerRef}
         style={{ position: 'fixed', top: -9999, left: -9999, opacity: 0, pointerEvents: 'none' }}
         preload="auto"
       />
 
-      {/* Top Command Header (Light Enterprise Style) */}
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div className="space-y-1.5 max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-xs font-medium text-[#0369a1]">
-              <span className="h-2 w-2 rounded-full bg-emerald-600" />
-              <span>AI Sales Agent · Trung tâm Tổng đài</span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-[#0f172a]">
-              Trung tâm tổng đài Voice AI &amp; Điều phối bán hàng
-            </h2>
-            <p className="text-sm text-[#425466] leading-relaxed">
-              Đàm thoại 2 chiều thời gian thực bằng giọng nói tự nhiên, tra cứu tri thức sản phẩm và tự động hóa quy trình báo giá.
-            </p>
-          </div>
-
-          <div className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 self-start md:self-auto">
-            <span className="h-2 w-2 rounded-full bg-emerald-600" />
-            <span className="text-xs font-medium text-emerald-800">Tổng đài sẵn sàng</span>
-          </div>
-        </div>
-      </div>
-
-      {/* 3 Operational Architecture Pillars Selector */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+      {/* 3 Compact Mode Switcher Cards (No redundant stacked hero banner!) */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {workflowNav.map((wf) => {
           const isActive =
             activeWf === wf.id ||
@@ -1517,31 +1485,31 @@ export default function WorkflowConsole({
               }}
               className={`group relative flex flex-col text-left p-4 rounded-xl border transition-colors cursor-pointer ${
                 isActive
-                  ? 'border-[#0369a1] bg-blue-50/50 ring-1 ring-[#0369a1]/20'
-                  : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60'
+                  ? 'border-[#0369a1] bg-[#f0f9ff]/60 ring-1 ring-[#0369a1]/20'
+                  : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70'
               }`}
             >
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center justify-between mb-1.5">
                 <span
-                  className={`text-[11px] font-medium px-2 py-0.5 rounded ${
+                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-md ${
                     isActive
-                      ? 'bg-[#0369a1] text-[#0f172a]'
+                      ? 'bg-[#0369a1] text-white'
                       : 'bg-slate-100 text-slate-600'
                   }`}
                 >
                   {wf.layer}
                 </span>
                 <span
-                  className={`text-[11px] font-mono font-semibold px-2 py-0.5 rounded ${
+                  className={`text-[11px] font-medium px-2 py-0.5 rounded-md ${
                     isActive
-                      ? 'bg-blue-100 text-[#0369a1]'
-                      : 'bg-slate-100 text-slate-600'
+                      ? 'bg-sky-100 text-[#0369a1]'
+                      : 'bg-slate-100 text-slate-500'
                   }`}
                 >
                   {wf.code}
                 </span>
               </div>
-              <h3 className={`text-sm font-semibold truncate ${isActive ? 'text-[#0369a1]' : 'text-[#0f172a]'}`}>
+              <h3 className={`text-sm font-bold truncate ${isActive ? 'text-[#0369a1]' : 'text-[#0f172a]'}`}>
                 {wf.title}
               </h3>
               <p className="text-xs text-slate-500 truncate mt-0.5">
@@ -1556,19 +1524,15 @@ export default function WorkflowConsole({
       {/* Gọi ra: Voice AI Outbound Calling Agent                          */}
       {/* ============================================================== */}
       {activeWf === 'wf01' && (
-        <div className="space-y-6 animate-fade-in-up">
-          <div className="rounded-xl bg-white border border-slate-200 shadow-xs p-6 sm:p-8">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-6 border-b border-slate-200/60 gap-4">
+        <div className="space-y-5 animate-tab-pane">
+          <div className="rounded-xl bg-white border border-slate-200 shadow-2xs p-5 sm:p-6">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-5 border-b border-slate-200/80 gap-4">
               <div>
-                <div className="inline-flex items-center gap-2 text-xs font-extrabold text-indigo-600 mb-1">
-                  <span className="h-2 w-2 rounded-full bg-indigo-600 " />
-                  <span>Tổng đài gọi ra tự động · Tư vấn chủ động</span>
-                </div>
-                <h3 className="text-xl sm:text-2xl font-black text-slate-900">
-                  Tổng đài gọi ra tự động — Đàm thoại 2 chiều
+                <h3 className="text-lg font-bold text-[#0f172a]">
+                  Tổng đài gọi ra tự động
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                  Bấm bắt đầu để AI tự động quay số, chào khách hàng bằng giọng thật và mở Micro đàm thoại liên tục.
+                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                  Chọn khách hàng và giọng nói, sau đó bấm bắt đầu để AI tự quay số và đàm thoại trực tiếp.
                 </p>
               </div>
 
@@ -1576,25 +1540,24 @@ export default function WorkflowConsole({
                 type="button"
                 disabled={previewLoading}
                 onClick={() => handlePreviewVoice(selectedVoiceId)}
-                className="inline-flex items-center gap-2 rounded-full bg-indigo-50 px-4 py-2 text-xs font-extrabold text-indigo-700 hover:bg-indigo-100 transition-all self-start sm:self-auto cursor-pointer"
+                className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0f172a] hover:bg-slate-50 transition-colors self-start sm:self-auto cursor-pointer disabled:opacity-50"
               >
-                <span>🔊</span>
                 <span>{previewLoading ? 'Đang phát mẫu giọng...' : 'Nghe thử giọng đang chọn'}</span>
               </button>
             </div>
 
             {/* SCENARIO MODE SELECTOR */}
-            <div className="pt-6">
+            <div className="pt-5">
               {renderScenarioSelector()}
             </div>
 
             {/* CALL STATUS: IDLE (Setup & Ready to Dial) */}
             {callStatus === 'idle' && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 pt-6 items-center">
-                <div className="lg:col-span-5 space-y-6">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-5 items-start">
+                <div className="lg:col-span-5 space-y-5">
                   <div>
-                    <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5">
-                      1. Chọn Khách Hàng Tiềm Năng (CRM Lead)
+                    <label className="block text-xs font-semibold text-[#0f172a] mb-2">
+                      1. Chọn khách hàng cần liên hệ
                     </label>
                     <div className="space-y-2">
                       {(scenarioMode === 'retail'
@@ -1651,7 +1614,7 @@ export default function WorkflowConsole({
 
                   <div>
                     <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5">
-                      2. Chọn Nhân Vật Giọng Nói AI (24kHz Neural)
+                      2. Chọn Nhân Vật Giọng Nói AI (Giọng AI tự nhiên)
                     </label>
                     <div className="grid grid-cols-2 gap-2.5">
                       {[
@@ -1668,7 +1631,7 @@ export default function WorkflowConsole({
                             onClick={() => setSelectedVoiceId(v.id)}
                             className={`p-3 rounded-2xl text-left transition-all cursor-pointer ${
                               active
-                                ? 'bg-indigo-600 text-white shadow-md'
+                                ? 'bg-[#0369a1] text-white shadow-md'
                                 : 'bg-white/70 hover:bg-white text-slate-900 ring-1 ring-slate-200/70'
                             }`}
                           >
@@ -1685,7 +1648,7 @@ export default function WorkflowConsole({
                   <button
                     type="button"
                     onClick={() => startLivePhoneCall('wf01')}
-                    className="w-full flex items-center justify-center gap-3 rounded-full bg-indigo-600 hover:bg-indigo-500 py-4 px-6 text-sm sm:text-base font-black text-white shadow-xl transition-all cursor-pointer"
+                    className="w-full flex items-center justify-center gap-3 rounded-full bg-[#0369a1] hover:bg-[#f0f9ff]0 py-4 px-6 text-sm sm:text-base font-black text-white shadow-xs transition-all cursor-pointer"
                   >
                     <span className="text-xl">📞</span>
                     <span>QUAY SỐ &amp; BẮT ĐẦU ĐÀM THOẠI</span>
@@ -1693,11 +1656,11 @@ export default function WorkflowConsole({
                 </div>
 
                 {/* Right 7 Cols: Animated Vector Voice Stage */}
-                <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-white text-[#0f172a] flex flex-col justify-between p-6 shadow-xl">
+                <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-white text-[#0f172a] flex flex-col justify-between p-6 shadow-xs">
                   <div className="flex items-center justify-between mb-3">
                     <span className="inline-flex items-center gap-2 rounded-full bg-slate-50 px-3.5 py-1 text-xs font-bold text-[#0369a1]">
                       <span className="h-2 w-2 rounded-full bg-emerald-400 " />
-                      VoIP Full-Duplex • 12 Chủ Đề RAG
+                      Tổng đài đàm thoại hai chiều
                     </span>
                     <span className="font-mono text-xs text-[#0369a1] bg-slate-50 px-3 py-1 rounded-full">
                       {phone}
@@ -1756,7 +1719,7 @@ export default function WorkflowConsole({
                     {/* Live State Badge */}
                     <div className="flex items-center gap-2">
                       {callSpeakerState === 'ai_speaking' && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/20 text-[#0369a1] text-xs font-bold border border-indigo-500/30 animate-pulse">
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f0f9ff]0/20 text-[#0369a1] text-xs font-bold border border-[#0369a1]/30 animate-pulse">
                           <span>🔊</span> {voices.find((v) => v.id === selectedVoiceId)?.display_name.split('—')[0] || 'AI Voice'} đang nói...
                         </span>
                       )}
@@ -1790,16 +1753,16 @@ export default function WorkflowConsole({
                       {/* Pulsing rings for AI speaking */}
                       {callSpeakerState === 'ai_speaking' && (
                         <>
-                          <div className="absolute h-36 w-36 rounded-full bg-indigo-500/10  pointer-events-none" />
-                          <div className="absolute h-28 w-28 rounded-full bg-indigo-500/20 animate-pulse pointer-events-none" />
+                          <div className="absolute h-36 w-36 rounded-full bg-[#f0f9ff]0/10  pointer-events-none" />
+                          <div className="absolute h-28 w-28 rounded-full bg-[#f0f9ff]0/20 animate-pulse pointer-events-none" />
                         </>
                       )}
                       <div
-                        className={`h-20 w-20 rounded-full flex items-center justify-center text-3xl shadow-xl transition-all ${
+                        className={`h-20 w-20 rounded-full flex items-center justify-center text-3xl shadow-xs transition-all ${
                           callSpeakerState === 'user_listening'
                             ? 'bg-gradient-to-tr from-emerald-600 to-teal-500 border-2 border-emerald-400 text-white ring-4 ring-emerald-500/30'
                             : callSpeakerState === 'ai_speaking'
-                              ? 'bg-gradient-to-tr from-indigo-600 to-blue-500 border-2 border-indigo-400 text-white ring-4 ring-indigo-500/30'
+                              ? 'bg-gradient-to-tr from-indigo-600 to-blue-500 border-2 border-indigo-400 text-white ring-4 ring-[#0369a1]/30'
                               : 'bg-slate-100 border-2 border-slate-200 text-slate-600'
                         }`}
                       >
@@ -1852,7 +1815,7 @@ export default function WorkflowConsole({
                           className={`flex items-start gap-2.5 ${turn.role === 'customer' ? 'justify-end' : 'justify-start'}`}
                         >
                           {turn.role === 'ai' && (
-                            <span className="h-6 w-6 rounded-full bg-indigo-600 flex items-center justify-center text-[10px] shrink-0 text-white font-bold">
+                            <span className="h-6 w-6 rounded-full bg-[#0369a1] flex items-center justify-center text-[10px] shrink-0 text-white font-bold">
                               AI
                             </span>
                           )}
@@ -1896,7 +1859,7 @@ export default function WorkflowConsole({
                           type="button"
                           disabled={callSpeakerState === 'ai_thinking'}
                           onClick={() => sendUserSpeechTurn('wf01', promptText)}
-                          className="text-xs px-3 py-1.5 rounded-full bg-slate-100 hover:bg-indigo-600 text-slate-600 hover:text-white border border-slate-200 hover:border-indigo-500 transition-all active:scale-95 disabled:opacity-50"
+                          className="text-xs px-3 py-1.5 rounded-full bg-slate-100 hover:bg-[#0369a1] text-slate-600 hover:text-white border border-slate-200 hover:border-[#0369a1] transition-all active:scale-95 disabled:opacity-50"
                         >
                           💬 {promptText}
                         </button>
@@ -1917,7 +1880,7 @@ export default function WorkflowConsole({
                         }
                       }}
                       placeholder="Hoặc gõ câu nói tại đây rồi nhấn Enter để gửi..."
-                      className="flex-1 rounded-xl bg-slate-100 border border-slate-200 px-3.5 py-2 text-xs text-[#0f172a] placeholder-slate-500 focus:border-indigo-500 outline-none"
+                      className="flex-1 rounded-xl bg-slate-100 border border-slate-200 px-3.5 py-2 text-xs text-[#0f172a] placeholder-slate-500 focus:border-[#0369a1] outline-none"
                     />
                     <button
                       type="button"
@@ -1928,7 +1891,7 @@ export default function WorkflowConsole({
                           setCustomCallInput('');
                         }
                       }}
-                      className="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold text-xs hover:bg-indigo-700 disabled:opacity-40 transition-all shrink-0"
+                      className="px-4 py-2 rounded-xl bg-[#0369a1] text-white font-bold text-xs hover:bg-indigo-700 disabled:opacity-40 transition-all shrink-0"
                     >
                       Gửi ➤
                     </button>
@@ -1953,7 +1916,7 @@ export default function WorkflowConsole({
                     <button
                       type="button"
                       onClick={endLivePhoneCall}
-                      className="inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-full bg-red-600 hover:bg-red-700 text-white font-black text-sm shadow-xl shadow-red-600/40 active:scale-95 transition-all"
+                      className="inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-full bg-red-600 hover:bg-red-700 text-white font-black text-sm shadow-xs shadow-red-600/40 active:scale-95 transition-all"
                     >
                       <span className="text-lg">🔴</span>
                       <span>GÁC MÁY / KẾT THÚC CUỘC GỌI</span>
@@ -2028,7 +1991,7 @@ export default function WorkflowConsole({
                   <button
                     type="button"
                     onClick={() => setCallStatus('idle')}
-                    className="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg transition-all"
+                    className="w-full py-3.5 rounded-2xl bg-[#0369a1] hover:bg-indigo-700 text-white font-bold text-sm shadow-lg transition-all"
                   >
                     📞 BẮT ĐẦU CUỘC GỌI MỚI VỚI KHÁCH HÀNG KHÁC
                   </button>
@@ -2098,7 +2061,7 @@ export default function WorkflowConsole({
                             onClick={() => setSelectedVoiceId(v.id)}
                             className={`p-3 rounded-2xl text-left transition-all ${
                               active
-                                ? 'bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md shadow-purple-500/25'
+                                ? 'bg-[#0369a1] hover:bg-[#075985] text-white shadow-md shadow-xs'
                                 : 'bg-white/70 hover:bg-white text-slate-900 ring-1 ring-slate-200/70'
                             }`}
                           >
@@ -2140,7 +2103,7 @@ export default function WorkflowConsole({
                   <button
                     type="button"
                     onClick={() => startLivePhoneCall('wf02')}
-                    className="btn-shimmer w-full flex items-center justify-center gap-3 rounded-full bg-gradient-to-r from-purple-600 via-fuchsia-600 to-indigo-600 py-4 px-6 text-sm sm:text-base font-black text-white shadow-xl shadow-purple-600/30 hover:scale-[1.02] active:scale-98 transition-all"
+                    className="btn-shimmer w-full flex items-center justify-center gap-3 rounded-full bg-gradient-to-r from-purple-600 via-fuchsia-600 to-indigo-600 py-4 px-6 text-sm sm:text-base font-black text-white shadow-xs shadow-purple-600/30 hover:scale-[1.02] active:scale-98 transition-all"
                   >
                     <span className="text-xl animate-bounce">🎧</span>
                     <span>GỌI ĐẾN TỔNG ĐÀI AI (HOTLINE 1900-8888)</span>
@@ -2148,7 +2111,7 @@ export default function WorkflowConsole({
                 </div>
 
                 {/* Right 7 Cols: Animated Vector RAG Scanner & Reception Stage */}
-                <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-white text-[#0f172a] flex flex-col justify-between p-6 shadow-xl">
+                <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-white text-[#0f172a] flex flex-col justify-between p-6 shadow-xs">
                   <div className="flex items-center justify-between mb-3">
                     <span className="inline-flex items-center gap-2 rounded-full bg-slate-50 px-3.5 py-1 text-xs font-bold text-purple-700">
                       <span className="h-2 w-2 rounded-full bg-emerald-400 " />
@@ -2238,7 +2201,7 @@ export default function WorkflowConsole({
                         </>
                       )}
                       <div
-                        className={`h-20 w-20 rounded-full flex items-center justify-center text-3xl shadow-xl transition-all ${
+                        className={`h-20 w-20 rounded-full flex items-center justify-center text-3xl shadow-xs transition-all ${
                           callSpeakerState === 'user_listening'
                             ? 'bg-gradient-to-tr from-emerald-600 to-teal-500 border-2 border-emerald-400 text-white ring-4 ring-emerald-500/30'
                             : 'bg-gradient-to-tr from-purple-600 to-indigo-600 border-2 border-purple-400 text-white ring-4 ring-purple-500/30'
@@ -2391,7 +2354,7 @@ export default function WorkflowConsole({
                     <button
                       type="button"
                       onClick={endLivePhoneCall}
-                      className="inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-full bg-red-600 hover:bg-red-700 text-white font-black text-sm shadow-xl shadow-red-600/40 active:scale-95 transition-all"
+                      className="inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-full bg-red-600 hover:bg-red-700 text-white font-black text-sm shadow-xs shadow-red-600/40 active:scale-95 transition-all"
                     >
                       <span className="text-lg">🔴</span>
                       <span>GÁC MÁY / KẾT THÚC CUỘC GỌI</span>
@@ -2486,10 +2449,10 @@ export default function WorkflowConsole({
       {(activeWf === 'wf_engine' || activeWf === 'wf03' || activeWf === 'wf04') && (
         <div className="space-y-6 animate-fade-in-up">
           {/* Top Engine Cockpit Header */}
-          <div className="rounded-xl bg-white p-6 sm:p-8 shadow-xl border border-slate-200 space-y-6">
+          <div className="rounded-xl bg-white p-6 sm:p-8 shadow-xs border border-slate-200 space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-6 border-b border-slate-200 gap-4">
               <div>
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/15 text-[#0369a1] text-[11px] font-bold mb-2">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f0f9ff]0/15 text-[#0369a1] text-[11px] font-bold mb-2">
                   <span>Hệ thống xử lý hậu cuộc gọi tự động</span>
                 </div>
                 <h3 className="text-xl sm:text-2xl font-black text-[#0f172a]">
@@ -2586,7 +2549,7 @@ export default function WorkflowConsole({
               <button
                 type="button"
                 onClick={() => triggerAutonomousBackgroundExecution()}
-                className="text-xs px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition-all self-start sm:self-auto flex items-center gap-2 cursor-pointer shadow-md"
+                className="text-xs px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#f0f9ff]0 text-white font-bold transition-all self-start sm:self-auto flex items-center gap-2 cursor-pointer shadow-md"
               >
                 <span>⚡</span>
                 <span>MÔ PHỎNG KÍCH HOẠT SỰ KIỆN GÁC MÁY</span>
@@ -2597,7 +2560,7 @@ export default function WorkflowConsole({
           {/* SUB-AGENT 1: Báo giá */}
           {engineActiveSubTab === 'wf03' && (
             <div className="space-y-6">
-          <div className="relative rounded-xl overflow-hidden bg-white p-6 sm:p-8 shadow-xl border border-slate-200">
+          <div className="relative rounded-xl overflow-hidden bg-white p-6 sm:p-8 shadow-xs border border-slate-200">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-6 border-b border-slate-200 gap-4">
               <div>
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 text-amber-700 text-[11px] font-bold mb-2">
@@ -2673,13 +2636,13 @@ export default function WorkflowConsole({
                     }}
                     className={`p-4 rounded-2xl text-left border transition-all cursor-pointer relative ${
                       selectedWf03Scenario === 'scenario_demo'
-                        ? 'bg-indigo-950/40 border-indigo-500/80 ring-2 ring-indigo-500/30'
+                        ? 'bg-indigo-950/40 border-[#0369a1]/80 ring-2 ring-[#0369a1]/30'
                         : 'bg-slate-50 border-slate-200 hover:border-slate-200'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-lg">📅</span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/20 text-[#0369a1] font-bold">
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#f0f9ff]0/20 text-[#0369a1] font-bold">
                         CALENDAR
                       </span>
                     </div>
@@ -2877,8 +2840,8 @@ export default function WorkflowConsole({
                   )}
 
                   {wf03Result.scenario_type === 'demo' && (
-                    <div className="p-6 rounded-xl bg-gradient-to-br from-indigo-950/40 via-slate-900 to-slate-950 border border-indigo-500/40 space-y-5">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-indigo-500/20">
+                    <div className="p-6 rounded-xl bg-gradient-to-br from-indigo-950/40 via-slate-900 to-slate-950 border border-[#0369a1]/40 space-y-5">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#0369a1]/20">
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="text-xl">📅</span>
@@ -2890,7 +2853,7 @@ export default function WorkflowConsole({
                             Khách hàng: <strong className="text-[#0f172a]">{wf03Result.customer_name}</strong> • Doanh nghiệp: <strong className="text-[#0369a1]">{wf03Result.company_name}</strong>
                           </p>
                         </div>
-                        <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-500/20 text-[#0369a1] border border-indigo-500/40 self-start sm:self-auto">
+                        <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#f0f9ff]0/20 text-[#0369a1] border border-[#0369a1]/40 self-start sm:self-auto">
                           ✓ Lịch Hẹn Đã Xác Nhận
                         </span>
                       </div>
@@ -2906,7 +2869,7 @@ export default function WorkflowConsole({
                           <div className="text-sm font-black text-[#0f172a] mt-1">{wf03Result.engineer}</div>
                           <div className="text-[10px] text-emerald-400 mt-1">Solutions Engineer Lead</div>
                         </div>
-                        <div className="p-4 rounded-2xl bg-white border border-indigo-500/30">
+                        <div className="p-4 rounded-2xl bg-white border border-[#0369a1]/30">
                           <div className="text-[10px] text-indigo-400 font-bold uppercase">Liên Kết Phòng Họp</div>
                           <a
                             href={wf03Result.meeting_link}
@@ -2929,7 +2892,7 @@ export default function WorkflowConsole({
                           href={wf03Result.meeting_link}
                           target="_blank"
                           rel="noreferrer"
-                          className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shrink-0 transition-all"
+                          className="px-4 py-2 rounded-xl bg-[#0369a1] hover:bg-[#f0f9ff]0 text-white font-bold text-xs shrink-0 transition-all"
                         >
                           MỞ PHÒNG HỌP GOOGLE MEET ↗
                         </a>
@@ -2993,7 +2956,7 @@ export default function WorkflowConsole({
           {/* SUB-AGENT 2: Chăm sóc (Autonomous Sales Copilot) */}
           {engineActiveSubTab === 'wf04' && (
             <div className="space-y-6">
-          <div className="relative rounded-xl overflow-hidden bg-white p-6 sm:p-8 shadow-xl border border-slate-200">
+          <div className="relative rounded-xl overflow-hidden bg-white p-6 sm:p-8 shadow-xs border border-slate-200">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-6 border-b border-slate-200 gap-4">
               <div>
                 <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-700 text-[11px] font-bold mb-2">

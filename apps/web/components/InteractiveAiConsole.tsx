@@ -11,7 +11,7 @@ interface Message {
 
 export default function InteractiveAiConsole() {
   const [activeMode, setActiveMode] = useState<'voice' | 'agent'>('voice');
-  const [selectedVoice, setSelectedVoice] = useState('vn-sontung-mtp');
+  const [selectedVoice, setSelectedVoice] = useState('vn-trucly-female');
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
@@ -30,8 +30,8 @@ export default function InteractiveAiConsole() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: 'ai',
-      text: 'Xin chào, tôi là trợ lý Voice AI. Bạn có thể hỏi về bảng giá dịch vụ, chính sách dùng thử hoặc quy trình tích hợp hệ thống.',
-      source: 'pgvector RAG · Voice AI',
+      text: 'Xin chào, tôi là trợ lý tổng đài AI Sales Agent. Bạn có thể chọn câu hỏi gợi ý hoặc bấm biểu tượng micro để trò chuyện trực tiếp về bảng giá, dùng thử và triển khai.',
+      source: 'Trợ lý tư vấn',
       timestamp: 'Sẵn sàng',
     },
   ]);
@@ -39,16 +39,16 @@ export default function InteractiveAiConsole() {
   const quickQuestions = [
     { label: 'Bảng giá gói Pro', text: 'Bảng giá gói Pro bao gồm những tính năng gì?' },
     { label: 'Dùng thử 14 ngày', text: 'Chính sách dùng thử 14 ngày miễn phí hoạt động như thế nào?' },
-    { label: 'Tích hợp CRM & On-premise', text: 'Hệ thống có hỗ trợ tích hợp CRM và triển khai tự chủ không?' },
+    { label: 'Tích hợp CRM & Bảo mật', text: 'Hệ thống có hỗ trợ tích hợp CRM và triển khai hạ tầng riêng không?' },
   ];
 
   const voiceOptions = [
-    { id: 'vn-sontung-mtp', name: 'Sơn Tùng M-TP (RVC GPU)' },
-    { id: 'vn-domixi', name: 'Độ Mixi (RVC GPU)' },
-    { id: 'vn-jack-j97', name: 'Jack J97 (RVC GPU)' },
-    { id: 'vn-trucly-female', name: 'Trúc Ly (Lễ tân nữ)' },
-    { id: 'vn-minhquan-male', name: 'Minh Quân (Tư vấn nam)' },
-    { id: 'vn-hoaimy-female', name: 'Hoài My (Giọng miền Nam)' },
+    { id: 'vn-trucly-female', name: 'Trúc Ly · Lễ tân nữ' },
+    { id: 'vn-minhquan-male', name: 'Minh Quân · Tư vấn nam' },
+    { id: 'vn-hoaimy-female', name: 'Hoài My · Miền Nam' },
+    { id: 'vn-sontung-mtp', name: 'Sơn Tùng M-TP · Giọng nam trẻ' },
+    { id: 'vn-domixi', name: 'Độ Mixi · Giọng nam năng động' },
+    { id: 'vn-jack-j97', name: 'Jack J97 · Giọng miền Tây' },
   ];
 
   function playAudioFromBase64(base64: string, mimeType = 'audio/mpeg') {
@@ -123,7 +123,7 @@ export default function InteractiveAiConsole() {
         {
           role: 'ai',
           text: aiReply,
-          source: `${data?.data?.llm_model || 'Gemini'} · pgvector RAG`,
+          source: 'Trợ lý tư vấn · Phản hồi trực tiếp',
           timestamp: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
         },
       ]);
@@ -221,21 +221,21 @@ export default function InteractiveAiConsole() {
   return (
     <div className="w-full overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs">
       {/* Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 bg-zinc-50/70 px-4 py-3">
-        <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-100/80 p-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 px-4 py-3">
+        <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100/80 p-0.5">
           <button
             type="button"
             onClick={() => {
               stopAudio();
               setActiveMode('voice');
             }}
-            className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
+            className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
               activeMode === 'voice'
-                ? 'bg-white text-zinc-950 shadow-2xs'
-                : 'text-zinc-600 hover:text-zinc-950'
+                ? 'bg-white text-[#0f172a] shadow-2xs'
+                : 'text-slate-600 hover:text-[#0f172a]'
             }`}
           >
-            Voice AI &amp; RAG
+            Trợ lý thoại
           </button>
           <button
             type="button"
@@ -243,19 +243,19 @@ export default function InteractiveAiConsole() {
               stopAudio();
               setActiveMode('agent');
             }}
-            className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
+            className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
               activeMode === 'agent'
-                ? 'bg-white text-zinc-950 shadow-2xs'
-                : 'text-zinc-600 hover:text-zinc-950'
+                ? 'bg-white text-[#0f172a] shadow-2xs'
+                : 'text-slate-600 hover:text-[#0f172a]'
             }`}
           >
-            Autonomous Agent
+            Tự động hóa
           </button>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-zinc-500">
+        <div className="flex items-center gap-1.5 text-xs text-slate-500">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-          <span className="font-mono text-[11px]">Live API</span>
+          <span className="text-[11px] font-medium">Trực tuyến</span>
         </div>
       </div>
 
@@ -291,8 +291,8 @@ export default function InteractiveAiConsole() {
             </div>
           </div>
 
-          {/* Conversation thread */}
-          <div className="h-[260px] space-y-3 overflow-y-auto px-4 py-4">
+          {/* Conversation thread (compact, balanced height without dead white space) */}
+          <div className="h-[190px] space-y-3 overflow-y-auto px-4 py-4">
             {messages.map((msg, idx) => (
               <div
                 key={idx}
@@ -375,7 +375,7 @@ export default function InteractiveAiConsole() {
             <button
               type="submit"
               disabled={isLoading || !inputText.trim()}
-              className="h-9 rounded-md bg-[#0369a1] px-4 text-xs font-semibold text-white hover:bg-[#075985] transition-colors disabled:opacity-40 cursor-pointer"
+              className="h-9 rounded-md bg-[#0369a1] px-4 text-xs font-semibold text-white hover:bg-[#075985] transition-colors disabled:bg-slate-100 disabled:text-slate-400 cursor-pointer disabled:cursor-not-allowed"
             >
               Gửi
             </button>
@@ -403,16 +403,16 @@ export default function InteractiveAiConsole() {
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-xs text-zinc-500">
-              Tự động lập kế hoạch và gọi công cụ qua n8n
+            <span className="text-xs text-slate-500">
+              Tự động lập kế hoạch và đề xuất hành động
             </span>
             <button
               type="button"
               onClick={handleRunAgent}
               disabled={agentLoading || !agentInput.trim()}
-              className="rounded-md bg-[#0369a1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#075985] transition-colors disabled:opacity-40 cursor-pointer"
+              className="rounded-md bg-[#0369a1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#075985] transition-colors disabled:bg-slate-100 disabled:text-slate-400 cursor-pointer disabled:cursor-not-allowed"
             >
-              {agentLoading ? 'Đang thực thi...' : 'Chạy Agent'}
+              {agentLoading ? 'Đang xử lý...' : 'Thực thi'}
             </button>
           </div>
 

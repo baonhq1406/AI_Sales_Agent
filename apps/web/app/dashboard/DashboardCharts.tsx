@@ -25,7 +25,7 @@ type ChartsData = {
   interactions_by_channel: ChartItem[];
 };
 
-const PIE_COLORS = ['#4f46e5', '#10b981', '#8b5cf6', '#f59e0b', '#06b6d4', '#f43f5e'];
+const PIE_COLORS = ['#0369a1', '#0d9488', '#334155', '#d97706', '#64748b', '#dc2626'];
 
 const STATUS_LABELS: Record<string, string> = {
   new: 'Mới tiếp nhận',
@@ -37,11 +37,12 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const CHANNEL_LABELS: Record<string, string> = {
-  voice: 'Voice AI (Twilio)',
+  voice: 'Tổng đài thoại',
   web: 'Biểu mẫu Web',
   form: 'Biểu mẫu Web',
-  email: 'Email Triage',
-  chat: 'Live Chat AI',
+  email: 'Email',
+  chat: 'Trò chuyện trực tuyến',
+  system: 'Tự động hóa',
 };
 
 export default function DashboardCharts({ refreshKey = 0 }: { refreshKey?: number }) {
@@ -123,15 +124,13 @@ export default function DashboardCharts({ refreshKey = 0 }: { refreshKey?: numbe
           <div>
             <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#0369a1]">
-                  Conversion Funnel
-                </span>
-                <h3 className="text-base font-extrabold text-slate-900">
-                  Phân Bố Trạng Thái Khách Hàng (Leads)
+                <h3 className="text-sm font-bold text-[#0f172a]">
+                  Phân bổ trạng thái khách hàng
                 </h3>
+                <p className="text-xs text-slate-500 mt-0.5">Tỷ trọng theo từng giai đoạn chăm sóc</p>
               </div>
-              <span className="rounded-full bg-[#f0f9ff] px-3 py-1 text-xs font-bold text-[#0369a1] border border-sky-200/60">
-                {totalLeads} tổng số
+              <span className="rounded-md bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-[#0f172a] tabular-nums">
+                {totalLeads} hồ sơ
               </span>
             </div>
 
@@ -207,8 +206,8 @@ export default function DashboardCharts({ refreshKey = 0 }: { refreshKey?: numbe
           </div>
 
           <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-            <span>Tự động cập nhật theo tiến trình xử lý CRM</span>
-            <span>Real-time SQL</span>
+            <span>Cập nhật trực tiếp theo tiến độ bán hàng</span>
+            <span>Dữ liệu trực tuyến</span>
           </div>
         </div>
 
@@ -217,15 +216,13 @@ export default function DashboardCharts({ refreshKey = 0 }: { refreshKey?: numbe
           <div>
             <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-violet-600">
-                  Omnichannel Traffic
-                </span>
-                <h3 className="text-base font-extrabold text-slate-900">
-                  Lưu Lượng Tương Tác Theo Kênh Tiếp Nhận
+                <h3 className="text-sm font-bold text-[#0f172a]">
+                  Lưu lượng tương tác theo kênh
                 </h3>
+                <p className="text-xs text-slate-500 mt-0.5">Tổng hợp cuộc gọi, biểu mẫu và tự động hóa</p>
               </div>
-              <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-bold text-violet-700 border border-violet-200/60">
-                {totalInteractions} lượt tương tác
+              <span className="rounded-md bg-[#f0f9ff] px-2.5 py-1 font-mono text-xs font-semibold text-[#0369a1] tabular-nums">
+                {totalInteractions} lượt
               </span>
             </div>
 
@@ -267,9 +264,9 @@ export default function DashboardCharts({ refreshKey = 0 }: { refreshKey?: numbe
                     <Bar
                       dataKey="total"
                       name="Số lượt tương tác"
-                      fill="#4f46e5"
-                      radius={[8, 8, 0, 0]}
-                      maxBarSize={48}
+                      fill="#0369a1"
+                      radius={[6, 6, 0, 0]}
+                      maxBarSize={44}
                     />
                   </BarChart>
                 </ResponsiveContainer>
@@ -278,8 +275,8 @@ export default function DashboardCharts({ refreshKey = 0 }: { refreshKey?: numbe
           </div>
 
           <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-            <span>Đồng bộ trực tiếp từ Tổng đài Voice AI &amp; Kênh tiếp nhận trực tuyến</span>
-            <span>Multi-Channel</span>
+            <span>Đồng bộ từ tổng đài thoại và các kênh tiếp nhận</span>
+            <span>Đa kênh</span>
           </div>
         </div>
       </div>

@@ -217,30 +217,30 @@ export default function ContactForm() {
           </svg>
         </div>
 
-        <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 border border-emerald-200 mb-3">
-          <span>{receipt.duplicate ? 'Chống trùng lặp • Đã ghi nhận' : 'Hệ thống Webhook Accepted'}</span>
+        <div className="inline-flex items-center gap-2 rounded-md bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 border border-emerald-200 mb-3">
+          <span>{receipt.duplicate ? 'Đã ghi nhận trước đó' : 'Gửi yêu cầu thành công'}</span>
         </div>
 
         <h2
           id="receipt-title"
           ref={receiptHeading}
           tabIndex={-1}
-          className="text-2xl font-extrabold text-slate-900 outline-none"
+          className="text-2xl font-bold text-[#020617] outline-none"
         >
           {receipt.duplicate ? 'Yêu cầu này đã được ghi nhận trước đó' : 'Chúng tôi đã nhận được yêu cầu của bạn'}
         </h2>
 
         <p className="mt-2.5 text-sm text-slate-600 leading-relaxed">
-          Yêu cầu được lưu trữ an toàn vào cơ sở dữ liệu và kích hoạt luồng phân loại tự động của AI. Đội ngũ tư vấn sẽ liên hệ qua email hoặc số điện thoại bạn đã đăng ký. Khi cần tra cứu, vui lòng cung cấp mã tham chiếu bên dưới.
+          Chuyên viên tư vấn sẽ liên hệ với bạn qua email hoặc số điện thoại đã đăng ký trong thời gian sớm nhất. Bạn có thể lưu mã tham chiếu bên dưới để tiện trao đổi.
         </p>
 
         {receipt.reference && (
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-dashed border-sky-200 bg-[#f0f9ff]/50 p-4 sm:p-5">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
             <div>
-              <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Mã tham chiếu đối soát (Correlation ID)
+              <span className="block text-xs font-medium text-slate-500">
+                Mã tham chiếu yêu cầu
               </span>
-              <output className="mt-1 block font-mono text-2xl font-extrabold tracking-widest text-[#0369a1]">
+              <output className="mt-1 block font-mono text-2xl font-bold tracking-wider text-[#0369a1]">
                 {receipt.reference}
               </output>
             </div>
@@ -279,56 +279,14 @@ export default function ContactForm() {
   const contactErr = errors.contact;
 
   return (
-    <div className="rounded-xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-xl shadow-slate-200/50">
-      {/* Header & Quick Demo Scenarios */}
-      <div className="mb-6 border-b border-slate-100 pb-5">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-          <div>
-            <h2 className="text-lg font-extrabold text-slate-900">
-              Biểu mẫu Tiếp nhận Khách hàng Tiềm năng
-            </h2>
-            <p className="text-xs text-slate-500">
-              Điền thông tin bên dưới hoặc chọn kịch bản mẫu để kiểm thử luồng Hệ thống.
-            </p>
-          </div>
-          <span className="self-start sm:self-auto rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-[10px] font-semibold text-slate-600">
-            POST /api/ingest
-          </span>
-        </div>
-
-        {/* Quick Preset Pills */}
-        <div className="rounded-2xl bg-slate-50 p-3 border border-slate-200/70">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
-              ⚡ Kịch bản mẫu thử nghiệm nhanh:
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                setValues(EMPTY);
-                setErrors({});
-              }}
-              className="text-[11px] font-semibold text-slate-400 hover:text-slate-600"
-            >
-              Xóa trống
-            </button>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {SAMPLE_SCENARIOS.map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                onClick={() => applySample(item.data)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:border-indigo-300 hover:text-[#0369a1] hover:bg-[#f0f9ff]/40 transition-all"
-              >
-                <span>{item.label}</span>
-                <span className="rounded bg-[#f0f9ff] px-1.5 py-0.2 text-[10px] font-bold text-[#0369a1]">
-                  {item.badge}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
+    <div className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs">
+      <div className="mb-6 border-b border-slate-100 pb-4">
+        <h2 className="text-lg font-bold tracking-tight text-[#020617]">
+          Thông tin liên hệ
+        </h2>
+        <p className="mt-1 text-xs text-slate-500">
+          Điền thông tin bên dưới để đội ngũ giải pháp liên hệ và tư vấn trực tiếp.
+        </p>
       </div>
 
       <form
@@ -341,7 +299,7 @@ export default function ContactForm() {
           <div
             id="form-error"
             role="alert"
-            className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-semibold text-rose-700"
+            className="flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 p-3.5 text-xs font-medium text-rose-700"
           >
             <svg className="h-4 w-4 shrink-0 text-rose-600 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -350,7 +308,7 @@ export default function ContactForm() {
           </div>
         )}
 
-        {/* Honeypot: người thật không thấy và không focus được; bot điền vào sẽ bị Hệ thống từ chối. */}
+        {/* Honeypot anti-spam */}
         <div
           aria-hidden="true"
           className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden"
@@ -363,7 +321,7 @@ export default function ContactForm() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="fullName" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-700">
+            <label htmlFor="fullName" className="mb-1.5 block text-xs font-semibold text-[#0f172a]">
               Họ và tên
             </label>
             <input
@@ -371,16 +329,16 @@ export default function ContactForm() {
               name="fullName"
               type="text"
               autoComplete="name"
-              placeholder="Nguyễn Văn A"
+              placeholder="Nguyễn Văn Minh"
               maxLength={200}
               value={values.fullName}
               onChange={set('fullName')}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-all focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+              className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-[#020617] placeholder:text-slate-400 outline-none transition-colors focus:border-[#0369a1] focus:bg-white"
             />
           </div>
 
           <div>
-            <label htmlFor="companyName" className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-slate-700">
+            <label htmlFor="companyName" className="mb-1.5 block text-xs font-semibold text-[#0f172a]">
               Công ty / Tổ chức
             </label>
             <input
@@ -392,27 +350,16 @@ export default function ContactForm() {
               maxLength={200}
               value={values.companyName}
               onChange={set('companyName')}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-all focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+              className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-[#020617] placeholder:text-slate-400 outline-none transition-colors focus:border-[#0369a1] focus:bg-white"
             />
           </div>
         </div>
 
-        <fieldset className="rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4" aria-describedby="contact-hint">
-          <legend className="px-2 text-xs font-bold uppercase tracking-wider text-slate-700">
-            Phương thức liên hệ <span className="text-[#0369a1]">*</span>
-          </legend>
-          <p
-            id="contact-hint"
-            role={contactErr ? 'alert' : undefined}
-            className={`mb-3 text-xs ${contactErr ? 'font-semibold text-rose-600' : 'text-slate-500'}`}
-          >
-            {contactErr ?? 'Vui lòng cung cấp ít nhất một trong hai: địa chỉ Email hoặc Số điện thoại.'}
-          </p>
-
+        <div className="space-y-2" aria-describedby="contact-hint">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="email" className="mb-1 block text-xs font-semibold text-slate-700">
-                Email doanh nghiệp
+              <label htmlFor="email" className="mb-1.5 block text-xs font-semibold text-[#0f172a]">
+                Email công việc <span className="text-[#0369a1]">*</span>
               </label>
               <input
                 id="email"
@@ -420,7 +367,7 @@ export default function ContactForm() {
                 type="email"
                 inputMode="email"
                 autoComplete="email"
-                placeholder="lienhe@doanhnghiep.vn"
+                placeholder="minh@doanhnghiep.vn"
                 maxLength={320}
                 ref={(el) => {
                   fields.current.email = el;
@@ -429,10 +376,10 @@ export default function ContactForm() {
                 onChange={set('email')}
                 aria-invalid={Boolean(errors.email || contactErr)}
                 aria-describedby={errors.email ? 'email-error' : undefined}
-                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-all ${
+                className={`h-10 w-full rounded-lg border px-3 text-sm text-[#020617] placeholder:text-slate-400 outline-none transition-colors ${
                   errors.email || contactErr
-                    ? 'border-rose-400 bg-rose-50/40 focus:border-rose-600 focus:ring-2 focus:ring-rose-100'
-                    : 'border-slate-300 bg-white focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+                    ? 'border-rose-400 bg-rose-50/40 focus:border-rose-600'
+                    : 'border-slate-200 bg-slate-50 focus:border-[#0369a1] focus:bg-white'
                 }`}
               />
               {errors.email && (
@@ -443,7 +390,7 @@ export default function ContactForm() {
             </div>
 
             <div>
-              <label htmlFor="phone" className="mb-1 block text-xs font-semibold text-slate-700">
+              <label htmlFor="phone" className="mb-1.5 block text-xs font-semibold text-[#0f172a]">
                 Số điện thoại
               </label>
               <input
@@ -461,10 +408,10 @@ export default function ContactForm() {
                 onChange={set('phone')}
                 aria-invalid={Boolean(errors.phone || contactErr)}
                 aria-describedby={errors.phone ? 'phone-error' : undefined}
-                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-all ${
+                className={`h-10 w-full rounded-lg border px-3 text-sm text-[#020617] placeholder:text-slate-400 outline-none transition-colors ${
                   errors.phone || contactErr
-                    ? 'border-rose-400 bg-rose-50/40 focus:border-rose-600 focus:ring-2 focus:ring-rose-100'
-                    : 'border-slate-300 bg-white focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+                    ? 'border-rose-400 bg-rose-50/40 focus:border-rose-600'
+                    : 'border-slate-200 bg-slate-50 focus:border-[#0369a1] focus:bg-white'
                 }`}
               />
               {errors.phone && (
@@ -474,15 +421,22 @@ export default function ContactForm() {
               )}
             </div>
           </div>
-        </fieldset>
+          <p
+            id="contact-hint"
+            role={contactErr ? 'alert' : undefined}
+            className={`text-xs ${contactErr ? 'font-medium text-rose-600' : 'text-slate-400'}`}
+          >
+            {contactErr ?? 'Vui lòng cung cấp Email công việc hoặc Số điện thoại để chúng tôi phản hồi.'}
+          </p>
+        </div>
 
         <div>
           <div className="mb-1.5 flex items-center justify-between">
-            <label htmlFor="message" className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-              Nội dung nhu cầu cần tư vấn <span className="text-rose-500">*</span>
+            <label htmlFor="message" className="block text-xs font-semibold text-[#0f172a]">
+              Nhu cầu cần tư vấn <span className="text-[#0369a1]">*</span>
             </label>
-            <span className="text-[11px] text-slate-400">
-              {values.message.length}/5000 ký tự
+            <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+              {values.message.length}/5000
             </span>
           </div>
           <textarea
@@ -490,7 +444,7 @@ export default function ContactForm() {
             name="message"
             rows={4}
             maxLength={5000}
-            placeholder="Mô tả quy mô đội ngũ, nhu cầu báo giá gói dịch vụ, tích hợp Voice AI hoặc câu hỏi kỹ thuật..."
+            placeholder="Mô tả quy mô đội ngũ kinh doanh, nhu cầu tổng đài hoặc mục tiêu triển khai..."
             ref={(el) => {
               fields.current.message = el;
             }}
@@ -498,10 +452,10 @@ export default function ContactForm() {
             onChange={set('message')}
             aria-invalid={Boolean(errors.message)}
             aria-describedby={errors.message ? 'message-error' : undefined}
-            className={`w-full rounded-xl border p-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-all ${
+            className={`w-full rounded-lg border p-3 text-sm text-[#020617] placeholder:text-slate-400 outline-none transition-colors ${
               errors.message
-                ? 'border-rose-400 bg-rose-50/40 focus:border-rose-600 focus:ring-2 focus:ring-rose-100'
-                : 'border-slate-300 bg-white focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100'
+                ? 'border-rose-400 bg-rose-50/40 focus:border-rose-600'
+                : 'border-slate-200 bg-slate-50 focus:border-[#0369a1] focus:bg-white'
             }`}
           />
           {errors.message && (
@@ -511,31 +465,16 @@ export default function ContactForm() {
           )}
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-2">
-          <p className="text-[11px] text-slate-400">
-            Bằng việc gửi yêu cầu, dữ liệu sẽ được xử lý tự động qua n8n Workflow Hệ thống.
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-slate-100 pt-4">
+          <p className="text-xs text-slate-500">
+            Thông tin của bạn được bảo mật và chỉ sử dụng để phản hồi yêu cầu tư vấn.
           </p>
           <button
             type="submit"
             disabled={sending}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0369a1] px-6 py-3 text-sm font-bold text-white shadow-md shadow-indigo-500/20 hover:bg-[#075985] transition-all disabled:opacity-60"
+            className="inline-flex shrink-0 whitespace-nowrap items-center justify-center gap-2 rounded-lg bg-[#0369a1] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#075985] transition-colors disabled:opacity-60 cursor-pointer"
           >
-            {sending ? (
-              <>
-                <svg className="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                </svg>
-                <span>Đang gửi yêu cầu…</span>
-              </>
-            ) : (
-              <>
-                <span>Gửi yêu cầu tư vấn</span>
-                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-                </svg>
-              </>
-            )}
+            {sending ? 'Đang gửi...' : 'Gửi yêu cầu tư vấn'}
           </button>
         </div>
       </form>

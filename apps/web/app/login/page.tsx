@@ -58,7 +58,7 @@ export default function LoginPage() {
 
   return (
     <main className="bg-[#f8fafc]">
-      <div className="mx-auto flex min-h-[calc(100vh-140px)] max-w-[1240px] items-center justify-center border-x border-slate-200/80 bg-white px-6 py-14">
+      <div className="mx-auto flex min-h-[calc(100vh-64px)] max-w-[1240px] items-center justify-center border-x border-slate-200/80 bg-white px-6 py-12">
         <div className="w-full max-w-[420px] space-y-6">
           <div className="space-y-2 text-center">
             <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-[#0369a1] text-white">
@@ -93,28 +93,28 @@ export default function LoginPage() {
               </div>
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label htmlFor="login-password" className="block text-xs font-semibold text-[#0f172a]">
-                    Mật khẩu
-                  </label>
+                <label htmlFor="login-password" className="block text-xs font-semibold text-[#0f172a]">
+                  Mật khẩu
+                </label>
+                <div className="relative">
+                  <input
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Nhập mật khẩu"
+                    autoComplete="current-password"
+                    className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 pl-3 pr-14 text-sm text-[#020617] placeholder:text-slate-400 outline-none focus:border-[#0369a1] focus:bg-white transition-colors"
+                  />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="text-xs font-medium text-slate-500 hover:text-[#0f172a] cursor-pointer"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-2 py-1 text-xs font-medium text-slate-500 hover:text-[#0f172a] cursor-pointer"
                   >
                     {showPassword ? 'Ẩn' : 'Hiện'}
                   </button>
                 </div>
-                <input
-                  id="login-password"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Nhập mật khẩu"
-                  autoComplete="current-password"
-                  className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-[#020617] placeholder:text-slate-400 outline-none focus:border-[#0369a1] focus:bg-white transition-colors"
-                />
               </div>
 
               {error && (

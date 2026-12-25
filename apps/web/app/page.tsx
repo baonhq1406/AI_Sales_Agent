@@ -31,36 +31,39 @@ export default function HomePage() {
             <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-14">
               {/* Left Editorial Hero */}
               <div className="lg:col-span-6 space-y-6">
-                <h1 className="text-balance text-4xl font-extrabold tracking-[-0.035em] text-[#020617] sm:text-5xl lg:text-[54px] lg:leading-[1.08]">
-                  Tổng đài Voice AI cho đội ngũ bán hàng doanh nghiệp
+                <h1 className="text-balance text-4xl font-semibold tracking-[-0.03em] text-[#020617] sm:text-5xl lg:text-[50px] lg:leading-[1.12]">
+                  Tổng đài Voice AI cho đội ngũ bán hàng.{' '}
+                  <span className="text-slate-500">
+                    Chủ động tư vấn, chốt đơn nhanh và đồng bộ mọi dữ liệu.
+                  </span>
                 </h1>
 
-                <p className="max-w-lg text-base sm:text-[17px] leading-[1.65] text-slate-600">
-                  Tự động gọi tư vấn hai chiều bằng giọng nói tự nhiên, tra cứu chính xác kho tri thức sản phẩm và điều phối quy trình duyệt báo giá trên một nền tảng duy nhất.
+                <p className="max-w-lg text-base leading-[1.65] text-slate-600">
+                  Nghe gọi hai chiều bằng giọng nói tự nhiên, tra cứu chính xác tài liệu sản phẩm và điều phối quy trình duyệt báo giá trên một không gian làm việc thống nhất.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-3 pt-2">
                   <Link
                     href="/sales"
-                    className="inline-flex items-center justify-center rounded-lg bg-[#0369a1] px-5 py-3 text-sm font-semibold text-white shadow-xs hover:bg-[#075985] transition-colors"
+                    className="inline-flex items-center justify-center rounded-lg bg-[#0369a1] px-5 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-[#075985] transition-colors"
                   >
-                    Mở Sales Workspace
+                    Mở Workspace
                   </Link>
                   <Link
                     href="/contact"
-                    className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-[#0f172a] hover:bg-slate-50 transition-colors"
+                    className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-[#0f172a] hover:bg-slate-50 transition-colors"
                   >
-                    Đặt lịch tư vấn
+                    Liên hệ tư vấn
                   </Link>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-200/80 pt-6 text-xs text-slate-500">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-200/80 pt-5 text-xs text-slate-500">
                   <span className="flex items-center gap-1.5">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
                     Phản hồi thoại dưới 0.5 giây
                   </span>
-                  <span>Hỗ trợ triển khai nội bộ (On-Premise)</span>
-                  <span>Phân quyền RBAC</span>
+                  <span>Triển khai linh hoạt trên hạ tầng riêng</span>
+                  <span>Phân quyền quản trị chặt chẽ</span>
                 </div>
               </div>
 

@@ -108,7 +108,23 @@ export default function CallLogList({
       },
       product_inquiry: {
         label: 'Tìm hiểu giải pháp',
-        cls: 'bg-violet-50 text-violet-700 border-violet-200',
+        cls: 'bg-[#f0f9ff] text-[#0369a1] border-sky-200',
+      },
+      ask_feature: {
+        label: 'Hỏi tính năng',
+        cls: 'bg-[#f0f9ff] text-[#0369a1] border-sky-200',
+      },
+      trial_request: {
+        label: 'Yêu cầu dùng thử',
+        cls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      },
+      order_confirm: {
+        label: 'Xác nhận đơn hàng',
+        cls: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      },
+      support: {
+        label: 'Hỗ trợ kỹ thuật',
+        cls: 'bg-amber-50 text-amber-700 border-amber-200',
       },
     };
     const item = (intent && map[intent]) || {
@@ -200,9 +216,9 @@ export default function CallLogList({
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
             <span className="rounded-full bg-[#f0f9ff] px-2.5 py-0.5 text-[11px] font-bold text-[#0369a1] border border-sky-200">
-              Hệ thống Outbound &amp; Hệ thống Inbound
+              Tổng đài gọi đi &amp; tiếp nhận cuộc gọi đến
             </span>
-            <span className="text-xs text-slate-400">&bull; Twilio VoIP + OpenAI Whisper STT + Groq</span>
+            <span className="text-xs text-slate-400">&bull; Ghi âm và chuyển ngữ tự động</span>
           </div>
           <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
             Nhật Ký Đàm Thoại &amp; Tổng Đài Viên Voice AI
@@ -247,7 +263,7 @@ export default function CallLogList({
                 : 'text-slate-600 hover:text-blue-700'
             }`}
           >
-            📞 Gọi đi Outbound ({outboundCount})
+            Gọi đi ({outboundCount})
           </button>
           <button
             type="button"
@@ -337,7 +353,7 @@ export default function CallLogList({
                     <td className="py-3.5 px-4">
                       {isOutbound ? (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-bold text-blue-700 border border-blue-200">
-                          <span>📞 Outbound</span>
+                          <span>Gọi đi</span>
                           <span className="text-[10px] opacity-75"></span>
                         </span>
                       ) : (
@@ -390,7 +406,7 @@ export default function CallLogList({
                 <div className="flex flex-wrap items-center gap-2 mb-1.5">
                   <span className="rounded-full bg-[#f0f9ff] px-2.5 py-0.5 text-xs font-bold text-[#0369a1] border border-sky-200/70">
                     {selectedCall.direction === 'outbound'
-                      ? '📞 Cuộc gọi đi tự động '
+                      ? 'Cuộc gọi tư vấn chủ động'
                       : '📲 Tổng đài viên AI Inbound '}
                   </span>
                   {getIntentBadge(selectedCall.metadata?.intent)}
@@ -448,7 +464,7 @@ export default function CallLogList({
             <div className="flex-1 overflow-y-auto pr-2 py-2">
               <div className="flex items-center justify-between mb-3">
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                  🎙️ Lời thoại chuyển ngữ tự động (Whisper STT)
+                  Nội dung hội thoại đã chuyển ngữ
                 </p>
                 <span className="text-[11px] text-slate-400">Độ trễ &lt; 650ms</span>
               </div>
