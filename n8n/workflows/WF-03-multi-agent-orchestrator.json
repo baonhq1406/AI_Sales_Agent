@@ -163,7 +163,7 @@
         }
       },
       "id": "bb960003-7b70-4284-883a-44249be5c3df",
-      "name": "08 Persist Orchestration & CRM",
+      "name": "07 Persist Orchestration & CRM",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
@@ -186,7 +186,7 @@
         }
       },
       "id": "7a8b0003-3e4b-449e-8fa9-99ff2461d567",
-      "name": "11 PostgreSQL Update Run",
+      "name": "08 Finalize Workflow Run",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
@@ -205,11 +205,11 @@
         "options": {
           "responseCode": 200
         },
-        "responseBody": "={{ JSON.stringify({ status: \"success\", data: { lead_id: $(\"06 NBA Policy & Tool Dispatcher\").first().json.lead_id, customer_name: $(\"06 NBA Policy & Tool Dispatcher\").first().json.customer_name, customer_phone: $(\"06 NBA Policy & Tool Dispatcher\").first().json.customer_phone, company_name: $(\"06 NBA Policy & Tool Dispatcher\").first().json.company_name, decision: $(\"06 NBA Policy & Tool Dispatcher\").first().json.decision, action_result: $(\"06 NBA Policy & Tool Dispatcher\").first().json.action_result, approval_id: ($(\"08 Persist Orchestration & CRM\").first()?.json || {}).approval_id || null, task_id: ($(\"08 Persist Orchestration & CRM\").first()?.json || {}).task_id || null, interaction_id: ($(\"08 Persist Orchestration & CRM\").first()?.json || {}).id || null, updated_lead: { id: ($(\"08 Persist Orchestration & CRM\").first()?.json || {}).lead_id, status: ($(\"08 Persist Orchestration & CRM\").first()?.json || {}).lead_status, score: ($(\"08 Persist Orchestration & CRM\").first()?.json || {}).lead_score }, workflow_run_id: $(\"06 NBA Policy & Tool Dispatcher\").first().json.workflow_run_id, correlation_id: $(\"06 NBA Policy & Tool Dispatcher\").first().json.correlation_id } }) }}",
+        "responseBody": "={{ JSON.stringify({ status: \"success\", data: { lead_id: $(\"06 NBA Policy & Tool Dispatcher\").first().json.lead_id, customer_name: $(\"06 NBA Policy & Tool Dispatcher\").first().json.customer_name, customer_phone: $(\"06 NBA Policy & Tool Dispatcher\").first().json.customer_phone, company_name: $(\"06 NBA Policy & Tool Dispatcher\").first().json.company_name, decision: $(\"06 NBA Policy & Tool Dispatcher\").first().json.decision, action_result: $(\"06 NBA Policy & Tool Dispatcher\").first().json.action_result, approval_id: ($(\"07 Persist Orchestration & CRM\").first()?.json || {}).approval_id || null, task_id: ($(\"07 Persist Orchestration & CRM\").first()?.json || {}).task_id || null, interaction_id: ($(\"07 Persist Orchestration & CRM\").first()?.json || {}).id || null, updated_lead: { id: ($(\"07 Persist Orchestration & CRM\").first()?.json || {}).lead_id, status: ($(\"07 Persist Orchestration & CRM\").first()?.json || {}).lead_status, score: ($(\"07 Persist Orchestration & CRM\").first()?.json || {}).lead_score }, workflow_run_id: $(\"06 NBA Policy & Tool Dispatcher\").first().json.workflow_run_id, correlation_id: $(\"06 NBA Policy & Tool Dispatcher\").first().json.correlation_id } }) }}",
         "respondWith": "json"
       },
       "id": "9c0d0003-3e4b-449e-8fa9-99ff2461d567",
-      "name": "13 Respond to Webhook",
+      "name": "09 Respond to Webhook",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
@@ -220,7 +220,7 @@
     {
       "parameters": {},
       "id": "f58c0003-7b29-455b-8664-9dafc9b87b22",
-      "name": "14 Error Trigger",
+      "name": "10 Error Trigger",
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
       "position": [
@@ -233,7 +233,7 @@
         "jsCode": "// WF-03 | Stage 15 - Error Handle\nconst err = $input.first().json?.execution?.error || {};\nconst failedNode = $input.first().json?.execution?.lastNodeExecuted || 'unknown';\n\nlet workflowRunId = null;\ntry { workflowRunId = $('05 Create Workflow Run').first()?.json?.id || null; } catch (e) {}\n\nreturn [{\n  json: {\n    workflowRunId,\n    error: { message: err.message || 'Orchestration execution failed', failedNode, timestamp: new Date().toISOString() }\n  }\n}];"
       },
       "id": "fa450003-e4b5-4a41-b842-8c11e74bcf65",
-      "name": "15 Error Handle",
+      "name": "11 Error Handle",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
@@ -250,7 +250,7 @@
         }
       },
       "id": "cb140003-4e76-4dc5-8f67-8e68e4d4128f",
-      "name": "16 Persist Error",
+      "name": "12 Persist Error",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
@@ -328,33 +328,33 @@
         ]
       ]
     },
-    "11 PostgreSQL Update Run": {
+    "08 Finalize Workflow Run": {
       "main": [
         [
           {
-            "node": "13 Respond to Webhook",
+            "node": "09 Respond to Webhook",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "14 Error Trigger": {
+    "10 Error Trigger": {
       "main": [
         [
           {
-            "node": "15 Error Handle",
+            "node": "11 Error Handle",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "15 Error Handle": {
+    "11 Error Handle": {
       "main": [
         [
           {
-            "node": "16 Persist Error",
+            "node": "12 Persist Error",
             "type": "main",
             "index": 0
           }
@@ -365,18 +365,18 @@
       "main": [
         [
           {
-            "node": "08 Persist Orchestration & CRM",
+            "node": "07 Persist Orchestration & CRM",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "08 Persist Orchestration & CRM": {
+    "07 Persist Orchestration & CRM": {
       "main": [
         [
           {
-            "node": "11 PostgreSQL Update Run",
+            "node": "08 Finalize Workflow Run",
             "type": "main",
             "index": 0
           }

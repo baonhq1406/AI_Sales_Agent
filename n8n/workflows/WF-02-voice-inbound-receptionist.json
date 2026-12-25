@@ -192,7 +192,7 @@
         "jsCode": "// WF-02 | Stage 11 - Format Telephony Response\nconst caller = $('02 Caller Identification').first().json;\nconst intentData = $('05 Intent & Sentiment Engine').first().json;\nconst actionData = (intentData.is_escalation ? $('07a Generate Transfer TwiML') : $('07b Generate AI Voice Answer')).first().json;\nconst runRecord = $('04 Create Workflow Run').first().json;\n\nreturn [{\n  json: {\n    status: 'success',\n    data: {\n      call_sid: caller.call_sid,\n      caller: caller.from_phone,\n      caller_name: intentData.caller_name,\n      lead_id: intentData.lead_id,\n      intent: intentData.intent,\n      sentiment: intentData.sentiment,\n      is_escalation: intentData.is_escalation,\n      action_taken: actionData.action_taken,\n      speech_response: actionData.speech_response,\n      twiml: actionData.twiml,\n      workflow_run_id: runRecord.id,\n      correlation_id: caller.correlation_id\n    }\n  }\n}];"
       },
       "id": "8b9c0002-287c-4861-9c60-ec1e69b2da5f",
-      "name": "11 Format Telephony Response",
+      "name": "09 Format Telephony Response",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
@@ -208,7 +208,7 @@
         "responseBody": "={{ JSON.stringify($json) }}"
       },
       "id": "9c0d0002-3e4b-449e-8fa9-99ff2461d567",
-      "name": "12 Respond to Telephony Server",
+      "name": "10 Respond to Telephony Server",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
@@ -219,7 +219,7 @@
     {
       "parameters": {},
       "id": "f58c0002-7b29-455b-8664-9dafc9b87b22",
-      "name": "13 Error Trigger",
+      "name": "11 Error Trigger",
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
       "position": [
@@ -232,7 +232,7 @@
         "jsCode": "// WF-02 | Stage 14 - Error Handle\nconst err = $input.first().json?.execution?.error || {};\nconst failedNode = $input.first().json?.execution?.lastNodeExecuted || 'unknown';\n\nlet workflowRunId = null;\ntry { workflowRunId = $('04 Create Workflow Run').first()?.json?.id || null; } catch (e) {}\n\nreturn [{\n  json: {\n    workflowRunId,\n    error: { message: err.message || 'Inbound call processing failed', failedNode, timestamp: new Date().toISOString() }\n  }\n}];"
       },
       "id": "fa450002-e4b5-4a41-b842-8c11e74bcf65",
-      "name": "14 Error Handle",
+      "name": "12 Error Handle",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
@@ -249,7 +249,7 @@
         }
       },
       "id": "cb140002-4e76-4dc5-8f67-8e68e4d4128f",
-      "name": "15 Persist Error",
+      "name": "13 Persist Error",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
@@ -360,33 +360,33 @@
         ]
       ]
     },
-    "11 Format Telephony Response": {
+    "09 Format Telephony Response": {
       "main": [
         [
           {
-            "node": "12 Respond to Telephony Server",
+            "node": "10 Respond to Telephony Server",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "13 Error Trigger": {
+    "11 Error Trigger": {
       "main": [
         [
           {
-            "node": "14 Error Handle",
+            "node": "12 Error Handle",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "14 Error Handle": {
+    "12 Error Handle": {
       "main": [
         [
           {
-            "node": "15 Persist Error",
+            "node": "13 Persist Error",
             "type": "main",
             "index": 0
           }
@@ -397,7 +397,7 @@
       "main": [
         [
           {
-            "node": "11 Format Telephony Response",
+            "node": "09 Format Telephony Response",
             "type": "main",
             "index": 0
           }
