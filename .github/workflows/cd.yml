@@ -56,7 +56,7 @@ jobs:
             set -e
             cd /opt/ai-sales-agent
             git fetch origin ${DEPLOY_BRANCH}
-            git checkout -B ${DEPLOY_BRANCH} origin/${DEPLOY_BRANCH}
+            git checkout -B ${DEPLOY_BRANCH} FETCH_HEAD
             docker compose up -d --build api web
             sleep 4
             curl -fsS http://127.0.0.1:3000/api/v1/health
