@@ -52,13 +52,13 @@ const TARGETS: { code: string; label: string }[] = [
 
 const SAMPLES: Record<Direction, { label: string; text: string }[]> = {
   inbound: [
-    { label: '🇬🇧 Anh', text: 'Hello, we are a travel agency in Singapore. Could you send us a quote for 20 user accounts and tell us if a demo is available next week?' },
-    { label: '🇯🇵 Nhật', text: 'こんにちは。御社のAI営業ツールに興味があります。料金プランと無料トライアルについて教えていただけますか？' },
-    { label: '🇫🇷 Pháp', text: "Bonjour, nous avons un problème de connexion depuis ce matin. Pouvez-vous nous aider rapidement s'il vous plaît ?" },
+    { label: 'Tiếng Anh (EN)', text: 'Hello, we are a travel agency in Singapore. Could you send us a quote for 20 user accounts and tell us if a demo is available next week?' },
+    { label: 'Tiếng Nhật (JA)', text: 'こんにちは。御社のAI営業ツールに興味があります。料金プランと無料トライアルについて教えていただけますか？' },
+    { label: 'Tiếng Pháp (FR)', text: "Bonjour, nous avons un problème de connexion depuis ce matin. Pouvez-vous nous aider rapidement s'il vous plaît ?" },
   ],
   outbound: [
-    { label: 'Báo giá', text: 'Cảm ơn quý khách đã quan tâm. Gói Pro cho 20 tài khoản có giá 5.000.000 VND mỗi tháng. Chúng tôi có thể đặt lịch demo vào thứ Năm tuần sau.' },
-    { label: 'Hỗ trợ', text: 'Chúng tôi rất tiếc về sự bất tiện này. Đội kỹ thuật đang kiểm tra và sẽ phản hồi quý khách trong vòng 2 giờ.' },
+    { label: 'Mẫu báo giá', text: 'Cảm ơn quý khách đã quan tâm. Gói Pro cho 20 tài khoản có giá 5.000.000 VND mỗi tháng. Chúng tôi có thể đặt lịch demo vào thứ Năm tuần sau.' },
+    { label: 'Mẫu hỗ trợ', text: 'Chúng tôi rất tiếc về sự bất tiện này. Đội kỹ thuật đang kiểm tra và sẽ phản hồi quý khách trong vòng 2 giờ.' },
   ],
 };
 
@@ -126,144 +126,158 @@ export default function MultilingualDesk() {
   const isInbound = direction === 'inbound';
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-5 lg:grid-cols-2">
       {/* Cột trái: nhập nội dung */}
-      <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 space-y-4">
-        <div>
-          <h2 className="text-lg font-black text-slate-900">Hỗ trợ khách quốc tế (WF-12)</h2>
-          <p className="text-sm text-slate-600">Khách nhắn bằng tiếng mẹ đẻ, bạn đọc bằng tiếng Việt. Bạn trả lời tiếng Việt, khách nhận bằng ngôn ngữ của họ.</p>
+      <section className="rounded-xl border border-slate-300/80 bg-white shadow-xs overflow-hidden flex flex-col">
+        <div className="bg-[#0f2942] px-5 py-3.5 text-white">
+          <h2 className="text-sm font-semibold text-white">Hỗ trợ khách hàng quốc tế</h2>
+          <p className="text-xs text-sky-200/80 mt-0.5">
+            Tự động nhận diện ngôn ngữ khách nhắn sang tiếng Việt và dịch phản hồi ngược lại.
+          </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
-          {([['inbound', '📥 Khách nhắn → Tiếng Việt'], ['outbound', '📤 Mình trả lời → Ngôn ngữ khách']] as const).map(([id, label]) => (
-            <button key={id} type="button" onClick={() => switchDirection(id)}
-              className={`rounded-lg px-3 py-2 text-xs font-extrabold transition ${direction === id ? 'bg-white text-violet-700 shadow' : 'text-slate-600 hover:text-slate-900'}`}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <div className="p-5 space-y-4 flex-1">
+          <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-slate-200 bg-[#eef2f6] p-1">
+            {([['inbound', 'Khách nhắn → Tiếng Việt'], ['outbound', 'Trả lời → Ngôn ngữ khách']] as const).map(([id, label]) => (
+              <button key={id} type="button" onClick={() => switchDirection(id)}
+                className={`rounded-md px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${direction === id ? 'bg-[#0369a1] text-white shadow-2xs' : 'text-slate-600 hover:text-[#0f172a]'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="text-xs font-bold text-slate-600">
-            Gắn với khách hàng (không bắt buộc)
-            <select value={leadId} onChange={(e) => setLeadId(e.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-              <option value="">Dịch nhanh — không lưu</option>
-              {leads.map((l) => (
-                <option key={l.id} value={l.id}>{leadName(l)}{l.company_name ? ` — ${l.company_name}` : ''}</option>
-              ))}
-            </select>
-          </label>
-          {!isInbound && (
-            <label className="text-xs font-bold text-slate-600">
-              Dịch sang
-              <select value={targetLanguage} onChange={(e) => setTargetLanguage(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-                {TARGETS.map((t) => <option key={t.code} value={t.code}>{t.label}</option>)}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs font-semibold text-slate-700">
+              Gắn với khách hàng (tùy chọn)
+              <select value={leadId} onChange={(e) => setLeadId(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-200 bg-[#f8fafc] px-3 py-2 text-sm text-[#0f172a] focus:border-[#0369a1] focus:bg-white focus:outline-none">
+                <option value="">Dịch nhanh — không lưu</option>
+                {leads.map((l) => (
+                  <option key={l.id} value={l.id}>{leadName(l)}{l.company_name ? ` — ${l.company_name}` : ''}</option>
+                ))}
               </select>
             </label>
-          )}
+            {!isInbound && (
+              <label className="text-xs font-semibold text-slate-700">
+                Ngôn ngữ đích
+                <select value={targetLanguage} onChange={(e) => setTargetLanguage(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-[#f8fafc] px-3 py-2 text-sm text-[#0f172a] focus:border-[#0369a1] focus:bg-white focus:outline-none">
+                  {TARGETS.map((t) => <option key={t.code} value={t.code}>{t.label}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
+
+          <label className="block text-xs font-semibold text-slate-700">
+            {isInbound ? 'Tin nhắn của khách (mọi ngôn ngữ)' : 'Câu trả lời của bạn (tiếng Việt)'}
+            <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, MAX_CHARS))} rows={6}
+              placeholder={isInbound ? 'Dán tin nhắn của khách vào đây...' : 'Nhập câu trả lời bằng tiếng Việt...'}
+              className="mt-1 w-full rounded-lg border border-slate-200 bg-[#f8fafc] px-3 py-2.5 text-sm text-[#0f172a] focus:border-[#0369a1] focus:bg-white focus:outline-none" />
+            <span className="mt-1 block text-right font-mono text-[11px] text-slate-400 tabular-nums">{text.length}/{MAX_CHARS}</span>
+          </label>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-medium text-slate-500 mr-1">Mẫu thử:</span>
+            {SAMPLES[direction].map((s) => (
+              <button key={s.label} type="button" onClick={() => { setText(s.text); setResult(null); setError(''); }}
+                className="rounded-md border border-slate-200 bg-[#f8fafc] hover:border-[#0369a1] hover:bg-[#e0f2fe]/60 hover:text-[#0369a1] px-2.5 py-1 text-xs font-medium text-slate-700 transition-colors cursor-pointer">
+                {s.label}
+              </button>
+            ))}
+          </div>
+
+          {error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">{error}</p>}
+
+          <button type="button" disabled={!text.trim() || loading} onClick={submit}
+            className="w-full rounded-lg bg-[#0369a1] hover:bg-[#075985] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors cursor-pointer disabled:opacity-50">
+            {loading ? 'Đang dịch...' : isInbound ? 'Nhận diện & Dịch sang tiếng Việt' : 'Dịch câu trả lời'}
+          </button>
         </div>
-
-        <label className="block text-xs font-bold text-slate-600">
-          {isInbound ? 'Tin nhắn của khách (mọi ngôn ngữ)' : 'Câu trả lời của bạn (tiếng Việt)'}
-          <textarea value={text} onChange={(e) => setText(e.target.value.slice(0, MAX_CHARS))} rows={7}
-            placeholder={isInbound ? 'Dán tin nhắn của khách vào đây…' : 'Gõ câu trả lời bằng tiếng Việt…'}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal text-slate-900" />
-          <span className="mt-1 block text-right text-[11px] font-normal text-slate-500">{text.length}/{MAX_CHARS}</span>
-        </label>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-bold text-slate-500">Mẫu thử:</span>
-          {SAMPLES[direction].map((s) => (
-            <button key={s.label} type="button" onClick={() => { setText(s.text); setResult(null); setError(''); }}
-              className="rounded-full border border-slate-300 px-3 py-1 text-xs font-bold text-slate-700 hover:border-violet-500 hover:text-violet-700">
-              {s.label}
-            </button>
-          ))}
-        </div>
-
-        {error && <p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{error}</p>}
-
-        <button type="button" disabled={!text.trim() || loading} onClick={submit}
-          className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 py-3 text-sm font-extrabold text-white disabled:opacity-50">
-          {loading ? 'AI đang dịch…' : isInbound ? 'Nhận diện & dịch sang tiếng Việt' : 'Dịch câu trả lời'}
-        </button>
       </section>
 
       {/* Cột phải: kết quả */}
-      <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 space-y-4">
-        <h3 className="text-sm font-black uppercase tracking-wide text-slate-500">Kết quả</h3>
-        {!result && <p className="text-sm text-slate-500">Chưa có kết quả. Nhập nội dung và bấm nút dịch.</p>}
+      <section className="rounded-xl border border-slate-300/80 bg-[#eef2f6] shadow-xs overflow-hidden flex flex-col">
+        <div className="flex items-center justify-between bg-[#0f2942] px-5 py-3.5 text-white">
+          <h3 className="text-sm font-semibold text-white">Kết quả dịch thuật</h3>
+          {outLang?.name && (
+            <span className="rounded-md bg-white/10 border border-white/15 px-2.5 py-0.5 text-[11px] font-medium text-sky-100">
+              {outLang.name}{outLang.code ? ` (${outLang.code.toUpperCase()})` : ''}
+            </span>
+          )}
+        </div>
 
-        {(result?.status === 'rejected' || result?.status === 'error') && (
-          <div className="space-y-1 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">
-            {(result.errors?.length ? result.errors : [{ message: result.error || 'Không dịch được.' }]).map((e, i) => <p key={i}>{e.message}</p>)}
-          </div>
-        )}
-
-        {ok && result && (
-          <div className="space-y-4">
-            <div className={`rounded-lg p-3 text-sm ${result.status === 'needs_review' ? 'bg-amber-50 text-amber-800' : result.status === 'duplicate' || result.status === 'no_translation_needed' ? 'bg-sky-50 text-sky-800' : 'bg-emerald-50 text-emerald-800'}`}>
-              <p className="font-bold">
-                {result.status === 'needs_review' ? '⚠️ Cần người xem lại' : result.status === 'duplicate' ? 'ℹ️ Đã dịch trước đó' : result.status === 'no_translation_needed' ? 'ℹ️ Không cần dịch' : '✅ Đã dịch xong'}
-              </p>
-              <p>{result.message}</p>
-              {result.reviewReasons?.map((r) => <p key={r}>• {REASON_LABELS[r] || r}</p>)}
+        <div className="p-5 space-y-4 flex-1">
+          {!result && (
+            <div className="rounded-xl border border-slate-200/90 bg-white p-6 text-center text-xs text-slate-500">
+              Nhập hoặc chọn mẫu tin nhắn bên trái rồi bấm nút dịch để xem kết quả.
             </div>
+          )}
 
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              {outLang?.name && (
-                <span className="rounded-full bg-violet-100 px-3 py-1 font-bold text-violet-800">
-                  {isInbound ? 'Khách dùng' : 'Dịch sang'}: {outLang.name}{outLang.code ? ` (${outLang.code})` : ''}
-                </span>
-              )}
-              {typeof result.confidence === 'number' && (
-                <span className="rounded-full bg-slate-100 px-3 py-1 font-bold text-slate-700">AI tự chấm: {Math.round(result.confidence * 100)}%</span>
-              )}
-              {result.saved && <span className="rounded-full bg-indigo-100 px-3 py-1 font-bold text-indigo-800">💾 Đã lưu vào lịch sử khách</span>}
-              {result.languageRemembered && <span className="rounded-full bg-emerald-100 px-3 py-1 font-bold text-emerald-800">🧠 Đã ghi nhớ ngôn ngữ của khách</span>}
+          {(result?.status === 'rejected' || result?.status === 'error') && (
+            <div className="space-y-1 rounded-lg border border-red-200 bg-red-50 p-3.5 text-xs text-red-700">
+              {(result.errors?.length ? result.errors : [{ message: result.error || 'Không dịch được.' }]).map((e, i) => <p key={i}>{e.message}</p>)}
             </div>
+          )}
 
-            {result.translatedText && (
-              <div>
-                <div className="mb-1 flex items-center justify-between">
-                  <p className="text-xs font-bold text-slate-500">{isInbound ? 'Bản dịch tiếng Việt' : `Bản gửi cho khách${outLang?.name ? ` (${outLang.name})` : ''}`}</p>
-                  <button type="button" onClick={() => copy(result.translatedText)} className="rounded-md border border-slate-300 px-2 py-0.5 text-[11px] font-bold hover:border-violet-500">
-                    {copied ? 'Đã chép ✓' : 'Chép'}
-                  </button>
+          {ok && result && (
+            <div className="space-y-3.5">
+              <div className={`rounded-lg border p-3 text-xs ${result.status === 'needs_review' ? 'border-amber-200 bg-amber-50 text-amber-900' : result.status === 'duplicate' || result.status === 'no_translation_needed' ? 'border-sky-200 bg-[#e0f2fe] text-[#0c4a6e]' : 'border-emerald-200 bg-emerald-50 text-emerald-900'}`}>
+                <p className="font-semibold">
+                  {result.status === 'needs_review' ? 'Cần kiểm tra lại' : result.status === 'duplicate' ? 'Đã dịch trước đó' : result.status === 'no_translation_needed' ? 'Không cần dịch' : 'Đã dịch hoàn tất'}
+                </p>
+                {result.message && <p className="mt-0.5">{result.message}</p>}
+                {result.reviewReasons?.map((r) => <p key={r}>· {REASON_LABELS[r] || r}</p>)}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                {typeof result.confidence === 'number' && (
+                  <span className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-semibold text-[#0f172a] tabular-nums">
+                    Độ tin cậy: {Math.round(result.confidence * 100)}%
+                  </span>
+                )}
+                {result.saved && <span className="rounded-md border border-sky-200 bg-[#e0f2fe] px-2.5 py-1 font-semibold text-[#0369a1]">Đã lưu lịch sử khách</span>}
+                {result.languageRemembered && <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700">Đã ghi nhớ ngôn ngữ</span>}
+              </div>
+
+              {result.translatedText && (
+                <div className="rounded-xl border border-slate-200/90 bg-white p-4 shadow-2xs space-y-2">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-semibold text-[#0f172a]">{isInbound ? 'Bản dịch tiếng Việt' : `Bản gửi cho khách${outLang?.name ? ` (${outLang.name})` : ''}`}</p>
+                    <button type="button" onClick={() => copy(result.translatedText)} className="rounded-md border border-slate-200 bg-[#f8fafc] hover:border-[#0369a1] hover:text-[#0369a1] px-2.5 py-1 text-[11px] font-semibold text-[#0f172a] transition-colors cursor-pointer">
+                      {copied ? 'Đã sao chép' : 'Sao chép'}
+                    </button>
+                  </div>
+                  <p className="whitespace-pre-wrap break-words text-sm text-[#0f172a] leading-relaxed">{result.translatedText}</p>
                 </div>
-                <p className="whitespace-pre-wrap break-words rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-900">{result.translatedText}</p>
-              </div>
-            )}
+              )}
 
-            {result.backTranslation && (
-              <div>
-                <p className="mb-1 text-xs font-bold text-slate-500">Dịch ngược về tiếng Việt (để bạn kiểm tra ý nghĩa trước khi gửi)</p>
-                <p className="whitespace-pre-wrap break-words rounded-lg border border-dashed border-slate-300 p-3 text-sm text-slate-700">{result.backTranslation}</p>
-              </div>
-            )}
+              {result.backTranslation && (
+                <div className="rounded-xl border border-dashed border-slate-300 bg-white/80 p-3.5 space-y-1">
+                  <p className="text-[11px] font-semibold text-slate-500">Dịch ngược để kiểm tra ý nghĩa</p>
+                  <p className="whitespace-pre-wrap break-words text-xs text-slate-700 leading-relaxed">{result.backTranslation}</p>
+                </div>
+              )}
 
-            {result.notes && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">📝 {result.notes}</p>}
-            {!isInbound && <p className="text-xs text-slate-500">Hệ thống không tự gửi gì cho khách. Hãy chép bản dịch và gửi qua kênh bạn đang chat với khách.</p>}
-          </div>
-        )}
+              {result.notes && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{result.notes}</p>}
+            </div>
+          )}
 
-        {history.length > 0 && (
-          <div className="border-t border-slate-100 pt-3">
-            <p className="mb-2 text-xs font-bold text-slate-500">Vừa dịch trong phiên này</p>
-            <ul className="space-y-1">
-              {history.map((h, i) => (
-                <li key={i}>
-                  <button type="button" onClick={() => { setDirection(h.direction); setText(h.source); setResult(h.result); setError(''); }}
-                    className="w-full truncate rounded-md px-2 py-1 text-left text-xs text-slate-700 hover:bg-slate-100">
-                    <span className="font-mono text-slate-400">{h.at}</span> · {h.direction === 'inbound' ? '📥' : '📤'} {h.source}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+          {history.length > 0 && (
+            <div className="rounded-xl border border-slate-200/90 bg-white p-3.5">
+              <p className="mb-2 text-xs font-semibold text-[#0f172a]">Lịch sử dịch gần đây</p>
+              <ul className="space-y-1">
+                {history.map((h, i) => (
+                  <li key={i}>
+                    <button type="button" onClick={() => { setDirection(h.direction); setText(h.source); setResult(h.result); setError(''); }}
+                      className="w-full truncate rounded-md px-2 py-1.5 text-left text-xs text-slate-700 hover:bg-[#f8fafc] cursor-pointer">
+                      <span className="font-mono text-slate-400">{h.at}</span> · <span className="font-semibold text-[#0369a1]">{h.direction === 'inbound' ? 'Khách' : 'Trả lời'}</span> · {h.source}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
       </section>
     </div>
   );

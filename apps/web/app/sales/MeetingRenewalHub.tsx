@@ -152,7 +152,7 @@ export default function MeetingRenewalHub() {
             onClick={() => setSubTab('wf17')}
             className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               subTab === 'wf17'
-                ? 'bg-white text-[#0369a1] shadow-2xs ring-1 ring-slate-200/80'
+                ? 'bg-[#0369a1] text-white shadow-2xs'
                 : 'text-slate-600 hover:text-[#0f172a]'
             }`}
           >
@@ -164,7 +164,7 @@ export default function MeetingRenewalHub() {
             onClick={() => setSubTab('wf18')}
             className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               subTab === 'wf18'
-                ? 'bg-white text-[#0369a1] shadow-2xs ring-1 ring-slate-200/80'
+                ? 'bg-[#0369a1] text-white shadow-2xs'
                 : 'text-slate-600 hover:text-[#0f172a]'
             }`}
           >
@@ -237,8 +237,11 @@ export default function MeetingRenewalHub() {
             </button>
           </section>
 
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Biên bản &amp; Đầu việc hành động</h3>
+          <section className="rounded-xl border border-slate-300/80 bg-[#eef2f6] shadow-xs overflow-hidden">
+            <div className="bg-[#0f2942] px-5 py-3.5 text-white">
+              <h3 className="text-sm font-semibold text-white">Biên bản &amp; Đầu việc hành động</h3>
+            </div>
+            <div className="p-5 space-y-4">
             {!wf17Result ? (
               <p className="text-xs text-slate-500">Tải tệp ghi âm và bấm nút phân tích để xem biên bản cuộc họp.</p>
             ) : (
@@ -289,6 +292,7 @@ export default function MeetingRenewalHub() {
                 )}
               </div>
             )}
+            </div>
           </section>
         </div>
       )}
@@ -365,8 +369,11 @@ export default function MeetingRenewalHub() {
             </button>
           </section>
 
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Báo cáo thực thi</h3>
+          <section className="rounded-xl border border-slate-300/80 bg-[#eef2f6] shadow-xs overflow-hidden">
+            <div className="bg-[#0f2942] px-5 py-3.5 text-white">
+              <h3 className="text-sm font-semibold text-white">Báo cáo thực thi</h3>
+            </div>
+            <div className="p-5 space-y-4">
             {!wf18Result ? (
               <p className="text-xs text-slate-500">Bấm “Quét &amp; Kích hoạt nhắc gia hạn” để xem kết quả đánh giá rủi ro và ưu đãi gia hạn.</p>
             ) : (
@@ -379,6 +386,7 @@ export default function MeetingRenewalHub() {
                 </pre>
               </div>
             )}
+            </div>
           </section>
         </div>
       )}

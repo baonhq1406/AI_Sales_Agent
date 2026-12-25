@@ -294,9 +294,9 @@ export default function RevenueOpsStudio() {
                 key={t.id}
                 type="button"
                 onClick={() => setPanel(t.id)}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   active
-                    ? 'bg-white text-[#0369a1] shadow-2xs ring-1 ring-slate-200/80'
+                    ? 'bg-[#0369a1] text-white shadow-2xs'
                     : 'text-slate-600 hover:text-[#0f172a]'
                 }`}
               >
@@ -376,8 +376,11 @@ export default function RevenueOpsStudio() {
             </button>
           </section>
 
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Kết quả chấm điểm &amp; Phân hạng</h3>
+          <section className="rounded-xl border border-slate-300/80 bg-[#eef2f6] shadow-xs overflow-hidden">
+            <div className="bg-[#0f2942] px-5 py-3.5 text-white">
+              <h3 className="text-sm font-semibold text-white">Kết quả chấm điểm &amp; Phân hạng</h3>
+            </div>
+            <div className="p-5 space-y-4">
             {!wf13Result ? (
               <p className="text-xs text-slate-500">Chọn một khách hàng và bấm “Chấm điểm khách hàng” để xem điểm BANT &amp; phân hạng.</p>
             ) : (
@@ -420,6 +423,7 @@ export default function RevenueOpsStudio() {
                 </details>
               </div>
             )}
+            </div>
           </section>
         </div>
       )}
@@ -550,8 +554,11 @@ export default function RevenueOpsStudio() {
             </button>
           </section>
 
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Kết quả sinh báo giá</h3>
+          <section className="rounded-xl border border-slate-300/80 bg-[#eef2f6] shadow-xs overflow-hidden">
+            <div className="bg-[#0f2942] px-5 py-3.5 text-white">
+              <h3 className="text-sm font-semibold text-white">Kết quả sinh báo giá</h3>
+            </div>
+            <div className="p-5 space-y-4">
             {!wf14Result ? (
               <p className="text-xs text-slate-500">Chọn báo giá và bấm “Sinh báo giá PDF &amp; Gửi thông báo” để tạo tài liệu.</p>
             ) : (
@@ -573,6 +580,7 @@ export default function RevenueOpsStudio() {
                 </details>
               </div>
             )}
+            </div>
           </section>
         </div>
       )}
@@ -644,8 +652,11 @@ export default function RevenueOpsStudio() {
             </div>
           </section>
 
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Kết quả duyệt &amp; Sự kiện đã phát</h3>
+          <section className="rounded-xl border border-slate-300/80 bg-[#eef2f6] shadow-xs overflow-hidden">
+            <div className="bg-[#0f2942] px-5 py-3.5 text-white">
+              <h3 className="text-sm font-semibold text-white">Kết quả duyệt &amp; Sự kiện đã phát</h3>
+            </div>
+            <div className="p-5 space-y-4">
             {!wf16Result ? (
               <p className="text-xs text-slate-500">Chọn báo giá và bấm Phê duyệt hoặc Từ chối để cập nhật trạng thái.</p>
             ) : (
@@ -658,6 +669,7 @@ export default function RevenueOpsStudio() {
                 </pre>
               </div>
             )}
+            </div>
           </section>
         </div>
       )}
@@ -759,8 +771,11 @@ export default function RevenueOpsStudio() {
             </button>
           </section>
 
-          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Nhật ký đồng bộ</h3>
+          <section className="rounded-xl border border-slate-300/80 bg-[#eef2f6] shadow-xs overflow-hidden">
+            <div className="bg-[#0f2942] px-5 py-3.5 text-white">
+              <h3 className="text-sm font-semibold text-white">Nhật ký đồng bộ</h3>
+            </div>
+            <div className="p-5 space-y-4">
             {!wf15Result ? (
               <p className="text-xs text-slate-500">Điền thông tin từ CRM và bấm “Đồng bộ CRM hai chiều” để cập nhật dữ liệu.</p>
             ) : (
@@ -773,6 +788,7 @@ export default function RevenueOpsStudio() {
                 </pre>
               </div>
             )}
+            </div>
           </section>
         </div>
       )}
