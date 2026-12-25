@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { RETAIL_PRODUCTS, RetailProduct } from '@/lib/retail-catalog.data';
+import ProductVisual from '@/components/ProductVisual';
 
 type WorkflowKey = 'wf01' | 'wf02';
 
@@ -975,63 +976,66 @@ export default function WorkflowConsole({
           })}
         </div>
 
-        {/* Clean 3-Column Product Grid */}
+        {/* Clean Visual 3-Column Product Grid */}
         <div className="p-4 bg-[#eef2f6]">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {paginatedProducts.map((p) => (
-              <div
-                key={p.id}
-                className="rounded-lg border border-slate-200/90 bg-white p-3.5 shadow-2xs flex flex-col justify-between gap-3"
-              >
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] font-medium text-slate-500">
-                      {p.sku}
-                    </span>
-                    <span className="rounded bg-emerald-50 border border-emerald-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-                      -{(p.discount_vnd / 1000000).toFixed(1)}tr
-                    </span>
+            {paginatedProducts.map((p) => {
+              const shortVariant = p.variant.replace(/\s*\([^)]*\)/g, '').trim();
+              const totalStock = p.stock_hn + p.stock_dn + p.stock_hcm;
+              return (
+                <div
+                  key={p.id}
+                  className="rounded-xl border border-slate-200/90 bg-white p-3.5 shadow-2xs hover:border-[#0369a1]/40 transition-colors flex items-center gap-3.5"
+                >
+                  {/* Visual Product Frame */}
+                  <div className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-lg border border-slate-200/80 bg-[#f8fafc]">
+                    <ProductVisual category={p.category} variant={p.variant} name={p.name} />
+                    {p.discount_vnd > 0 && (
+                      <span className="absolute -top-1.5 -right-1.5 rounded-md bg-emerald-600 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white shadow-2xs">
+                        -{(p.discount_vnd / 1000000).toFixed(1)}tr
+                      </span>
+                    )}
                   </div>
 
-                  <div>
-                    <h5 className="text-xs font-semibold text-[#0f172a] leading-snug">
-                      {p.name}
-                    </h5>
-                    <p className="text-[11px] text-slate-500">{p.variant}</p>
-                  </div>
+                  {/* Minimal Scannable Info */}
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div>
+                      <h5 className="text-xs font-semibold text-[#0f172a] leading-snug line-clamp-1">
+                        {p.name}
+                      </h5>
+                      <p className="text-[11px] text-slate-500 truncate">{shortVariant}</p>
+                    </div>
 
-                  <div className="flex items-baseline gap-2 pt-0.5">
-                    <span className="font-mono text-sm font-bold text-[#0f172a] tabular-nums">
-                      {p.sale_price_vnd.toLocaleString('vi-VN')} đ
-                    </span>
-                    <span className="font-mono text-[11px] text-slate-400 line-through tabular-nums">
-                      {p.list_price_vnd.toLocaleString('vi-VN')} đ
-                    </span>
-                  </div>
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="font-mono text-sm font-bold text-[#0f172a] tabular-nums">
+                        {p.sale_price_vnd.toLocaleString('vi-VN')}đ
+                      </span>
+                      <span className="font-mono text-[10px] text-slate-400 line-through tabular-nums">
+                        {p.list_price_vnd.toLocaleString('vi-VN')}đ
+                      </span>
+                    </div>
 
-                  <p className="text-[11px] text-slate-600 line-clamp-1">
-                    Ưu đãi: {p.gift}
-                  </p>
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                        Còn {totalStock} máy
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleAskQuestion(
+                            `Shop còn ${p.name} ${shortVariant} không, giá và ưu đãi hôm nay thế nào?`,
+                          )
+                        }
+                        className="rounded-md bg-[#0369a1] hover:bg-[#075985] px-2.5 py-1 text-[11px] font-semibold text-white transition-colors cursor-pointer shrink-0"
+                      >
+                        Hỏi giá
+                      </button>
+                    </div>
+                  </div>
                 </div>
-
-                <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
-                  <span className="font-mono text-[11px] text-slate-500 tabular-nums">
-                    HN {p.stock_hn} · ĐN {p.stock_dn} · HCM {p.stock_hcm}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleAskQuestion(
-                        `Shop còn ${p.name} ${p.variant} tại Đà Nẵng không, giá và ưu đãi hôm nay thế nào?`,
-                      )
-                    }
-                    className="rounded-md border border-slate-200 bg-[#f8fafc] hover:border-[#0369a1] hover:bg-[#e0f2fe]/60 hover:text-[#0369a1] px-2.5 py-1 text-[11px] font-semibold text-[#0f172a] transition-colors cursor-pointer shrink-0"
-                  >
-                    Hỏi giá
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Pagination */}
