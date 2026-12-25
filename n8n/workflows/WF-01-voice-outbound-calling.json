@@ -143,27 +143,14 @@
     },
     {
       "parameters": {
-        "jsCode": "// WF-01 | Stage 6 - Voice AI Dialogue Generator (Gemini 3.8 Flash)\nconst req = $(\"02 Validation & Phone Format\").first().json;\nconst lead = $(\"04 Fetch Lead Context\").first()?.json || {};\nconst runRecord = $(\"05 Create Workflow Run\").first().json;\n\nconst customerName = (lead.first_name && lead.first_name !== \"Quý khách\")\n  ? (lead.first_name + \" \" + (lead.last_name || \"\")).trim()\n  : (req.full_name || \"Quý khách\");\nconst company = lead.company_name || \"doanh nghiệp của mình\";\n\nlet script = {\n  greeting: \"Dạ em chào anh/chị \" + customerName + \", em gọi từ hệ thống AI Sales Agent.\",\n  hook: \"Em thấy bên \" + company + \" đang quan tâm giải pháp tự động hóa bán hàng và tổng đài AI.\",\n  pitch: \"Hiện bên em có gói Starter (2 triệu/tháng), gói Pro (5 triệu/tháng) và Enterprise tích hợp Voice AI, RAG pgvector và tự động chốt báo giá 24/7.\",\n  cta: \"Anh/chị đang quan tâm gói nào hoặc cần em tư vấn chi tiết phần nào ạ?\"\n};\nlet llmModelUsed = \"rule-fallback\";\n\nlet geminiKey = \"\";\nlet geminiModel = \"gemini-3.8-flash\";\ntry {\n  geminiKey = $env.GEMINI_API_KEY || \"\";\n  geminiModel = $env.GEMINI_MODEL || \"gemini-3.8-flash\";\n} catch (e) {}\n\nif (geminiKey) {\n  try {\n    const prompt = \"Bạn là chuyên viên Telesales B2B chuyên nghiệp tại Việt Nam. Hãy tạo kịch bản lời chào gọi điện ngắn gọn (JSON) cho khách hàng tên: \" + customerName + \", công ty: \" + company + \", ghi chú: \" + req.context_notes + \". Trả về đúng JSON gồm 4 trường: greeting, hook, pitch, cta (tiếng Việt tự nhiên, lịch sự).\";\n    const modelToUse = geminiModel || \"gemini-3-flash-preview\";\n    const resp = await this.helpers.httpRequest({\n      method: \"POST\",\n      url: \"https://generativelanguage.googleapis.com/v1beta/models/\" + modelToUse + \":generateContent?key=\" + geminiKey,\n      headers: { \"Content-Type\": \"application/json\" },\n      body: { contents: [{ parts: [{ text: typeof prompt !== \"undefined\" ? prompt : aiPrompt }] }] },\n      json: true,\n      timeout: 15000\n    });\n    const textOut = resp?.candidates?.[0]?.content?.parts?.[0]?.text || resp?.output_text || \"\";\n    const jsonMatch = textOut.match(/\\{[\\s\\S]*\\}/);\n    if (jsonMatch) {\n      const parsed = JSON.parse(jsonMatch[0]);\n      if (parsed.greeting && parsed.pitch) {\n        script = {\n          greeting: parsed.greeting,\n          hook: parsed.hook || script.hook,\n          pitch: parsed.pitch,\n          cta: parsed.cta || script.cta\n        };\n        llmModelUsed = geminiModel;\n      }\n    }\n  } catch (err) {\n    llmModelUsed = \"gemini-fallback\";\n  }\n}\n\nreturn [{\n  json: {\n    workflow_run_id: runRecord.id,\n    correlation_id: req.correlation_id,\n    organization_id: lead.organization_id || req.organization_id,\n    lead_id: lead.id || req.lead_id,\n    phone: req.phone,\n    customer_name: customerName,\n    company_name: company,\n    customer_speech: req.customer_speech,\n    dialogue_script: script,\n    llm_model: llmModelUsed,\n    voice_profile: { provider: \"Zero-Shot Voice Clone / Neural TTS\", voice_id: req.voice_id, voice_name: req.voice_name, speed: 1.0 }\n  }\n}];"
+        "jsCode": "// Merged: 06 AI Dialogue Generator + 07 Dispatch Voice Call\nconst __step1Out = await (async () => {\n// WF-01 | Stage 6 - Voice AI Dialogue Generator (Gemini 3.8 Flash)\nconst req = $(\"02 Validation & Phone Format\").first().json;\nconst lead = $(\"04 Fetch Lead Context\").first()?.json || {};\nconst runRecord = $(\"05 Create Workflow Run\").first().json;\n\nconst customerName = (lead.first_name && lead.first_name !== \"Quý khách\")\n  ? (lead.first_name + \" \" + (lead.last_name || \"\")).trim()\n  : (req.full_name || \"Quý khách\");\nconst company = lead.company_name || \"doanh nghiệp của mình\";\n\nlet script = {\n  greeting: \"Dạ em chào anh/chị \" + customerName + \", em gọi từ hệ thống AI Sales Agent.\",\n  hook: \"Em thấy bên \" + company + \" đang quan tâm giải pháp tự động hóa bán hàng và tổng đài AI.\",\n  pitch: \"Hiện bên em có gói Starter (2 triệu/tháng), gói Pro (5 triệu/tháng) và Enterprise tích hợp Voice AI, RAG pgvector và tự động chốt báo giá 24/7.\",\n  cta: \"Anh/chị đang quan tâm gói nào hoặc cần em tư vấn chi tiết phần nào ạ?\"\n};\nlet llmModelUsed = \"rule-fallback\";\n\nlet geminiKey = \"\";\nlet geminiModel = \"gemini-3.8-flash\";\ntry {\n  geminiKey = $env.GEMINI_API_KEY || \"\";\n  geminiModel = $env.GEMINI_MODEL || \"gemini-3.8-flash\";\n} catch (e) {}\n\nif (geminiKey) {\n  try {\n    const prompt = \"Bạn là chuyên viên Telesales B2B chuyên nghiệp tại Việt Nam. Hãy tạo kịch bản lời chào gọi điện ngắn gọn (JSON) cho khách hàng tên: \" + customerName + \", công ty: \" + company + \", ghi chú: \" + req.context_notes + \". Trả về đúng JSON gồm 4 trường: greeting, hook, pitch, cta (tiếng Việt tự nhiên, lịch sự).\";\n    const modelToUse = geminiModel || \"gemini-3-flash-preview\";\n    const resp = await this.helpers.httpRequest({\n      method: \"POST\",\n      url: \"https://generativelanguage.googleapis.com/v1beta/models/\" + modelToUse + \":generateContent?key=\" + geminiKey,\n      headers: { \"Content-Type\": \"application/json\" },\n      body: { contents: [{ parts: [{ text: typeof prompt !== \"undefined\" ? prompt : aiPrompt }] }] },\n      json: true,\n      timeout: 15000\n    });\n    const textOut = resp?.candidates?.[0]?.content?.parts?.[0]?.text || resp?.output_text || \"\";\n    const jsonMatch = textOut.match(/\\{[\\s\\S]*\\}/);\n    if (jsonMatch) {\n      const parsed = JSON.parse(jsonMatch[0]);\n      if (parsed.greeting && parsed.pitch) {\n        script = {\n          greeting: parsed.greeting,\n          hook: parsed.hook || script.hook,\n          pitch: parsed.pitch,\n          cta: parsed.cta || script.cta\n        };\n        llmModelUsed = geminiModel;\n      }\n    }\n  } catch (err) {\n    llmModelUsed = \"gemini-fallback\";\n  }\n}\n\nreturn [{\n  json: {\n    workflow_run_id: runRecord.id,\n    correlation_id: req.correlation_id,\n    organization_id: lead.organization_id || req.organization_id,\n    lead_id: lead.id || req.lead_id,\n    phone: req.phone,\n    customer_name: customerName,\n    company_name: company,\n    customer_speech: req.customer_speech,\n    dialogue_script: script,\n    llm_model: llmModelUsed,\n    voice_profile: { provider: \"Zero-Shot Voice Clone / Neural TTS\", voice_id: req.voice_id, voice_name: req.voice_name, speed: 1.0 }\n  }\n}];\n})();\nconst __step1Item = __step1Out[0].json;\n// WF-01 | Stage 7 - TTS & Telephony Dispatch (Twilio / Audio Stream)\nconst item = __step1Item;\nconst callSid = 'CA' + Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 10);\n\nconst twiml = `\n<Response>\n  <Say voice=\"Polly.Aditi\" language=\"vi-VN\">${item.dialogue_script.greeting}</Say>\n  <Pause length=\"1\"/>\n  <Say voice=\"Polly.Aditi\" language=\"vi-VN\">${item.dialogue_script.hook}</Say>\n  <Pause length=\"1\"/>\n  <Say voice=\"Polly.Aditi\" language=\"vi-VN\">${item.dialogue_script.pitch}</Say>\n  <Gather input=\"speech\" timeout=\"5\" language=\"vi-VN\">\n    <Say voice=\"Polly.Aditi\" language=\"vi-VN\">${item.dialogue_script.cta}</Say>\n  </Gather>\n</Response>\n`.trim();\n\nreturn [{\n  json: {\n    ...item,\n    telephony: {\n      provider: 'Twilio Voice',\n      call_sid: callSid,\n      to: item.phone,\n      from: '+842471099999',\n      status: 'in-progress',\n      twiml\n    }\n  }\n}];"
       },
       "id": "893c0001-e1b0-4665-98ea-017772ba6551",
-      "name": "06 AI Dialogue Generator",
+      "name": "06 AI Dialogue & TwiML Builder",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         1220,
-        0
-      ]
-    },
-    {
-      "parameters": {
-        "jsCode": "// WF-01 | Stage 7 - TTS & Telephony Dispatch (Twilio / Audio Stream)\nconst item = $input.first().json;\nconst callSid = 'CA' + Math.random().toString(16).slice(2, 10) + Math.random().toString(16).slice(2, 10);\n\nconst twiml = `\n<Response>\n  <Say voice=\"Polly.Aditi\" language=\"vi-VN\">${item.dialogue_script.greeting}</Say>\n  <Pause length=\"1\"/>\n  <Say voice=\"Polly.Aditi\" language=\"vi-VN\">${item.dialogue_script.hook}</Say>\n  <Pause length=\"1\"/>\n  <Say voice=\"Polly.Aditi\" language=\"vi-VN\">${item.dialogue_script.pitch}</Say>\n  <Gather input=\"speech\" timeout=\"5\" language=\"vi-VN\">\n    <Say voice=\"Polly.Aditi\" language=\"vi-VN\">${item.dialogue_script.cta}</Say>\n  </Gather>\n</Response>\n`.trim();\n\nreturn [{\n  json: {\n    ...item,\n    telephony: {\n      provider: 'Twilio Voice',\n      call_sid: callSid,\n      to: item.phone,\n      from: '+842471099999',\n      status: 'in-progress',\n      twiml\n    }\n  }\n}];"
-      },
-      "id": "d04b0001-c45d-4fcf-8472-fc372b7a911f",
-      "name": "07 Dispatch Voice Call",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1460,
         0
       ]
     },
@@ -274,23 +261,10 @@
     },
     {
       "parameters": {
-        "jsCode": "// WF-01 | Stage 13 - Success Log\nconst analysis = $(\"08 Call Analysis & Transcript\").first().json;\nconst leadUpdate = $(\"10 Update Lead State\").first().json;\nconst interactionRow = $(\"09 Save Interaction\").first().json;\n\nreturn [{\n  json: {\n    status: \"success\",\n    data: {\n      lead_id: analysis.lead_id,\n      interaction_id: interactionRow.id,\n      customer_name: analysis.customer_name,\n      company_name: analysis.company_name,\n      phone: analysis.phone,\n      llm_model: analysis.llm_model,\n      voice_profile: analysis.voice_profile,\n      dialogue_script: analysis.dialogue_script,\n      call_result: analysis.call_result,\n      updated_lead: leadUpdate,\n      workflow_run_id: analysis.workflow_run_id,\n      correlation_id: analysis.correlation_id\n    }\n  }\n}];"
-      },
-      "id": "8b9c0001-287c-4861-9c60-ec1e69b2da5f",
-      "name": "13 Success Log",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        2900,
-        0
-      ]
-    },
-    {
-      "parameters": {
         "options": {
           "responseCode": 200
         },
-        "responseBody": "={{ JSON.stringify($json) }}"
+        "responseBody": "={{ JSON.stringify({ status: \"success\", data: { lead_id: $(\"08 Call Analysis & Transcript\").first().json.lead_id, interaction_id: $(\"09 Save Interaction\").first().json.id, customer_name: $(\"08 Call Analysis & Transcript\").first().json.customer_name, company_name: $(\"08 Call Analysis & Transcript\").first().json.company_name, phone: $(\"08 Call Analysis & Transcript\").first().json.phone, llm_model: $(\"08 Call Analysis & Transcript\").first().json.llm_model, voice_profile: $(\"08 Call Analysis & Transcript\").first().json.voice_profile, dialogue_script: $(\"08 Call Analysis & Transcript\").first().json.dialogue_script, call_result: $(\"08 Call Analysis & Transcript\").first().json.call_result, updated_lead: $(\"10 Update Lead State\").first().json, workflow_run_id: $(\"08 Call Analysis & Transcript\").first().json.workflow_run_id, correlation_id: $(\"08 Call Analysis & Transcript\").first().json.correlation_id } }) }}"
       },
       "id": "9c0d0001-3e4b-449e-8fa9-99ff2461d567",
       "name": "14 Respond to Webhook",
@@ -405,29 +379,7 @@
       "main": [
         [
           {
-            "node": "06 AI Dialogue Generator",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "06 AI Dialogue Generator": {
-      "main": [
-        [
-          {
-            "node": "07 Dispatch Voice Call",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "07 Dispatch Voice Call": {
-      "main": [
-        [
-          {
-            "node": "08 Call Analysis & Transcript",
+            "node": "06 AI Dialogue & TwiML Builder",
             "type": "main",
             "index": 0
           }
@@ -482,17 +434,6 @@
       "main": [
         [
           {
-            "node": "13 Success Log",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "13 Success Log": {
-      "main": [
-        [
-          {
             "node": "14 Respond to Webhook",
             "type": "main",
             "index": 0
@@ -516,6 +457,17 @@
         [
           {
             "node": "17 Persist Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "06 AI Dialogue & TwiML Builder": {
+      "main": [
+        [
+          {
+            "node": "08 Call Analysis & Transcript",
             "type": "main",
             "index": 0
           }
