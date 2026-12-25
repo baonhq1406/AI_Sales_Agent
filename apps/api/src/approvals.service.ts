@@ -34,7 +34,7 @@ export class ApprovalsService {
     organizationId: string,
   ) {
     const result = await this.db.query(
-      `UPDATE approvals
+      `WITH decided AS (UPDATE approvals
        SET status = $1,
            approved_by = $2,
            decision_note = $3,
@@ -43,7 +43,10 @@ export class ApprovalsService {
          AND organization_id = $5
          AND status = 'pending'
          AND approval_type ILIKE '%quote%'
-       RETURNING *`,
+       RETURNING *), published AS (
+         INSERT INTO event_outbox(organization_id,event_name,aggregate_type,aggregate_id,correlation_id,payload)
+         SELECT organization_id,'quotation.'||status,'approval',id,gen_random_uuid(),jsonb_build_object('entity_id',entity_id,'approved_by',approved_by,'status',status) FROM decided
+       ) SELECT * FROM decided`,
       [
         decision.status,
         userId,

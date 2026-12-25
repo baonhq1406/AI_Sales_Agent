@@ -3,9 +3,15 @@
 import { useState } from 'react';
 import CustomerList from './CustomerList';
 import ApprovalList from './ApprovalList';
+import { NextBestActions, FollowupsAndRetention } from './SalesActions';
 import CallLogList from './CallLogList';
 import WorkflowConsole from './WorkflowConsole';
 import OcrScanner from './OcrScanner';
+import KnowledgeBase from './KnowledgeBase';
+import CompetitorMonitor from './CompetitorMonitor';
+import MultilingualDesk from './MultilingualDesk';
+import RevenueOpsStudio from './RevenueOpsStudio';
+import MeetingRenewalHub from './MeetingRenewalHub';
 
 type UserProfile = {
   id?: string;
@@ -13,6 +19,19 @@ type UserProfile = {
   displayName?: string;
   email?: string;
 };
+
+type TabId =
+  | 'workflows'
+  | 'leads'
+  | 'calls'
+  | 'approvals'
+  | 'knowledge'
+  | 'ocr'
+  | 'competitors'
+  | 'translate'
+  | 'revenue'
+  | 'meetings'
+  | 'retention';
 
 export default function SalesDashboard({
   currentUser,
@@ -24,34 +43,24 @@ export default function SalesDashboard({
   const [approvalCount, setApprovalCount] = useState<number | null>(null);
   const [callCount, setCallCount] = useState<number | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'workflows' | 'leads' | 'calls' | 'approvals' | 'ocr'>('workflows');
+  const [activeTab, setActiveTab] = useState<TabId>('workflows');
 
-  const tabs = [
+  const tabs: { id: TabId; title: string; count: string | null }[] = [
+    { id: 'workflows', title: 'Tổng đài Voice AI', count: null },
+    { id: 'leads', title: 'Khách hàng 360', count: customerCount !== null ? String(customerCount) : null },
+    { id: 'calls', title: 'Lịch sử cuộc gọi', count: callCount !== null ? String(callCount) : null },
     {
-      id: 'workflows' as const,
-      title: 'Tổng đài Voice AI',
-      count: null as string | null,
-    },
-    {
-      id: 'leads' as const,
-      title: 'Khách hàng 360',
-      count: customerCount !== null ? String(customerCount) : null,
-    },
-    {
-      id: 'calls' as const,
-      title: 'Lịch sử cuộc gọi',
-      count: callCount !== null ? String(callCount) : null,
-    },
-    {
-      id: 'approvals' as const,
+      id: 'approvals',
       title: 'Phê duyệt báo giá',
       count: approvalCount !== null && approvalCount > 0 ? String(approvalCount) : null,
     },
-    {
-      id: 'ocr' as const,
-      title: 'Quét tài liệu & Danh thiếp',
-      count: null as string | null,
-    },
+    { id: 'knowledge', title: 'Kho tri thức', count: null },
+    { id: 'ocr', title: 'Quét tài liệu', count: null },
+    { id: 'competitors', title: 'Phân tích đối thủ', count: null },
+    { id: 'translate', title: 'Đa ngôn ngữ', count: null },
+    { id: 'revenue', title: 'Chấm điểm & CRM', count: null },
+    { id: 'retention', title: 'Chăm sóc & Giữ chân', count: null },
+    { id: 'meetings', title: 'Họp & Gia hạn HĐ', count: null },
   ];
 
   return (
@@ -75,7 +84,7 @@ export default function SalesDashboard({
 
         {/* Clean Underline Tab Bar */}
         <div className="overflow-x-auto no-scrollbar">
-          <nav className="-mb-px flex items-center gap-7" aria-label="Phân hệ làm việc">
+          <nav className="-mb-px flex items-center gap-6" aria-label="Phân hệ làm việc">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
@@ -131,6 +140,31 @@ export default function SalesDashboard({
 
         <div className={activeTab === 'ocr' ? 'block animate-tab-pane' : 'hidden'}>
           <OcrScanner />
+        </div>
+
+        <div className={activeTab === 'knowledge' ? 'block animate-tab-pane' : 'hidden'}>
+          <KnowledgeBase />
+        </div>
+
+        <div className={activeTab === 'translate' ? 'block animate-tab-pane' : 'hidden'}>
+          <MultilingualDesk />
+        </div>
+
+        <div className={activeTab === 'competitors' ? 'block animate-tab-pane' : 'hidden'}>
+          <CompetitorMonitor />
+        </div>
+
+        <div className={activeTab === 'revenue' ? 'block animate-tab-pane' : 'hidden'}>
+          <RevenueOpsStudio />
+        </div>
+
+        <div className={activeTab === 'retention' ? 'block animate-tab-pane space-y-6' : 'hidden'}>
+          <NextBestActions />
+          <FollowupsAndRetention refreshKey={approvalCount} />
+        </div>
+
+        <div className={activeTab === 'meetings' ? 'block animate-tab-pane' : 'hidden'}>
+          <MeetingRenewalHub />
         </div>
       </div>
     </div>

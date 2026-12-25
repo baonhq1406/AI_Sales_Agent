@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Get,
   Param,
+  ParseUUIDPipe,
   Post,
   Request,
   UseGuards,
@@ -36,7 +37,7 @@ export class ApprovalsController {
   @UseGuards(SaleAuthGuard)
   @Post(':id/decision')
   decide(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() d: ApprovalDecisionDto,
     @Request()
     req: {

@@ -74,7 +74,7 @@ export class SaleAuthGuard implements CanActivate {
 
     const user = result.rows[0];
 
-    if (!['sale', 'admin'].includes(user.role)) {
+    if (!['sale', 'admin', 'manager'].includes(user.role)) {
       throw new ForbiddenException('Sale permission required');
     }
 

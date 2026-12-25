@@ -1,6 +1,7 @@
 import {
   IsIn,
   IsOptional,
+  MaxLength,
   IsString,
 } from 'class-validator';
 
@@ -10,5 +11,6 @@ export class ApprovalDecisionDto {
 
   @IsOptional()
   @IsString()
+  @MaxLength(2000)
   decisionNote?: string;
 }

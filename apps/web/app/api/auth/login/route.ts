@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
 
     res.cookies.set('sale_session', token, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
+      secure: process.env.SESSION_COOKIE_SECURE === undefined ? process.env.NODE_ENV === 'production' : process.env.SESSION_COOKIE_SECURE === 'true',
       sameSite: 'strict',
       path: '/',
       maxAge: 60 * 60,
@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
 
     res.cookies.set('sale_logged_in', '1', {
       httpOnly: false,
-      secure: process.env.NODE_ENV === 'production',
+      secure: process.env.SESSION_COOKIE_SECURE === undefined ? process.env.NODE_ENV === 'production' : process.env.SESSION_COOKIE_SECURE === 'true',
       sameSite: 'strict',
       path: '/',
       maxAge: 60 * 60,
