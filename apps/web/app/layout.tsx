@@ -17,9 +17,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'AI Sales Agent — Nền tảng Tự động hóa Bán hàng & Tổng đài Voice AI',
+  title: 'AI Sales Agent — Nền tảng Tổng đài Voice AI & Tự động hóa Bán hàng',
   description:
-    'Hệ thống quản trị khách hàng 360, tổng đài Voice AI hai chiều, tri thức pgvector RAG và điều phối quy trình bán hàng trên n8n.',
+    'Tự động hóa cuộc gọi tư vấn hai chiều, quản trị khách hàng 360, phê duyệt báo giá và phân tích hiệu suất kinh doanh trên một nền tảng duy nhất.',
   icons: {
     icon: [
       { url: '/icon.svg', type: 'image/svg+xml' },
@@ -43,60 +43,82 @@ export default function RootLayout({
         <div className="flex-1">{children}</div>
 
         <footer className="mt-auto w-full border-t border-slate-200 bg-white text-slate-600">
-          <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
-              <div className="md:col-span-5 space-y-3">
+          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-2 gap-8 md:grid-cols-12">
+              <div className="col-span-2 md:col-span-4 space-y-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[#0052cc] text-[11px] font-semibold text-white">
-                    AS
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0052cc] text-white">
+                    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 12h3l2.5-6 4 12 2.5-6H20" />
+                    </svg>
                   </div>
                   <span className="text-sm font-semibold tracking-tight text-[#0a2540]">
                     AI Sales Agent
                   </span>
                 </div>
-                <p className="max-w-sm text-[13px] leading-relaxed text-slate-500">
-                  Nền tảng tự động hóa quy trình bán hàng doanh nghiệp: tổng đài Voice AI hai chiều, kho tri thức pgvector và điều phối đa tác tử.
+                <p className="max-w-xs text-[13px] leading-relaxed text-slate-500">
+                  Nền tảng tổng đài Voice AI và tự động hóa quy trình bán hàng dành cho doanh nghiệp hiện đại.
                 </p>
                 <div className="flex items-center gap-2 pt-1 text-xs text-slate-500">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-                  <span>Hệ thống đang hoạt động</span>
+                  <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                  <span>Tất cả dịch vụ hoạt động bình thường</span>
                 </div>
               </div>
 
-              <div className="md:col-span-4 space-y-2.5">
-                <p className="text-xs font-semibold text-[#0a2540]">Phân hệ cốt lõi</p>
-                <ul className="space-y-1.5 text-[13px] text-slate-500">
-                  <li>Tổng đài Voice AI (WF-01 &amp; WF-02)</li>
-                  <li>Điều phối đa tác tử &amp; Agentic AI (WF-03 &amp; WF-04)</li>
-                  <li>Core API Gateway &amp; Hạ tầng Docker (WF-05 &amp; WF-06)</li>
+              <div className="md:col-span-3 space-y-2.5">
+                <p className="text-xs font-semibold text-[#0a2540]">Sản phẩm</p>
+                <ul className="space-y-2 text-[13px] text-slate-500">
+                  <li>
+                    <Link href="/sales" className="hover:text-[#0052cc] transition-colors">
+                      Tổng đài Voice AI
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/sales" className="hover:text-[#0052cc] transition-colors">
+                      Quản trị Khách hàng 360
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/dashboard" className="hover:text-[#0052cc] transition-colors">
+                      Báo cáo &amp; Phân tích BI
+                    </Link>
+                  </li>
                 </ul>
               </div>
 
               <div className="md:col-span-3 space-y-2.5">
-                <p className="text-xs font-semibold text-[#0a2540]">Điều hướng</p>
-                <div className="grid grid-cols-2 gap-y-1.5 gap-x-4 text-[13px] text-slate-500">
-                  <Link href="/" className="hover:text-[#0052cc] transition-colors">
-                    Tổng quan
-                  </Link>
-                  <Link href="/sales" className="hover:text-[#0052cc] transition-colors">
-                    Sales Workspace
-                  </Link>
-                  <Link href="/dashboard" className="hover:text-[#0052cc] transition-colors">
-                    Báo cáo BI
-                  </Link>
-                  <Link href="/contact" className="hover:text-[#0052cc] transition-colors">
-                    Tiếp nhận Lead
-                  </Link>
-                  <Link href="/login" className="hover:text-[#0052cc] transition-colors">
-                    Đăng nhập
-                  </Link>
-                </div>
+                <p className="text-xs font-semibold text-[#0a2540]">Giải pháp</p>
+                <ul className="space-y-2 text-[13px] text-slate-500">
+                  <li>Bán hàng B2B &amp; SaaS</li>
+                  <li>Bán lẻ &amp; Thương mại điện tử</li>
+                  <li>Triển khai hạ tầng riêng (On-Premise)</li>
+                </ul>
+              </div>
+
+              <div className="md:col-span-2 space-y-2.5">
+                <p className="text-xs font-semibold text-[#0a2540]">Bắt đầu</p>
+                <ul className="space-y-2 text-[13px] text-slate-500">
+                  <li>
+                    <Link href="/login" className="hover:text-[#0052cc] transition-colors">
+                      Đăng nhập
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="/contact" className="hover:text-[#0052cc] transition-colors">
+                      Liên hệ tư vấn
+                    </Link>
+                  </li>
+                </ul>
               </div>
             </div>
 
-            <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-slate-100 pt-5 text-xs text-slate-400 sm:flex-row sm:items-center">
-              <p>&copy; 2026 AI Sales Agent. Đại học CNTT &amp; TT Việt - Hàn (VKU).</p>
-              <p className="font-mono text-[11px]">Next.js · NestJS · PostgreSQL pgvector · n8n</p>
+            <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-slate-100 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center">
+              <p>&copy; 2026 AI Sales Agent. Bảo lưu mọi quyền.</p>
+              <div className="flex items-center gap-5">
+                <span>Bảo mật dữ liệu</span>
+                <span>Điều khoản dịch vụ</span>
+                <span>Trạng thái hệ thống</span>
+              </div>
             </div>
           </div>
         </footer>

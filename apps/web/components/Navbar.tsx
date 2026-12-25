@@ -142,8 +142,10 @@ export default function Navbar({ currentUser: initialUser }: NavbarProps = {}) {
         {/* Brand */}
         <div className="flex items-center gap-8">
           <Link href="/" className="flex items-center gap-2.5 focus:outline-none">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#0052cc] text-xs font-semibold tracking-tight text-white">
-              AS
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#0052cc] text-white">
+              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 12h3l2.5-6 4 12 2.5-6H20" />
+              </svg>
             </div>
             <span className="text-sm font-semibold tracking-tight text-[#0a2540]">
               AI Sales Agent
