@@ -1,0 +1,71 @@
+name: CD - Deploy to VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: production-vps-deploy
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify API & Web before deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Typecheck & build API
+        working-directory: apps/api
+        run: |
+          npm ci || npm install
+          npm run typecheck
+          npm run build
+
+      - name: Typecheck & build Web
+        working-directory: apps/web
+        run: |
+          npm ci || npm install
+          npm run typecheck
+          npm run build
+
+  deploy:
+    name: Deploy Docker stack to VPS
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup SSH & Deploy to VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          DEPLOY_BRANCH: ${{ github.ref_name }}
+        run: |
+          set -e
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes "${VPS_USER}@${VPS_HOST}" "
+            set -e
+            cd /opt/ai-sales-agent
+            git fetch origin ${DEPLOY_BRANCH}
+            git checkout -B ${DEPLOY_BRANCH} origin/${DEPLOY_BRANCH}
+            docker compose up -d --build api web
+            sleep 4
+            curl -fsS http://127.0.0.1:3000/api/v1/health
+            echo ''
+            curl -fsS -o /dev/null -w 'WEB_HTTP=%{http_code}\n' http://127.0.0.1:3001/
+          "
+
+      - name: Verify Public HTTPS Endpoint
+        run: |
+          curl -fsS https://ai-sale-vku.duckdns.org/api/v1/health
+          echo ""
+          curl -fsS -o /dev/null -w "PUBLIC_HTTPS=%{http_code}\n" https://ai-sale-vku.duckdns.org/
