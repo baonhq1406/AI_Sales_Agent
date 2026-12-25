@@ -1,6 +1,23 @@
 {
+  "id": "4OBWPnmN6EnYKpMU",
   "name": "WF-14: Personalized PDF Quotation",
   "nodes": [
+    {
+      "parameters": {
+        "content": "## WF-14: Quote & Proposal Generator (Đức)\n- **Trigger:** `POST /webhook/generate-quotation` (`{ quote_id, requested_by? }`)\n- **Pipeline:** Validate → Fetch Quotation (PostgreSQL) → Calculate Totals & Render Proposal HTML → **Convert to File (Binary Document)** → Persist `quotations` + `documents` + `workflow_runs` → Slack Team Notification → Core API Event Outbox (`quotation.pdf.generated`) → Respond 200.\n- **Error Handling:** `Error Trigger` tự động ghi lỗi vào `workflow_runs`.",
+        "height": 210,
+        "width": 860,
+        "color": 4
+      },
+      "id": "addf55f3-081a-5050-ae4f-670cc82460d0",
+      "name": "Note WF-14",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        -340
+      ]
+    },
     {
       "parameters": {
         "httpMethod": "POST",
@@ -8,28 +25,28 @@
         "responseMode": "responseNode",
         "options": {}
       },
+      "id": "e1adc21c-cff4-5481-817c-a38dd641243c",
+      "name": "01 Webhook - Quote Request",
       "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2.1,
+      "typeVersion": 2,
       "position": [
-        -160,
-        -304
+        -260,
+        0
       ],
-      "id": "d7f1412d-f0c2-4107-869a-2f58e840287d",
-      "name": "Webhook (Receive Quote Request)",
-      "webhookId": "fe952616-0e91-4be3-a9be-7d6ca3f97e72"
+      "webhookId": "wf14-generate-quotation"
     },
     {
       "parameters": {
-        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst quoteId = body.quote_id || body.id;\n\n// Validate UUID or string presence\nconst isValid = Boolean(quoteId && typeof quoteId === 'string' && quoteId.trim().length > 0);\n\nreturn [{\n  json: {\n    quote_id: quoteId ? quoteId.trim() : null,\n    requested_by: body.requested_by || 'sales_agent',\n    include_vat: body.include_vat !== undefined ? Boolean(body.include_vat) : true,\n    is_valid_payload: isValid,\n    received_at: new Date().toISOString()\n  }\n}];"
+        "jsCode": "const raw = $input.first().json;\nconst body = raw.body || raw;\nconst quoteId = typeof (body.quote_id || body.id) === 'string' ? (body.quote_id || body.id).trim() : '';\nconst uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nconst correlationId = (body.correlation_id && uuidRe.test(body.correlation_id))\n  ? body.correlation_id\n  : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n      const r = Math.random() * 16 | 0;\n      return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n    });\nreturn [{\n  json: {\n    is_valid: uuidRe.test(quoteId),\n    quote_id: quoteId,\n    requested_by: String(body.requested_by || 'sales_agent'),\n    correlation_id: correlationId,\n  }\n}];"
       },
+      "id": "4978974a-1547-54fe-b507-277b3d2c4e5c",
+      "name": "02 Code - Validate Request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        64,
-        -304
-      ],
-      "id": "e741f86c-e69a-4b76-8c50-d6272470aa38",
-      "name": "Code (Validate Inbound Payload)"
+        0,
+        0
+      ]
     },
     {
       "parameters": {
@@ -38,16 +55,17 @@
             "caseSensitive": true,
             "leftValue": "",
             "typeValidation": "strict",
-            "version": 1
+            "version": 2
           },
           "conditions": [
             {
-              "id": "cond-valid",
-              "leftValue": "={{ $json.is_valid_payload }}",
+              "id": "b44a0024-007a-5bdc-87d6-3d46ddf5d181",
+              "leftValue": "={{ $json.is_valid }}",
               "rightValue": true,
               "operator": {
                 "type": "boolean",
-                "operation": "equals"
+                "operation": "true",
+                "singleValue": true
               }
             }
           ],
@@ -55,48 +73,53 @@
         },
         "options": {}
       },
+      "id": "bc7aa5c3-469b-529a-97f7-e5a412e779d3",
+      "name": "03 If - Valid Quote ID?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        288,
-        -304
-      ],
-      "id": "255c5eeb-58eb-4300-8cff-06da07f7b0cb",
-      "name": "If (Is Valid Payload?)"
+        240,
+        0
+      ]
     },
     {
       "parameters": {
-        "errorType": "badRequest"
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, error: \"quote_id (UUID) không hợp lệ\" }) }}",
+        "options": {
+          "responseCode": 400
+        }
       },
-      "type": "n8n-nodes-base.stopAndError",
-      "typeVersion": 1,
+      "id": "a76e55a0-cd0a-5d55-90bb-f078a0053085",
+      "name": "04 Respond 400 - Invalid Quote ID",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
       "position": [
-        288,
-        -80
-      ],
-      "id": "d690aaed-278d-4808-ad3f-5ae18340cb74",
-      "name": "Stop and Error (Invalid Payload)"
+        480,
+        200
+      ]
     },
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT id, customer_name, customer_email, company_name, items, subtotal, discount_percent, total_amount, created_at\nFROM quotations\nWHERE id = '{{ $json.quote_id }}'::uuid;",
+        "query": "SELECT\n  q.id, q.customer_name, q.customer_email, q.company_name, q.items, q.subtotal, q.discount_percent, q.total_amount, q.created_at,\n  (SELECT id FROM organizations LIMIT 1) AS organization_id\nFROM quotations q\nWHERE q.id = '{{ $json.quote_id }}'::uuid\nLIMIT 1;",
         "options": {}
       },
+      "id": "e2d910d8-ff8f-5a73-aacb-05dd829c0d60",
+      "name": "05 Postgres - Fetch Quotation",
       "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.7,
+      "typeVersion": 2.5,
       "position": [
-        496,
-        -400
+        480,
+        -40
       ],
-      "id": "bf83b2a4-1a34-48b5-8e4b-3391ad3d7eeb",
-      "name": "Execute a SQL query (Fetch Quotation)",
       "credentials": {
         "postgres": {
           "id": "vSw0PDjZXtCS8QKJ",
           "name": "Postgres account"
         }
-      }
+      },
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -105,16 +128,17 @@
             "caseSensitive": true,
             "leftValue": "",
             "typeValidation": "strict",
-            "version": 1
+            "version": 2
           },
           "conditions": [
             {
-              "id": "cond-found",
-              "leftValue": "={{ $json.id }}",
-              "rightValue": "",
+              "id": "5f400110-7133-51f3-b567-ec73b08f1f7d",
+              "leftValue": "={{ Boolean($json.id) }}",
+              "rightValue": true,
               "operator": {
-                "type": "string",
-                "operation": "notEmpty"
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
               }
             }
           ],
@@ -122,100 +146,84 @@
         },
         "options": {}
       },
+      "id": "a724cc5f-c3c3-5e5b-9251-c382ef7c5874",
+      "name": "06 If - Quotation Exists?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
         720,
-        -400
-      ],
-      "id": "8c7cae16-a87f-469f-a85e-583c8ebde8d3",
-      "name": "If (Quotation Exists?)"
+        -40
+      ]
     },
     {
       "parameters": {
-        "errorType": "notFound"
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, error: \"Không tìm thấy báo giá trong PostgreSQL\" }) }}",
+        "options": {
+          "responseCode": 404
+        }
       },
-      "type": "n8n-nodes-base.stopAndError",
-      "typeVersion": 1,
+      "id": "5a15925d-c2bb-5cb3-8445-49b87bfb07d1",
+      "name": "07 Respond 404 - Quotation Not Found",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
       "position": [
-        720,
-        -176
-      ],
-      "id": "c799fab6-8125-4a75-83e2-91f46f2dde2b",
-      "name": "Stop and Error (Quotation Not Found)"
+        960,
+        180
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\nlet rawItems = item.items;\n\nif (typeof rawItems === 'string') {\n  try {\n    rawItems = JSON.parse(rawItems);\n  } catch (e) {\n    rawItems = [];\n  }\n}\nif (!Array.isArray(rawItems)) {\n  rawItems = [];\n}\n\nlet calculatedSubtotal = 0;\nconst normalizedItems = rawItems.map((p, idx) => {\n  const qty = Number(p.quantity) || 1;\n  const price = Number(p.unit_price) || 0;\n  const lineTotal = qty * price;\n  calculatedSubtotal += lineTotal;\n  return {\n    index: idx + 1,\n    product: p.product || p.name || `Hạng mục ${idx + 1}`,\n    quantity: qty,\n    unit_price: price,\n    total: lineTotal\n  };\n});\n\nconst discountPercent = Number(item.discount_percent) || 0;\nconst discountAmount = Math.round((calculatedSubtotal * discountPercent) / 100);\nconst totalAmount = calculatedSubtotal - discountAmount;\n\nreturn [{\n  json: {\n    ...item,\n    normalized_items: normalizedItems,\n    calculated_subtotal: calculatedSubtotal,\n    discount_amount: discountAmount,\n    final_total: totalAmount,\n    currency: 'VND',\n    processed_at: new Date().toISOString()\n  }\n}];"
+        "jsCode": "const q = $input.first().json;\nconst req = $('02 Code - Validate Request').first().json;\nlet rawItems = q.items;\nif (typeof rawItems === 'string') {\n  try { rawItems = JSON.parse(rawItems); } catch { rawItems = []; }\n}\nif (!Array.isArray(rawItems)) rawItems = [];\n\nlet subtotal = 0;\nconst normalizedItems = rawItems.map((p, idx) => {\n  const qty = Math.max(1, Number(p.quantity) || 1);\n  const price = Math.max(0, Number(p.unit_price) || 0);\n  const lineTotal = qty * price;\n  subtotal += lineTotal;\n  return { index: idx + 1, product: p.product || p.name || 'Dịch vụ AI Sales', quantity: qty, unit_price: price, total: lineTotal };\n});\nif (subtotal === 0 && Number(q.subtotal) > 0) subtotal = Number(q.subtotal);\nconst discountPct = Number(q.discount_percent) || 0;\nconst discountAmt = Math.round(subtotal * (discountPct / 100));\nconst finalTotal = Math.max(0, subtotal - discountAmt);\nconst shortCode = q.id.slice(0, 8).toUpperCase();\nconst fileName = `Bao_Gia_${shortCode}.html`;\nconst filePath = `/tmp/${fileName}`;\n\nconst rowsHtml = normalizedItems.map(p =>\n  `<tr><td>${p.index}</td><td>${p.product}</td><td>${p.quantity}</td><td>${p.unit_price.toLocaleString('vi-VN')} đ</td><td><b>${p.total.toLocaleString('vi-VN')} đ</b></td></tr>`\n).join('');\n\nconst html = `<!DOCTYPE html><html lang=\"vi\"><head><meta charset=\"utf-8\"><title>Báo Giá #${shortCode}</title>` +\n  `<style>body{font-family:Arial,sans-serif;padding:32px;color:#0f172a}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #cbd5e1;padding:10px;text-align:left}th{background:#f1f5f9}.total{font-size:18px;font-weight:700;color:#2563eb;margin-top:16px}</style></head>` +\n  `<body><h1>BẢNG BÁO GIÁ #${shortCode}</h1><p><b>Khách hàng:</b> ${q.customer_name} (${q.customer_email}) — ${q.company_name || ''}</p>` +\n  `<table><thead><tr><th>STT</th><th>Hạng mục</th><th>SL</th><th>Đơn giá</th><th>Thành tiền</th></tr></thead><tbody>${rowsHtml}</tbody></table>` +\n  `<p>Tạm tính: ${subtotal.toLocaleString('vi-VN')} đ | Chiết khấu (${discountPct}%): -${discountAmt.toLocaleString('vi-VN')} đ</p>` +\n  `<p class=\"total\">TỔNG THANH TOÁN: ${finalTotal.toLocaleString('vi-VN')} đ</p></body></html>`;\n\nconst slackMessage = `📄 *[WF-14 Báo Giá Mới]* #${shortCode}\n• *Khách hàng:* ${q.customer_name} (${q.company_name || 'N/A'})\n• *Tổng thanh toán:* *${finalTotal.toLocaleString('vi-VN')} đ* (CK ${discountPct}%)\n• *File:* \\`${fileName}\\``;\n\nreturn [{\n  json: {\n    quote_id: q.id,\n    organization_id: q.organization_id,\n    correlation_id: req.correlation_id,\n    customer_name: q.customer_name,\n    customer_email: q.customer_email,\n    company_name: q.company_name || '',\n    subtotal,\n    discount_percent: discountPct,\n    final_total: finalTotal,\n    item_count: normalizedItems.length,\n    file_name: fileName,\n    file_path: filePath,\n    html_content: html,\n    slack_message: slackMessage,\n  }\n}];"
       },
+      "id": "733bab5d-b99e-5072-ad34-4ee3e423d0e6",
+      "name": "08 Code - Calculate Totals & Render Proposal HTML",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        944,
-        -400
-      ],
-      "id": "af8682e0-fc82-4196-8995-7d672062a3ec",
-      "name": "Code (Normalize & Recalculate)"
+        960,
+        -80
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const item = $input.first().json;\n\nconst tableRows = item.normalized_items.map(prod => `\n  <tr>\n    <td style=\"padding: 10px; border: 1px solid #e2e8f0; text-align: center;\">${prod.index}</td>\n    <td style=\"padding: 10px; border: 1px solid #e2e8f0; font-weight: 500;\">${prod.product}</td>\n    <td style=\"padding: 10px; border: 1px solid #e2e8f0; text-align: center;\">${prod.quantity}</td>\n    <td style=\"padding: 10px; border: 1px solid #e2e8f0; text-align: right;\">${Number(prod.unit_price).toLocaleString('vi-VN')} đ</td>\n    <td style=\"padding: 10px; border: 1px solid #e2e8f0; text-align: right; font-weight: bold;\">${Number(prod.total).toLocaleString('vi-VN')} đ</td>\n  </tr>\n`).join('');\n\nconst htmlContent = `\n<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"utf-8\">\n  <title>Báo Giá #${item.id.slice(0, 8).toUpperCase()}</title>\n  <style>\n    body { font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif; padding: 36px; color: #1e293b; background: #fff; line-height: 1.5; }\n    .header { border-bottom: 3px solid #2563eb; padding-bottom: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: flex-end; }\n    .company { font-size: 22px; font-weight: bold; color: #2563eb; letter-spacing: 0.5px; }\n    .title { font-size: 26px; font-weight: bold; margin-bottom: 4px; color: #0f172a; }\n    .meta-box { margin-bottom: 24px; background: #f8fafc; padding: 18px; border-radius: 8px; border: 1px solid #e2e8f0; }\n    table { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 14px; }\n    th { background: #f1f5f9; padding: 12px 10px; border: 1px solid #cbd5e1; text-align: left; font-weight: 600; color: #334155; }\n    .summary { margin-top: 28px; float: right; width: 340px; }\n    .summary-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px; }\n    .total-row { display: flex; justify-content: space-between; padding: 12px 0; font-weight: bold; font-size: 18px; color: #2563eb; border-top: 2px solid #2563eb; margin-top: 8px; }\n    .footer { margin-top: 120px; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 16px; text-align: center; }\n  </style>\n</head>\n<body>\n  <div class=\"header\">\n    <div>\n      <div class=\"title\">BẢNG BÁO GIÁ GIẢI PHÁP & DỊCH VỤ</div>\n      <div style=\"color: #64748b; font-size: 14px;\">Mã tham chiếu: #${item.id.slice(0, 8).toUpperCase()}</div>\n    </div>\n    <div class=\"company\">${item.company_name || 'AI Sales Agent System'}</div>\n  </div>\n\n  <div class=\"meta-box\">\n    <p style=\"margin: 4px 0;\"><strong>Khách hàng đại diện:</strong> ${item.customer_name}</p>\n    <p style=\"margin: 4px 0;\"><strong>Email nhận báo giá:</strong> ${item.customer_email}</p>\n    <p style=\"margin: 4px 0;\"><strong>Ngày phát hành:</strong> ${new Date(item.created_at || Date.now()).toLocaleDateString('vi-VN')}</p>\n    <p style=\"margin: 4px 0;\"><strong>Hiệu lực báo giá:</strong> 30 ngày kể từ ngày phát hành</p>\n  </div>\n\n  <table>\n    <thead>\n      <tr>\n        <th style=\"width: 50px; text-align: center;\">STT</th>\n        <th>Hạng mục sản phẩm / Dịch vụ</th>\n        <th style=\"width: 70px; text-align: center;\">SL</th>\n        <th style=\"width: 140px; text-align: right;\">Đơn giá</th>\n        <th style=\"width: 150px; text-align: right;\">Thành tiền</th>\n      </tr>\n    </thead>\n    <tbody>\n      ${tableRows}\n    </tbody>\n  </table>\n\n  <div class=\"summary\">\n    <div class=\"summary-row\">\n      <span>Tạm tính:</span>\n      <span>${Number(item.calculated_subtotal).toLocaleString('vi-VN')} đ</span>\n    </div>\n    <div class=\"summary-row\">\n      <span>Chiết khấu (${item.discount_percent}%):</span>\n      <span>-${Number(item.discount_amount).toLocaleString('vi-VN')} đ</span>\n    </div>\n    <div class=\"total-row\">\n      <span>TỔNG CỘNG THANH TOÁN:</span>\n      <span>${Number(item.final_total).toLocaleString('vi-VN')} đ</span>\n    </div>\n  </div>\n\n  <div style=\"clear: both;\"></div>\n  <div class=\"footer\">\n    Báo giá được tạo tự động bởi Hệ thống AI Sales Agent. Mọi thắc mắc xin vui lòng liên hệ sales@aisalesagent.vn.\n  </div>\n</body>\n</html>\n`;\n\nconst filePath = `/tmp/quotation_${item.id}.pdf`;\nconst publicUrl = `https://storage.aisalesagent.vn/quotations/quotation_${item.id}.pdf`;\n\nreturn [{\n  json: {\n    quote_id: item.id,\n    customer_name: item.customer_name,\n    customer_email: item.customer_email,\n    company_name: item.company_name,\n    html: htmlContent,\n    file_path: filePath,\n    public_url: publicUrl,\n    final_total: item.final_total,\n    item_count: item.normalized_items.length\n  }\n}];"
+        "operation": "toText",
+        "sourceProperty": "html_content",
+        "binaryPropertyName": "quotation_file",
+        "options": {
+          "fileName": "={{ $json.file_name }}",
+          "encoding": "utf8"
+        }
       },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "id": "c4956312-a1aa-5c22-bf7e-71e7dbcfd30a",
+      "name": "09 Convert to File - Build Quotation Document",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
       "position": [
-        1168,
-        -400
-      ],
-      "id": "beca894c-e412-4383-9e7e-64aedb0549e3",
-      "name": "Code (Generate HTML Quotation)"
-    },
-    {
-      "parameters": {
-        "jsCode": "const item = $input.first().json;\n\n// Chuẩn bị metadata và buffer cho tệp PDF\nconst pdfMetadata = {\n  quote_id: item.quote_id,\n  file_name: `Bao_Gia_${item.quote_id.slice(0, 8).toUpperCase()}.pdf`,\n  file_path: item.file_path,\n  public_url: item.public_url,\n  customer_name: item.customer_name,\n  customer_email: item.customer_email,\n  final_total: item.final_total,\n  item_count: item.item_count,\n  generated_at: new Date().toISOString(),\n  status: 'GENERATED'\n};\n\nreturn [{\n  json: pdfMetadata\n}];"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1376,
-        -400
-      ],
-      "id": "bb229663-5ca0-4de8-a311-00a017a78609",
-      "name": "Code (PDF Engine Converter Metadata)"
+        1200,
+        -80
+      ]
     },
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "UPDATE quotations\nSET pdf_status = 'GENERATED',\n    pdf_file_path = '{{ $json.file_path }}'\nWHERE id = '{{ $json.quote_id }}'::uuid;",
+        "query": "WITH upd AS (\n  UPDATE quotations\n  SET pdf_status = 'GENERATED',\n      pdf_file_path = '{{ $('08 Code - Calculate Totals & Render Proposal HTML').first().json.file_path }}',\n      total_amount = {{ $('08 Code - Calculate Totals & Render Proposal HTML').first().json.final_total }}\n  WHERE id = '{{ $('08 Code - Calculate Totals & Render Proposal HTML').first().json.quote_id }}'::uuid\n  RETURNING id\n), doc AS (\n  INSERT INTO documents (organization_id, file_name, mime_type, storage_url, metadata)\n  VALUES (\n    '{{ $('08 Code - Calculate Totals & Render Proposal HTML').first().json.organization_id }}'::uuid,\n    '{{ $('08 Code - Calculate Totals & Render Proposal HTML').first().json.file_name }}',\n    'text/html',\n    '{{ $('08 Code - Calculate Totals & Render Proposal HTML').first().json.file_path }}',\n    jsonb_build_object('quote_id', '{{ $('08 Code - Calculate Totals & Render Proposal HTML').first().json.quote_id }}', 'total_amount', {{ $('08 Code - Calculate Totals & Render Proposal HTML').first().json.final_total }})\n  )\n  RETURNING id\n)\nINSERT INTO workflow_runs (organization_id, workflow_key, status, correlation_id, input, output, finished_at)\nVALUES (\n  '{{ $('08 Code - Calculate Totals & Render Proposal HTML').first().json.organization_id }}'::uuid,\n  'WF-14',\n  'completed',\n  '{{ $('08 Code - Calculate Totals & Render Proposal HTML').first().json.correlation_id }}'::uuid,\n  jsonb_build_object('quote_id', '{{ $('08 Code - Calculate Totals & Render Proposal HTML').first().json.quote_id }}'),\n  jsonb_build_object('file_name', '{{ $('08 Code - Calculate Totals & Render Proposal HTML').first().json.file_name }}', 'final_total', {{ $('08 Code - Calculate Totals & Render Proposal HTML').first().json.final_total }}),\n  NOW()\n)\nRETURNING id AS workflow_run_id;",
         "options": {}
       },
+      "id": "544b5ac0-d1b2-5b59-a247-2abd7dbec79a",
+      "name": "10 Postgres - Update Quotation & Save Document",
       "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.7,
+      "typeVersion": 2.5,
       "position": [
-        1600,
-        -400
+        1440,
+        -80
       ],
-      "id": "ef7720f5-5e18-4240-a496-833c203e6d75",
-      "name": "Execute a SQL query (Update Status)",
       "credentials": {
         "postgres": {
           "id": "vSw0PDjZXtCS8QKJ",
           "name": "Postgres account"
         }
       }
-    },
-    {
-      "parameters": {
-        "jsCode": "// Lấy trực tiếp dữ liệu báo giá chuẩn từ Node 10 trước khi chạy SQL UPDATE\nconst prevData = $('Code (PDF Engine Converter Metadata)').first().json;\n\nconst quoteId = prevData.quote_id || 'UNKNOWN';\nconst customerName = prevData.customer_name || 'Khách hàng';\nconst customerEmail = prevData.customer_email || 'N/A';\nconst finalTotal = prevData.final_total || 0;\nconst itemCount = prevData.item_count || 0;\nconst publicUrl = prevData.public_url || '#';\n\nconst totalFormatted = Number(finalTotal).toLocaleString('vi-VN');\nconst quoteShortId = quoteId.length >= 8 ? quoteId.slice(0, 8).toUpperCase() : quoteId;\n\nconst slackMessage = `📄 *BÁO GIÁ ĐÃ ĐƯỢC TẠO THÀNH CÔNG (WF-14)*\\n` +\n  `• *Khách hàng:* ${customerName} (${customerEmail})\\n` +\n  `• *Mã báo giá:* \\`#${quoteShortId}\\`\\n` +\n  `• *Số lượng hạng mục:* ${itemCount} dịch vụ\\n` +\n  `• *Tổng tiền:* *${totalFormatted} đ*\\n` +\n  `• *File PDF:* <${publicUrl}|Tải báo giá tại đây>\\n` +\n  `• *Thời gian:* ${new Date().toLocaleString('vi-VN')}`;\n\nreturn [{\n  json: {\n    ...prevData,\n    slack_message: slackMessage,\n    notification_status: 'READY'\n  }\n}];"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1824,
-        -400
-      ],
-      "id": "0fd2faf4-10bc-4386-8551-d9ca9c52afa9",
-      "name": "Code (Format Quotation Notification)"
     },
     {
       "parameters": {
@@ -226,174 +234,239 @@
           "mode": "list",
           "cachedResultName": "all-duc-w"
         },
-        "text": "={{ $json.slack_message }}",
+        "text": "={{ $('08 Code - Calculate Totals & Render Proposal HTML').first().json.slack_message }}",
         "otherOptions": {}
       },
+      "id": "a37fe113-a90c-5fb0-ba83-f0b6668ab4a7",
+      "name": "11 Slack - Notify Quotation Ready",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        2048,
-        -400
+        1680,
+        -80
       ],
-      "id": "332d4e27-0385-484f-882e-9739b13229b5",
-      "name": "Send a Slack Message (Notify Team)",
-      "webhookId": "2a343e50-62cf-4b6c-a510-d38508718373",
       "credentials": {
         "slackApi": {
           "id": "6dyaUdVsJrTC2SSW",
           "name": "Slack account"
         }
-      }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.CORE_API_URL || \"http://api:3000/api/v1\") + \"/events\" }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.CORE_API_KEY || \"change-this-core-api-key\" }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  eventName: \"quotation.pdf.generated\",\n  aggregateType: \"quotation\",\n  aggregateId: $('08 Code - Calculate Totals & Render Proposal HTML').first().json.quote_id,\n  organizationId: $('08 Code - Calculate Totals & Render Proposal HTML').first().json.organization_id,\n  correlationId: $('08 Code - Calculate Totals & Render Proposal HTML').first().json.correlation_id,\n  payload: {\n    file_name: $('08 Code - Calculate Totals & Render Proposal HTML').first().json.file_name,\n    final_total: $('08 Code - Calculate Totals & Render Proposal HTML').first().json.final_total,\n    customer_email: $('08 Code - Calculate Totals & Render Proposal HTML').first().json.customer_email\n  }\n}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "ba679ed6-f3c5-5878-b936-904417a0f8d0",
+      "name": "12 Core API - Publish Quotation Event",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        -80
+      ],
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ \n  JSON.stringify({\n    success: true,\n    message: \"Quotation PDF generated successfully\",\n    data: {\n      quote_id: $json.quote_id,\n      customer_name: $json.customer_name,\n      total_amount: $json.final_total,\n      pdf_file_path: $json.file_path,\n      pdf_download_url: $json.public_url,\n      generated_at: $json.generated_at\n    }\n  }) \n}}",
+        "responseBody": "={{ JSON.stringify({\n  success: true,\n  workflow: \"WF-14\",\n  message: \"Quotation document generated, persisted, and dispatched successfully\",\n  data: {\n    quote_id: $('08 Code - Calculate Totals & Render Proposal HTML').first().json.quote_id,\n    customer_name: $('08 Code - Calculate Totals & Render Proposal HTML').first().json.customer_name,\n    company_name: $('08 Code - Calculate Totals & Render Proposal HTML').first().json.company_name,\n    total_amount: $('08 Code - Calculate Totals & Render Proposal HTML').first().json.final_total,\n    pdf_file_path: $('08 Code - Calculate Totals & Render Proposal HTML').first().json.file_path,\n    file_name: $('08 Code - Calculate Totals & Render Proposal HTML').first().json.file_name,\n    correlation_id: $('08 Code - Calculate Totals & Render Proposal HTML').first().json.correlation_id\n  }\n}) }}",
         "options": {
           "responseCode": 200
         }
       },
+      "id": "0a54c637-5c43-5b01-a7e7-2354e0172ad1",
+      "name": "13 Respond 200 - Return Quotation Result",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        2256,
-        -400
+        2160,
+        -80
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "3d9ee00f-cb28-517b-8095-6533246afd5a",
+      "name": "Error Trigger (WF-14)",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO workflow_runs (organization_id, workflow_key, status, input, error, finished_at)\nVALUES (\n  (SELECT id FROM organizations LIMIT 1),\n  'WF-14',\n  'failed',\n  '{}'::jsonb,\n  jsonb_build_object('message', '{{ ($json.execution?.error?.message || \"Unknown workflow error\").replace(/'/g, \"''\") }}', 'node', '{{ ($json.execution?.lastNodeExecuted || \"unknown\").replace(/'/g, \"''\") }}'),\n  NOW()\n);",
+        "options": {}
+      },
+      "id": "d8466cdf-340a-5971-a8f4-884f80235327",
+      "name": "Postgres - Log Error (WF-14)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        280,
+        420
       ],
-      "id": "d240ad7f-e9e0-4207-a24b-525fff34ea87",
-      "name": "Respond to Webhook (Return 200 OK)"
+      "credentials": {
+        "postgres": {
+          "id": "vSw0PDjZXtCS8QKJ",
+          "name": "Postgres account"
+        }
+      }
     }
   ],
-  "pinData": {},
   "connections": {
-    "Webhook (Receive Quote Request)": {
+    "01 Webhook - Quote Request": {
       "main": [
         [
           {
-            "node": "Code (Validate Inbound Payload)",
+            "node": "02 Code - Validate Request",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Code (Validate Inbound Payload)": {
+    "02 Code - Validate Request": {
       "main": [
         [
           {
-            "node": "If (Is Valid Payload?)",
+            "node": "03 If - Valid Quote ID?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "If (Is Valid Payload?)": {
+    "03 If - Valid Quote ID?": {
       "main": [
         [
           {
-            "node": "Execute a SQL query (Fetch Quotation)",
+            "node": "05 Postgres - Fetch Quotation",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Stop and Error (Invalid Payload)",
+            "node": "04 Respond 400 - Invalid Quote ID",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Execute a SQL query (Fetch Quotation)": {
+    "05 Postgres - Fetch Quotation": {
       "main": [
         [
           {
-            "node": "If (Quotation Exists?)",
+            "node": "06 If - Quotation Exists?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "If (Quotation Exists?)": {
+    "06 If - Quotation Exists?": {
       "main": [
         [
           {
-            "node": "Code (Normalize & Recalculate)",
+            "node": "08 Code - Calculate Totals & Render Proposal HTML",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Stop and Error (Quotation Not Found)",
+            "node": "07 Respond 404 - Quotation Not Found",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Code (Normalize & Recalculate)": {
+    "08 Code - Calculate Totals & Render Proposal HTML": {
       "main": [
         [
           {
-            "node": "Code (Generate HTML Quotation)",
+            "node": "09 Convert to File - Build Quotation Document",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Code (Generate HTML Quotation)": {
+    "09 Convert to File - Build Quotation Document": {
       "main": [
         [
           {
-            "node": "Code (PDF Engine Converter Metadata)",
+            "node": "10 Postgres - Update Quotation & Save Document",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Code (PDF Engine Converter Metadata)": {
+    "10 Postgres - Update Quotation & Save Document": {
       "main": [
         [
           {
-            "node": "Execute a SQL query (Update Status)",
+            "node": "11 Slack - Notify Quotation Ready",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Execute a SQL query (Update Status)": {
+    "11 Slack - Notify Quotation Ready": {
       "main": [
         [
           {
-            "node": "Code (Format Quotation Notification)",
+            "node": "12 Core API - Publish Quotation Event",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Code (Format Quotation Notification)": {
+    "12 Core API - Publish Quotation Event": {
       "main": [
         [
           {
-            "node": "Send a Slack Message (Notify Team)",
+            "node": "13 Respond 200 - Return Quotation Result",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send a Slack Message (Notify Team)": {
+    "Error Trigger (WF-14)": {
       "main": [
         [
           {
-            "node": "Respond to Webhook (Return 200 OK)",
+            "node": "Postgres - Log Error (WF-14)",
             "type": "main",
             "index": 0
           }
@@ -403,15 +476,6 @@
   },
   "active": true,
   "settings": {
-    "executionOrder": "v1",
-    "binaryMode": "separate"
-  },
-  "versionId": "431c6b9e-0027-4a1f-9ec2-d8167debe5be",
-  "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "7f58012de9f62fb5a0eaa3bf8b4b03db0cd427a2c7e3eb139c023f8af8383bfc"
-  },
-  "nodeGroups": [],
-  "id": "4OBWPnmN6EnYKpMU",
-  "tags": []
+    "executionOrder": "v1"
+  }
 }

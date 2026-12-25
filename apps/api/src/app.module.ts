@@ -23,6 +23,8 @@ import { ApiKeyGuard } from './api-key.guard';
 import { SaleAuthGuard } from './sale-auth.guard';
 import { KnowledgeController } from './knowledge.controller';
 import { KnowledgeService } from './knowledge.service';
+import { QuotationsController } from './quotations.controller';
+import { QuotationsService } from './quotations.service';
 
 @Module({
   imports: [JwtModule.register({})],
@@ -37,6 +39,7 @@ import { KnowledgeService } from './knowledge.service';
     InteractionsController,
     VoiceWorkflowsController,
     KnowledgeController,
+    QuotationsController,
   ],
   providers: [
     SaleAuthGuard,
@@ -52,6 +55,7 @@ import { KnowledgeService } from './knowledge.service';
     InteractionsService,
     VoiceWorkflowsService,
     KnowledgeService,
+    QuotationsService,
   ],
 })
 export class AppModule {}

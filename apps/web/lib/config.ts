@@ -72,3 +72,29 @@ export const getN8nTranslateWebhookUrl = (): string => {
 export const getWf12WebhookSecret = (): string => {
   return process.env.WF12_WEBHOOK_SECRET || '';
 };
+
+// WF-13..WF-18 | Địa chỉ webhook n8n của nhóm Revenue Ops & Meeting/Renewal (Đức)
+export const getN8nBaseUrl = (): string => {
+  if (process.env.N8N_WEBHOOK_BASE_URL) {
+    return process.env.N8N_WEBHOOK_BASE_URL.replace(/\/+$/, '');
+  }
+  if (process.env.INTERNAL_API_URL?.includes('api:')) {
+    return 'http://n8n:5678';
+  }
+  return 'http://localhost:5678';
+};
+
+export const getN8nLeadScoringWebhookUrl = (): string =>
+  `${getN8nBaseUrl()}/webhook/lead-scoring`;
+
+export const getN8nQuotationPdfWebhookUrl = (): string =>
+  `${getN8nBaseUrl()}/webhook/generate-quotation`;
+
+export const getN8nCrmSyncWebhookUrl = (): string =>
+  `${getN8nBaseUrl()}/webhook/crm-inbound-sync`;
+
+export const getN8nQuotationApprovalWebhookUrl = (): string =>
+  `${getN8nBaseUrl()}/webhook/quotation-approval`;
+
+export const getN8nRenewalTrackingWebhookUrl = (): string =>
+  `${getN8nBaseUrl()}/webhook/renewal-tracking`;

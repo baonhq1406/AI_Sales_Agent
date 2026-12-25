@@ -9,6 +9,8 @@ import OcrScanner from './OcrScanner';
 import KnowledgeBase from './KnowledgeBase';
 import CompetitorMonitor from './CompetitorMonitor';
 import MultilingualDesk from './MultilingualDesk';
+import RevenueOpsStudio from './RevenueOpsStudio';
+import MeetingRenewalHub from './MeetingRenewalHub';
 
 type UserProfile = {
   id?: string;
@@ -27,7 +29,7 @@ export default function SalesDashboard({
   const [approvalCount, setApprovalCount] = useState<number | null>(null);
   const [callCount, setCallCount] = useState<number | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'workflows' | 'leads' | 'calls' | 'approvals' | 'ocr' | 'knowledge' | 'competitors' | 'translate'>('workflows');
+  const [activeTab, setActiveTab] = useState<'workflows' | 'leads' | 'calls' | 'approvals' | 'knowledge' | 'ocr' | 'competitors' | 'translate' | 'revenue' | 'meetings'>('workflows');
 
   const tabs = [
     {
@@ -85,6 +87,20 @@ export default function SalesDashboard({
       icon: '🌐',
       count: 'WF-12',
       gradient: 'from-violet-600 to-fuchsia-600',
+    },
+    {
+      id: 'revenue' as const,
+      title: 'Chấm Điểm, CRM & Báo Giá',
+      icon: '📊',
+      count: 'WF-13..16',
+      gradient: 'from-amber-500 to-orange-600',
+    },
+    {
+      id: 'meetings' as const,
+      title: 'Họp AI & Gia Hạn HĐ',
+      icon: '🗓️',
+      count: 'WF-17, 18',
+      gradient: 'from-rose-600 to-amber-500',
     },
   ];
 
@@ -169,6 +185,14 @@ export default function SalesDashboard({
 
       <div className={activeTab === 'competitors' ? 'block animate-tab-pane' : 'hidden'}>
         <CompetitorMonitor />
+      </div>
+
+      <div className={activeTab === 'revenue' ? 'block animate-tab-pane' : 'hidden'}>
+        <RevenueOpsStudio />
+      </div>
+
+      <div className={activeTab === 'meetings' ? 'block animate-tab-pane' : 'hidden'}>
+        <MeetingRenewalHub />
       </div>
     </div>
   );
