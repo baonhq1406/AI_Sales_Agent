@@ -50,7 +50,7 @@ export default function WorkflowConsole({
   const isAdmin = currentUser?.role === 'admin';
   const [activeWf, setActiveWf] = useState<WorkflowKey>('wf01');
   const [voices, setVoices] = useState<VoiceProfile[]>([]);
-  const [selectedVoiceId, setSelectedVoiceId] = useState<string>('vn-sontung-mtp');
+  const [selectedVoiceId, setSelectedVoiceId] = useState<string>('vn-trucly-female');
   const [leads, setLeads] = useState<LeadOption[]>([]);
   const [selectedLeadId, setSelectedLeadId] = useState<string>('');
   const [phone, setPhone] = useState('0905112233');
@@ -103,7 +103,7 @@ export default function WorkflowConsole({
   const callDurationSecRef = useRef<number>(0);
   const interimSpeechRef = useRef<string>('');
   const isMicMutedRef = useRef<boolean>(false);
-  const selectedVoiceIdRef = useRef<string>('vn-sontung-mtp');
+  const selectedVoiceIdRef = useRef<string>('vn-trucly-female');
 
   useEffect(() => {
     selectedVoiceIdRef.current = selectedVoiceId;
@@ -289,65 +289,33 @@ export default function WorkflowConsole({
     leadName = 'Quý khách',
     scenario: 'b2b' | 'retail' = 'b2b',
   ) {
+    const agentName =
+      voiceId === 'vn-thuydung-female'
+        ? 'Thùy Dung'
+        : voiceId === 'vn-haidang-male'
+          ? 'Hải Đăng'
+          : voiceId === 'vn-minhtriet-male'
+            ? 'Minh Triết'
+            : 'Trúc Ly';
+
     if (scenario === 'retail') {
       if (wf === 'wf01') {
-        if (voiceId.includes('sontung') || voiceId.includes('mtp')) {
-          return `Ú òa, chào ${leadName} nha! Mình là Sơn Tùng M-TP đại sứ TechZone đây! Thấy bạn vừa quan tâm iPhone 16 Series và MacBook chính hãng, Tùng hỗ trợ báo giá và quà tặng ngay nhé!`;
-        }
-        if (voiceId.includes('jack') || voiceId.includes('j97')) {
-          return `Dạ em chào anh ${leadName} nha! Em là Jack đại sứ Cửa hàng Công nghệ TechZone đây ạ. Hôm nay em hỗ trợ tư vấn phiên bản và kiểm tra tồn kho máy cho mình nghen!`;
-        }
-        if (voiceId.includes('domixi') || voiceId.includes('mixi')) {
-          return `Hế lô anh ${leadName}, Độ Phùng đại sứ TechZone đây anh em ơi! Nghe nói anh đang tăm tia con iPhone 16 Pro Max hay MacBook M4, để tôi check giá ưu đãi và quà tặng cho anh em luôn nhé!`;
-        }
-        return `Dạ em chào anh ${leadName}! Em là Trúc Ly từ Cửa Hàng Công Nghệ TechZone. Em thấy mình vừa quan tâm iPhone 16 Series và MacBook chính hãng, em có thể hỗ trợ tư vấn phiên bản nào cho mình ạ?`;
-      } else {
-        if (voiceId.includes('sontung') || voiceId.includes('mtp')) {
-          return `Cửa hàng Công nghệ TechZone xin chào! Mình là Sơn Tùng M-TP đây, rất vui được hỗ trợ kiểm tra giá, tồn kho máy và ưu đãi hôm nay cho bạn nha!`;
-        }
-        if (voiceId.includes('jack') || voiceId.includes('j97')) {
-          return `Dạ, Hotline Cửa Hàng TechZone xin nghe ạ! Em là Jack đây, chúc anh chị một ngày vui vẻ. Mình đang quan tâm dòng máy hay cần kiểm tra tồn kho ở chi nhánh nào ạ?`;
-        }
-        if (voiceId.includes('domixi') || voiceId.includes('mixi')) {
-          return `Alo alo, Hotline Cửa Hàng TechZone xin nghe! Độ Phùng đây anh em ơi, đang muốn check giá iPhone 16, MacBook hay hỏi địa chỉ chi nhánh gần nhất thế?`;
-        }
-        return `Dạ, Cửa hàng Công nghệ TechZone xin kính chào quý khách! Em là Trúc Ly, rất vui được hỗ trợ anh chị tra cứu giá bán, quà tặng và kiểm tra tồn kho sản phẩm ạ!`;
+        return `Dạ em chào anh chị ${leadName}! Em là ${agentName} từ Cửa Hàng Công Nghệ TechZone. Em thấy mình vừa quan tâm iPhone 16 Series và MacBook chính hãng, em có thể hỗ trợ tư vấn phiên bản và ưu đãi tốt nhất cho mình ạ?`;
       }
+      return `Dạ, Cửa hàng Công nghệ TechZone xin kính chào quý khách! Em là ${agentName}, rất vui được hỗ trợ anh chị tra cứu giá bán, quà tặng và kiểm tra tồn kho sản phẩm ạ!`;
     }
 
     if (wf === 'wf01') {
-      if (voiceId.includes('sontung') || voiceId.includes('mtp')) {
-        return `Ú òa, chào anh ${leadName} nha! Mình là Sơn Tùng M-TP đây! Thấy công ty mình đang tìm hiểu giải pháp AI Sales Agent siêu đỉnh này, Tùng có thể hỗ trợ tư vấn chi tiết cho anh nhé!`;
-      }
-      if (voiceId.includes('jack') || voiceId.includes('j97')) {
-        return `Dạ em chào anh ${leadName} nha! Em là Jack đây ạ, thấy công ty mình đang quan tâm giải pháp Voice AI và tự động hóa bán hàng bên em, em có thể hỗ trợ anh thông tin gì hôm nay ạ?`;
-      }
-      if (voiceId.includes('domixi') || voiceId.includes('mixi')) {
-        return `Hế lô anh ${leadName}, lại là tôi Tộc Trưởng Độ Phùng đây! Thấy anh đang quan tâm nền tảng AI Sales Agent thông minh, để tôi tư vấn cho anh giải pháp phù hợp nhất luôn nhé!`;
-      }
-      return `Dạ em chào anh ${leadName}! Em là Trúc Ly từ đội ngũ giải pháp AI Sales Agent. Em thấy bên mình đang quan tâm giải pháp Voice AI và tự động hóa CRM, em có thể hỗ trợ tư vấn thông tin gì cho bên anh ạ?`;
-    } else {
-      if (voiceId.includes('sontung') || voiceId.includes('mtp')) {
-        return `Tổng đài AI Sales Agent xin chào! Mình là Sơn Tùng M-TP đây, rất vui được trực tiếp hỗ trợ giải đáp mọi thắc mắc về bảng giá và tính năng cho bạn nha!`;
-      }
-      if (voiceId.includes('jack') || voiceId.includes('j97')) {
-        return `Dạ, Tổng đài AI xin nghe ạ! Em là Jack đây, chúc anh chị một ngày làm việc thật nhiều năng lượng. Em có thể hỗ trợ tư vấn thông tin gì cho mình ạ?`;
-      }
-      if (voiceId.includes('domixi') || voiceId.includes('mixi')) {
-        return `Alo alo, Tổng đài AI Sales Agent xin nghe! Tộc Trưởng Độ Phùng đây anh em ơi, anh em đang muốn tìm hiểu về bảng giá hay tính năng nào của hệ thống thế?`;
-      }
-      return `Dạ, Tổng đài AI Sales Agent xin kính chào quý khách! Em là Trúc Ly - Lễ tân AI tiếp nhận cuộc gọi, rất vui được hỗ trợ giải đáp thông tin về bảng giá và tính năng cho anh chị ạ!`;
+      return `Dạ em chào anh chị ${leadName}! Em là ${agentName} từ đội ngũ giải pháp AI Sales Agent. Em thấy bên mình đang quan tâm giải pháp Tổng đài Voice AI và tự động hóa bán hàng, em có thể hỗ trợ tư vấn chi tiết cho bên mình ạ?`;
     }
+    return `Dạ, Tổng đài AI Sales Agent xin kính chào quý khách! Em là ${agentName} — trợ lý tiếp nhận cuộc gọi, rất vui được hỗ trợ giải đáp thông tin về bảng giá và tính năng cho anh chị ạ!`;
   }
 
-  // Tự động pre-fetch âm thanh lời chào vào bộ nhớ RAM trình duyệt ngay khi đổi nhân vật, lead, hoặc kịch bản
+  // Tự động pre-fetch âm thanh lời chào vào bộ nhớ RAM trình duyệt ngay khi đổi giọng, lead, hoặc kịch bản
   useEffect(() => {
     if (!selectedVoiceId || typeof window === 'undefined') return;
     const lead = leads.find((l) => l.id === selectedLeadId) || leads[0];
     const leadName = lead ? lead.name : 'Quý khách';
-    const isCeleb = ['vn-sontung-mtp', 'vn-jack-j97', 'vn-domixi'].includes(
-      selectedVoiceId,
-    );
 
     for (const w of ['wf01', 'wf02'] as const) {
       const text = getGreetingText(w, selectedVoiceId, leadName, scenarioMode);
@@ -367,10 +335,7 @@ export default function WorkflowConsole({
         .then((res) => {
           const b64 = res?.data?.audio_base64 || res?.audio_base64;
           const mime = res?.data?.mime_type || res?.mime_type || 'audio/wav';
-          const provider = String(
-            res?.data?.provider || res?.provider || '',
-          ).toLowerCase();
-          if (b64 && (!isCeleb || provider.includes('rvc'))) {
+          if (b64) {
             audioCacheRef.current.set(key, { b64, mime });
           }
         })
@@ -731,9 +696,6 @@ export default function WorkflowConsole({
     setCallReport(null);
 
     const activeVoiceId = selectedVoiceIdRef.current || selectedVoiceId;
-    const isCeleb = ['vn-sontung-mtp', 'vn-jack-j97', 'vn-domixi'].includes(
-      activeVoiceId,
-    );
     const lead = leads.find((l) => l.id === selectedLeadId) || leads[0];
     const leadName = lead ? lead.name : 'Quý khách';
     const greetingText = getGreetingText(wf, activeVoiceId, leadName, scenarioMode);
@@ -755,10 +717,7 @@ export default function WorkflowConsole({
           .then((res) => {
             const b64 = res?.data?.audio_base64 || res?.audio_base64;
             const mime = res?.data?.mime_type || res?.mime_type || 'audio/wav';
-            const provider = String(
-              res?.data?.provider || res?.provider || '',
-            ).toLowerCase();
-            if (b64 && (!isCeleb || provider.includes('rvc'))) {
+            if (b64) {
               audioCacheRef.current.set(cacheKey, { b64, mime });
             }
             return res;
@@ -1482,10 +1441,10 @@ export default function WorkflowConsole({
                     </label>
                     <div className="grid grid-cols-2 gap-2">
                       {[
-                        { id: 'vn-trucly-female', name: 'Trúc Ly', tag: 'Lễ tân nữ', orb: 'from-sky-400 to-cyan-500' },
-                        { id: 'vn-sontung-mtp', name: 'Sơn Tùng M-TP', tag: 'Giọng nam trẻ', orb: 'from-amber-400 to-orange-500' },
-                        { id: 'vn-domixi', name: 'Độ Mixi', tag: 'Giọng năng động', orb: 'from-emerald-500 to-teal-600' },
-                        { id: 'vn-jack-j97', name: 'Jack (J97)', tag: 'Giọng miền Tây', orb: 'from-slate-500 to-sky-700' },
+                        { id: 'vn-trucly-female', name: 'Trúc Ly', tag: 'Nữ · Miền Bắc', orb: 'from-sky-400 to-cyan-500' },
+                        { id: 'vn-thuydung-female', name: 'Thùy Dung', tag: 'Nữ · Miền Nam', orb: 'from-teal-400 to-emerald-500' },
+                        { id: 'vn-haidang-male', name: 'Hải Đăng', tag: 'Nam · Miền Bắc', orb: 'from-blue-500 to-indigo-600' },
+                        { id: 'vn-minhtriet-male', name: 'Minh Triết', tag: 'Nam · Miền Nam', orb: 'from-slate-500 to-sky-700' },
                       ].map((v) => {
                         const active = selectedVoiceId === v.id;
                         return (
@@ -1913,10 +1872,10 @@ export default function WorkflowConsole({
                     </label>
                     <div className="grid grid-cols-2 gap-2">
                       {[
-                        { id: 'vn-trucly-female', name: 'Trúc Ly', tag: 'Lễ tân nữ', orb: 'from-sky-400 to-cyan-500' },
-                        { id: 'vn-sontung-mtp', name: 'Sơn Tùng M-TP', tag: 'Giọng nam trẻ', orb: 'from-amber-400 to-orange-500' },
-                        { id: 'vn-domixi', name: 'Độ Mixi', tag: 'Giọng năng động', orb: 'from-emerald-500 to-teal-600' },
-                        { id: 'vn-jack-j97', name: 'Jack (J97)', tag: 'Giọng miền Tây', orb: 'from-slate-500 to-sky-700' },
+                        { id: 'vn-trucly-female', name: 'Trúc Ly', tag: 'Nữ · Miền Bắc', orb: 'from-sky-400 to-cyan-500' },
+                        { id: 'vn-thuydung-female', name: 'Thùy Dung', tag: 'Nữ · Miền Nam', orb: 'from-teal-400 to-emerald-500' },
+                        { id: 'vn-haidang-male', name: 'Hải Đăng', tag: 'Nam · Miền Bắc', orb: 'from-blue-500 to-indigo-600' },
+                        { id: 'vn-minhtriet-male', name: 'Minh Triết', tag: 'Nam · Miền Nam', orb: 'from-slate-500 to-sky-700' },
                       ].map((v) => {
                         const active = selectedVoiceId === v.id;
                         return (
