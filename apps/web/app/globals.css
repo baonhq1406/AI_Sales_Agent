@@ -2,29 +2,31 @@
 
 @layer base {
   :root {
-    /* Enterprise Light System (inspired by Stripe / Atlassian / Salesforce) */
-    --canvas: #f6f9fc;
-    --surface: #ffffff;
-    --surface-subtle: #f8fafc;
-    --ink: #0a2540;
-    --ink-secondary: #425466;
-    --ink-muted: #697386;
-    --border: #e2e8f0;
-    --border-strong: #cbd5e1;
-    --brand: #0052cc;
-    --brand-hover: #0747a6;
-    --brand-soft: #eff6ff;
+    /* UI/UX Pro Max Enterprise Design System Tokens */
+    --color-primary: #0f172a;
+    --color-on-primary: #ffffff;
+    --color-secondary: #334155;
+    --color-accent: #0369a1;
+    --color-accent-hover: #075985;
+    --color-accent-soft: #f0f9ff;
+    --color-background: #f8fafc;
+    --color-surface: #ffffff;
+    --color-foreground: #020617;
+    --color-muted: #f1f5f9;
+    --color-muted-foreground: #475569;
+    --color-border: #e2e8f0;
+    --color-destructive: #dc2626;
   }
 
   html {
-    background-color: var(--canvas);
-    color: var(--ink);
+    background-color: var(--color-background);
+    color: var(--color-foreground);
   }
 
   body {
-    background-color: var(--canvas);
-    color: var(--ink);
-    font-family: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-jakarta), 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
@@ -55,12 +57,24 @@
   scrollbar-width: none;
 }
 
-/* Stripe-inspired crisp card elevation */
+/* Stripe-inspired multi-layered atmospheric elevation */
+.shadow-elevated {
+  box-shadow:
+    0 12px 32px -8px rgba(15, 23, 42, 0.08),
+    0 2px 6px -1px rgba(15, 23, 42, 0.04);
+}
+
 .enterprise-card {
-  background-color: var(--surface);
-  border: 1px solid var(--border);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 0.75rem;
-  box-shadow: 0 1px 2px rgba(10, 37, 64, 0.04);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+/* Subtle architectural dot grid for hero backdrop */
+.bg-arch-dots {
+  background-image: radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 /* Minimal audio wave indicator for active Voice AI calls */

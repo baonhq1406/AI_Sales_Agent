@@ -3,337 +3,327 @@
 import { useState } from 'react';
 import Link from 'next/link';
 
-type TabId = 'outbound' | 'inbound' | 'orchestrator' | 'analytics';
-
-const tabs: { id: TabId; label: string; summary: string }[] = [
-  {
-    id: 'outbound',
-    label: 'Tổng đài gọi ra',
-    summary: 'Chủ động tiếp cận khách hàng tiềm năng, tư vấn theo ngữ cảnh và ghi nhận nhu cầu.',
-  },
-  {
-    id: 'inbound',
-    label: 'Tiếp nhận 24/7',
-    summary: 'Trả lời tức thì mọi cuộc gọi đến từ kho tri thức sản phẩm và chuyển máy thông minh.',
-  },
-  {
-    id: 'orchestrator',
-    label: 'Điều phối & Báo giá',
-    summary: 'Tự động tạo đề xuất giá, gửi quản lý phê duyệt và chăm sóc sau cuộc gọi.',
-  },
-  {
-    id: 'analytics',
-    label: 'Hiệu suất bán hàng',
-    summary: 'Theo dõi tỷ lệ kết nối, chất lượng lead và hiệu quả chuyển đổi theo thời gian thực.',
-  },
-];
-
 export default function ProductShowcaseTabs() {
-  const [active, setActive] = useState<TabId>('outbound');
+  const [quoteStatus, setQuoteStatus] = useState<'pending' | 'approved' | 'rejected'>('pending');
+  const [selectedCallIdx, setSelectedCallIdx] = useState(0);
+
+  const calls = [
+    {
+      name: 'Nguyễn Văn Minh',
+      company: 'An Phát Logistics',
+      duration: '01:42',
+      score: 89,
+      intent: 'Yêu cầu báo giá Enterprise',
+      excerpt:
+        'Bên anh cần triển khai tổng đài tự động cho 20 nhân sự kinh doanh trong tháng này, chi phí trọn gói và tích hợp CRM thế nào?',
+      reply:
+        'Hệ thống triển khai hoàn chỉnh trong 3 ngày làm việc, hỗ trợ dùng thử 14 ngày miễn phí và đồng bộ CRM hai chiều. Em gửi bảng báo giá chi tiết qua email cho anh ngay nhé.',
+    },
+    {
+      name: 'Trần Thị Lan',
+      company: 'TechZone Retail',
+      duration: '01:15',
+      score: 94,
+      intent: 'Hỏi tồn kho & đặt hàng',
+      excerpt:
+        'Cửa hàng ở Đà Nẵng hiện còn iPhone 16 Pro Max 256GB Titan Sa Mạc không, có hỗ trợ trả góp 0% không em?',
+      reply:
+        'Dạ chi nhánh Đà Nẵng hiện còn sẵn 4 máy màu Titan Sa Mạc, hỗ trợ trả góp 0% qua thẻ tín dụng và giao nhanh trong 2 giờ. Em giữ máy theo số điện thoại của chị nhé.',
+    },
+  ];
+
+  const activeCall = calls[selectedCallIdx];
 
   return (
-    <div className="space-y-6">
-      {/* Tab Selector Bar */}
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-        {tabs.map((tab) => {
-          const isSelected = active === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActive(tab.id)}
-              className={`rounded-xl border p-4 text-left transition-all cursor-pointer ${
-                isSelected
-                  ? 'border-[#0052cc] bg-white shadow-sm ring-1 ring-[#0052cc]/15'
-                  : 'border-slate-200 bg-white/70 hover:border-slate-300 hover:bg-white'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <span
-                  className={`text-sm font-semibold ${
-                    isSelected ? 'text-[#0052cc]' : 'text-[#0a2540]'
+    <div className="divide-y divide-slate-200/80">
+      {/* Row 1: Asymmetric 7 / 5 Architectural Split */}
+      <div className="grid grid-cols-1 divide-y divide-slate-200/80 lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+        {/* Left 7 Cols: Interactive Call Intelligence Console */}
+        <div className="lg:col-span-7 p-6 sm:p-10 space-y-6 bg-white">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div className="space-y-1.5">
+              <h3 className="text-xl font-bold tracking-tight text-[#0f172a]">
+                Tổng đài Voice AI nghe gọi hai chiều
+              </h3>
+              <p className="max-w-md text-sm leading-relaxed text-slate-600">
+                Chủ động gọi ra sàng lọc khách hàng và tiếp nhận cuộc gọi đến 24/7, trích xuất ý định mua hàng ngay trong lúc đàm thoại.
+              </p>
+            </div>
+            <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 self-start">
+              {calls.map((c, idx) => (
+                <button
+                  key={c.company}
+                  type="button"
+                  onClick={() => setSelectedCallIdx(idx)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                    selectedCallIdx === idx
+                      ? 'bg-white text-[#0f172a] shadow-2xs'
+                      : 'text-slate-500 hover:text-[#0f172a]'
                   }`}
                 >
-                  {tab.label}
-                </span>
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    isSelected ? 'bg-[#0052cc]' : 'bg-slate-200'
-                  }`}
-                />
-              </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-500 line-clamp-2">
-                {tab.summary}
-              </p>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Product Window Frame (Attio / Stripe style SaaS frame) */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_12px_40px_-15px_rgba(10,37,64,0.12)]">
-        {/* Window Chrome */}
-        <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/90 px-4 py-2.5">
-          <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
-            <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
-            <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
-            <span className="ml-2 rounded-md border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-500">
-              workspace.aisales.vn / {active}
-            </span>
+                  {idx === 0 ? 'B2B SaaS' : 'Bán lẻ'}
+                </button>
+              ))}
+            </div>
           </div>
-          <Link
-            href="/sales"
-            className="text-xs font-medium text-[#0052cc] hover:underline underline-offset-4"
-          >
-            Mở ứng dụng thật &rarr;
-          </Link>
+
+          {/* Crisp Interactive Call Surface */}
+          <div className="rounded-xl border border-slate-200 bg-[#f8fafc] p-4 sm:p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200/80 pb-3.5">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0369a1] text-xs font-semibold text-white">
+                  {activeCall.name.split(' ').slice(-1)[0][0]}
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-[#0f172a]">{activeCall.name}</p>
+                  <p className="text-xs text-slate-500">
+                    {activeCall.company} · Thời lượng {activeCall.duration}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="hidden sm:flex items-end gap-[3px] h-5" aria-hidden="true">
+                  <span className="w-[2px] rounded-full bg-[#0369a1] animate-soundwave-1" />
+                  <span className="w-[2px] rounded-full bg-[#0369a1] animate-soundwave-2" />
+                  <span className="w-[2px] rounded-full bg-[#0369a1] animate-soundwave-3" />
+                  <span className="w-[2px] rounded-full bg-[#0369a1] animate-soundwave-4" />
+                  <span className="w-[2px] rounded-full bg-[#0369a1] animate-soundwave-5" />
+                  <span className="w-[2px] rounded-full bg-[#0369a1] animate-soundwave-6" />
+                </div>
+                <span className="rounded-md bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-700 tabular-nums">
+                  {activeCall.score}/100
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-3 text-[13px] leading-relaxed">
+              <div className="rounded-lg bg-white border border-slate-200/90 px-3.5 py-2.5 text-slate-700">
+                <span className="block text-[11px] font-semibold text-slate-400 mb-0.5">
+                  Khách hàng
+                </span>
+                {activeCall.excerpt}
+              </div>
+              <div className="rounded-lg bg-[#f0f9ff] border border-sky-200/80 px-3.5 py-2.5 text-[#0f172a]">
+                <span className="block text-[11px] font-semibold text-[#0369a1] mb-0.5">
+                  Trợ lý Voice AI · Phản hồi 0.42s
+                </span>
+                {activeCall.reply}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+              <span className="text-slate-500">
+                Ý định ghi nhận: <strong className="text-[#0f172a]">{activeCall.intent}</strong>
+              </span>
+              <Link
+                href="/sales"
+                className="font-semibold text-[#0369a1] hover:underline underline-offset-4"
+              >
+                Gọi thử trong Workspace &rarr;
+              </Link>
+            </div>
+          </div>
         </div>
 
-        {/* Dynamic Product Preview Content */}
-        <div className="p-5 sm:p-8 bg-[#f8fafc]/60">
-          {active === 'outbound' && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              {/* Left Call Queue */}
-              <div className="lg:col-span-4 rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold text-[#0a2540]">Hàng đợi gọi ra</p>
-                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-                    Đang hoạt động
-                  </span>
-                </div>
-                <div className="space-y-2">
-                  {[
-                    { name: 'Nguyễn Văn Minh', company: 'An Phát Logistics', status: 'Đang đàm thoại', active: true },
-                    { name: 'Trần Thị Lan', company: 'TechZone Retail', status: 'Chờ gọi · 92đ', active: false },
-                    { name: 'Lê Hoàng Nam', company: 'Việt Thành Group', status: 'Đã đặt lịch hẹn', active: false },
-                  ].map((item) => (
-                    <div
-                      key={item.name}
-                      className={`rounded-lg border p-3 ${
-                        item.active
-                          ? 'border-blue-200 bg-blue-50/50'
-                          : 'border-slate-100 bg-slate-50/50'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <p className="text-xs font-semibold text-[#0a2540]">{item.name}</p>
-                        <span
-                          className={`text-[10px] font-medium ${
-                            item.active ? 'text-[#0052cc]' : 'text-slate-500'
-                          }`}
-                        >
-                          {item.status}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-500 mt-0.5">{item.company}</p>
-                    </div>
-                  ))}
-                </div>
+        {/* Right 5 Cols: Real SVG Conversion Trend & Response Telemetry */}
+        <div className="lg:col-span-5 p-6 sm:p-10 flex flex-col justify-between bg-[#f8fafc]/60 space-y-6">
+          <div className="space-y-1.5">
+            <h3 className="text-xl font-bold tracking-tight text-[#0f172a]">
+              Tăng tỷ lệ kết nối và chuyển đổi thực tế
+            </h3>
+            <p className="text-sm leading-relaxed text-slate-600">
+              Liên hệ khách hàng ngay trong phút đầu tiên sau khi phát sinh nhu cầu, chấm điểm tiềm năng tự động theo từng lượt hội thoại.
+            </p>
+          </div>
+
+          {/* Crisp Custom SVG Area Chart (Stripe / Mercury style) */}
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
+            <div className="flex items-baseline justify-between">
+              <div>
+                <p className="text-xs font-medium text-slate-500">Tỷ lệ khách hàng đủ chuẩn chốt đơn</p>
+                <p className="mt-1 text-3xl font-bold tracking-tight text-[#0f172a] tabular-nums">
+                  34.8%
+                </p>
               </div>
+              <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700 tabular-nums">
+                +12.4% tháng này
+              </span>
+            </div>
 
-              {/* Right Live Transcript */}
-              <div className="lg:col-span-8 rounded-xl border border-slate-200 bg-white flex flex-col justify-between">
-                <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
-                  <div>
-                    <p className="text-sm font-semibold text-[#0a2540]">Nguyễn Văn Minh · An Phát Logistics</p>
-                    <p className="text-xs text-slate-500">Chiến dịch tư vấn gói Doanh nghiệp · Thời lượng 01:42</p>
-                  </div>
-                  <div className="flex items-end gap-0.5 h-5" aria-hidden="true">
-                    <span className="w-0.5 rounded-full bg-[#0052cc] animate-soundwave-1" />
-                    <span className="w-0.5 rounded-full bg-[#0052cc] animate-soundwave-2" />
-                    <span className="w-0.5 rounded-full bg-[#0052cc] animate-soundwave-3" />
-                    <span className="w-0.5 rounded-full bg-[#0052cc] animate-soundwave-4" />
-                    <span className="w-0.5 rounded-full bg-[#0052cc] animate-soundwave-5" />
-                  </div>
-                </div>
+            <svg
+              viewBox="0 0 320 110"
+              className="w-full h-28 overflow-visible"
+              role="img"
+              aria-label="Biểu đồ xu hướng tăng trưởng tỷ lệ chuyển đổi"
+            >
+              <defs>
+                <linearGradient id="skyAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#0369a1" stopOpacity="0.18" />
+                  <stop offset="100%" stopColor="#0369a1" stopOpacity="0.0" />
+                </linearGradient>
+              </defs>
+              {/* Subtle Horizontal Guides */}
+              <line x1="0" y1="25" x2="320" y2="25" stroke="#e2e8f0" strokeDasharray="3 3" />
+              <line x1="0" y1="60" x2="320" y2="60" stroke="#e2e8f0" strokeDasharray="3 3" />
+              <line x1="0" y1="95" x2="320" y2="95" stroke="#e2e8f0" />
 
-                <div className="space-y-3 p-5 text-xs">
-                  <div className="max-w-[82%] rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[#0a2540] leading-relaxed">
-                    Chào anh Minh, em gọi từ bộ phận giải pháp doanh nghiệp. Em thấy bên mình vừa đăng ký tìm hiểu hệ thống tổng đài tự động cho đội ngũ 20 nhân sự kinh doanh phải không ạ?
-                  </div>
-                  <div className="ml-auto max-w-[78%] rounded-xl bg-[#0052cc] px-3.5 py-2.5 text-white leading-relaxed">
-                    Đúng rồi em, bên anh muốn triển khai nhanh trong tháng này. Chi phí trọn gói và thời gian tích hợp CRM mất bao lâu?
-                  </div>
-                  <div className="max-w-[82%] rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[#0a2540] leading-relaxed">
-                    Dạ hệ thống triển khai hoàn chỉnh trong 3 ngày làm việc và có sẵn gói dùng thử 14 ngày. Em gửi ngay bảng báo giá chi tiết kèm ưu đãi doanh nghiệp qua email cho anh nhé.
-                  </div>
-                </div>
+              {/* Area Fill */}
+              <path
+                d="M0 86 L45 78 L90 72 L135 64 L180 52 L225 46 L270 30 L320 18 L320 95 L0 95 Z"
+                fill="url(#skyAreaGrad)"
+              />
+              {/* Crisp Data Line */}
+              <path
+                d="M0 86 L45 78 L90 72 L135 64 L180 52 L225 46 L270 30 L320 18"
+                fill="none"
+                stroke="#0369a1"
+                strokeWidth="2.25"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {/* Highlighted Endpoint */}
+              <circle cx="320" cy="18" r="4" fill="#0369a1" />
+              <circle cx="320" cy="18" r="8" fill="#0369a1" fillOpacity="0.18" />
+            </svg>
 
-                <div className="grid grid-cols-3 divide-x divide-slate-100 border-t border-slate-100 bg-slate-50/60 px-5 py-3 text-xs">
-                  <div>
-                    <p className="text-[11px] text-slate-500">Mức độ quan tâm</p>
-                    <p className="font-semibold text-emerald-700">Rất cao (89/100)</p>
-                  </div>
-                  <div className="pl-4">
-                    <p className="text-[11px] text-slate-500">Cảm xúc khách hàng</p>
-                    <p className="font-semibold text-[#0a2540]">Tích cực</p>
-                  </div>
-                  <div className="pl-4">
-                    <p className="text-[11px] text-slate-500">Hành động tiếp theo</p>
-                    <p className="font-semibold text-[#0052cc]">Gửi báo giá tự động</p>
-                  </div>
-                </div>
+            <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+              <span>Tuần 1</span>
+              <span>Tuần 2</span>
+              <span>Tuần 3</span>
+              <span>Tuần 4</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Row 2: Asymmetric 5 / 7 Architectural Split */}
+      <div className="grid grid-cols-1 divide-y divide-slate-200/80 lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+        {/* Left 5 Cols: Interactive Human-in-the-Loop Quote Approval Slip */}
+        <div className="lg:col-span-5 p-6 sm:p-10 flex flex-col justify-between bg-[#f8fafc]/60 space-y-6">
+          <div className="space-y-1.5">
+            <h3 className="text-xl font-bold tracking-tight text-[#0f172a]">
+              Phê duyệt báo giá có kiểm soát
+            </h3>
+            <p className="text-sm leading-relaxed text-slate-600">
+              Khi khách hàng đề xuất chiết khấu vượt hạn mức, hệ thống tự động lập phiếu trình quản lý duyệt chỉ với một lần bấm.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-xs font-semibold text-slate-500">QT-2026-084</span>
+              <span
+                className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                  quoteStatus === 'approved'
+                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    : quoteStatus === 'rejected'
+                      ? 'bg-red-50 text-red-700 border border-red-200'
+                      : 'bg-amber-50 text-amber-700 border border-amber-200'
+                }`}
+              >
+                {quoteStatus === 'approved'
+                  ? 'Đã phê duyệt'
+                  : quoteStatus === 'rejected'
+                    ? 'Đã từ chối'
+                    : 'Chờ quản lý duyệt'}
+              </span>
+            </div>
+
+            <div className="space-y-2 border-y border-slate-100 py-3 text-xs">
+              <div className="flex justify-between">
+                <span className="text-slate-500">Doanh nghiệp</span>
+                <span className="font-semibold text-[#0f172a]">An Phát Logistics</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Gói đề xuất</span>
+                <span className="font-medium text-[#0f172a]">Enterprise · 12 tháng</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Chiết khấu đề nghị</span>
+                <span className="font-semibold text-[#0369a1]">12%</span>
+              </div>
+              <div className="flex justify-between pt-1">
+                <span className="font-medium text-slate-700">Tổng giá trị</span>
+                <span className="font-mono text-sm font-bold text-[#0f172a] tabular-nums">
+                  52.800.000đ
+                </span>
               </div>
             </div>
-          )}
 
-          {active === 'inbound' && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-semibold text-[#0a2540]">Tiếp nhận cuộc gọi đến</p>
-                  <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-medium text-[#0052cc]">
-                    Trả lời sau 0.4 giây
-                  </span>
-                </div>
-                <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-2 text-xs">
-                  <p className="font-medium text-slate-500">Câu hỏi từ khách hàng</p>
-                  <p className="text-sm font-medium text-[#0a2540]">
-                    &ldquo;Bên mình có hỗ trợ triển khai máy chủ nội bộ và chính sách bảo hành thế nào?&rdquo;
-                  </p>
-                </div>
-                <div className="rounded-lg border border-blue-200 bg-blue-50/40 p-4 space-y-2 text-xs">
-                  <p className="font-medium text-[#0052cc]">Phản hồi từ trợ lý tổng đài</p>
-                  <p className="leading-relaxed text-[#0a2540]">
-                    Hệ thống hỗ trợ triển khai hoàn toàn độc lập trên hạ tầng nội bộ doanh nghiệp, mã hóa dữ liệu đầu cuối và cam kết hỗ trợ kỹ thuật 24/7 trong suốt thời gian hợp đồng.
-                  </p>
-                </div>
-              </div>
-
-              <div className="lg:col-span-5 rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-                <p className="text-sm font-semibold text-[#0a2540]">Nguồn tri thức đối chiếu</p>
-                <div className="space-y-2.5 text-xs">
-                  {[
-                    { doc: 'Chính sách triển khai On-Premise & Bảo mật', match: 'Độ khớp 97%' },
-                    { doc: 'Cam kết SLA & Hỗ trợ doanh nghiệp 24/7', match: 'Độ khớp 94%' },
-                    { doc: 'Quy trình chuyển máy sang chuyên viên cấp cao', match: 'Sẵn sàng' },
-                  ].map((src) => (
-                    <div
-                      key={src.doc}
-                      className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-2.5"
-                    >
-                      <span className="font-medium text-[#0a2540]">{src.doc}</span>
-                      <span className="shrink-0 ml-2 font-mono text-[11px] text-emerald-700">
-                        {src.match}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setQuoteStatus('approved')}
+                className="flex-1 rounded-lg bg-[#0369a1] py-2 text-xs font-semibold text-white hover:bg-[#075985] transition-colors cursor-pointer"
+              >
+                Phê duyệt
+              </button>
+              <button
+                type="button"
+                onClick={() => setQuoteStatus('rejected')}
+                className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                Từ chối
+              </button>
+              {quoteStatus !== 'pending' && (
+                <button
+                  type="button"
+                  onClick={() => setQuoteStatus('pending')}
+                  className="text-xs font-medium text-slate-400 hover:text-slate-700 px-1.5 cursor-pointer"
+                  title="Đặt lại"
+                >
+                  Đặt lại
+                </button>
+              )}
             </div>
-          )}
+          </div>
+        </div>
 
-          {active === 'orchestrator' && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-semibold text-[#0a2540]">Đề xuất báo giá chờ quản lý duyệt</p>
-                  <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 border border-amber-200">
-                    Chờ phê duyệt
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4 text-xs sm:grid-cols-4">
-                  <div>
-                    <p className="text-slate-500">Khách hàng</p>
-                    <p className="mt-0.5 font-semibold text-[#0a2540]">An Phát Logistics</p>
-                  </div>
-                  <div>
-                    <p className="text-slate-500">Gói dịch vụ</p>
-                    <p className="mt-0.5 font-semibold text-[#0a2540]">Enterprise 12 tháng</p>
-                  </div>
-                  <div>
-                    <p className="text-slate-500">Chiết khấu</p>
-                    <p className="mt-0.5 font-semibold text-[#0052cc]">12%</p>
-                  </div>
-                  <div>
-                    <p className="text-slate-500">Giá trị sau giảm</p>
-                    <p className="mt-0.5 font-semibold text-[#0a2540] tabular-nums">52.800.000đ</p>
-                  </div>
-                </div>
-                <div className="flex items-center justify-between pt-1">
-                  <span className="text-xs text-slate-500">
-                    Tự động gửi email &amp; cập nhật CRM ngay sau khi duyệt
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600">
-                      Từ chối
-                    </span>
-                    <span className="rounded-md bg-[#0052cc] px-3 py-1.5 text-xs font-medium text-white">
-                      Phê duyệt báo giá
-                    </span>
-                  </div>
-                </div>
-              </div>
+        {/* Right 7 Cols: Knowledge Grounding & Multi-Channel Operations */}
+        <div className="lg:col-span-7 p-6 sm:p-10 bg-white space-y-6">
+          <div className="space-y-1.5">
+            <h3 className="text-xl font-bold tracking-tight text-[#0f172a]">
+              Trả lời chuẩn xác từ kho tri thức nội bộ của doanh nghiệp
+            </h3>
+            <p className="max-w-xl text-sm leading-relaxed text-slate-600">
+              Mọi câu trả lời về giá bán, tồn kho, bảo hành hay điều khoản hợp đồng đều được đối chiếu trực tiếp với tài liệu chuẩn hóa, kèm phân quyền truy cập chặt chẽ theo từng vai trò.
+            </p>
+          </div>
 
-              <div className="lg:col-span-5 rounded-xl border border-slate-200 bg-white p-5 space-y-3">
-                <p className="text-sm font-semibold text-[#0a2540]">Chuỗi tác vụ tự động</p>
-                <div className="space-y-2.5 text-xs">
-                  {[
-                    { step: '1. Phân tích ngữ cảnh cuộc gọi', state: 'Hoàn tất' },
-                    { step: '2. Tính toán chiết khấu theo hạn mức', state: 'Hoàn tất' },
-                    { step: '3. Tạo phiếu duyệt cho Quản lý', state: 'Đang chờ' },
-                    { step: '4. Gửi báo giá & lên lịch chăm sóc', state: 'Tự động tiếp theo' },
-                  ].map((s) => (
-                    <div
-                      key={s.step}
-                      className="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3.5 py-2.5"
-                    >
-                      <span className="font-medium text-[#0a2540]">{s.step}</span>
-                      <span className="text-[11px] text-slate-500">{s.state}</span>
-                    </div>
-                  ))}
+          <div className="overflow-hidden rounded-xl border border-slate-200 divide-y divide-slate-200/80">
+            {[
+              {
+                channel: 'Bảng giá & Chính sách chiết khấu',
+                detail: 'Tự động tra cứu hạn mức giảm giá và điều kiện hợp đồng năm',
+                status: 'Đã xác thực',
+              },
+              {
+                channel: 'Danh mục sản phẩm & Tồn kho chi nhánh',
+                detail: 'Cập nhật giá niêm yết, khuyến mãi và tình trạng hàng tại Hà Nội, Đà Nẵng, TP.HCM',
+                status: 'Đồng bộ trực tiếp',
+              },
+              {
+                channel: 'Quy trình chuyển tiếp chuyên viên',
+                detail: 'Phát hiện câu hỏi nhạy cảm hoặc khiếu nại để nối máy nhân sự ngay lập tức',
+                status: 'Tự động 24/7',
+              },
+            ].map((row) => (
+              <div
+                key={row.channel}
+                className="flex flex-col gap-2 bg-white px-5 py-4 sm:flex-row sm:items-center sm:justify-between hover:bg-slate-50/70 transition-colors"
+              >
+                <div className="space-y-0.5">
+                  <p className="text-sm font-semibold text-[#0f172a]">{row.channel}</p>
+                  <p className="text-xs text-slate-500">{row.detail}</p>
                 </div>
+                <span className="inline-flex w-fit shrink-0 items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                  {row.status}
+                </span>
               </div>
-            </div>
-          )}
-
-          {active === 'analytics' && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="lg:col-span-5 grid grid-cols-2 gap-3">
-                {[
-                  { label: 'Cuộc gọi trong tuần', value: '1.284', delta: '+18%' },
-                  { label: 'Tỷ lệ kết nối', value: '74.2%', delta: '+6.4%' },
-                  { label: 'Khách hàng tiềm năng cao', value: '312', delta: '+24%' },
-                  { label: 'Thời gian phản hồi TB', value: '0.42s', delta: 'Ổn định' },
-                ].map((m) => (
-                  <div key={m.label} className="rounded-xl border border-slate-200 bg-white p-4">
-                    <p className="text-[11px] text-slate-500">{m.label}</p>
-                    <p className="mt-1.5 text-xl font-semibold text-[#0a2540] tabular-nums">{m.value}</p>
-                    <p className="mt-1 text-[11px] font-medium text-emerald-700">{m.delta}</p>
-                  </div>
-                ))}
-              </div>
-
-              <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-                <div className="flex items-center justify-between">
-                  <p className="text-sm font-semibold text-[#0a2540]">Phễu chuyển đổi khách hàng</p>
-                  <span className="text-xs text-slate-500">30 ngày gần nhất</span>
-                </div>
-                <div className="space-y-3 text-xs">
-                  {[
-                    { stage: 'Tiếp nhận đa kênh', count: '1.284', width: '100%' },
-                    { stage: 'Đã tư vấn qua Voice AI', count: '952', width: '74%' },
-                    { stage: 'Đạt chuẩn Hot Lead (≥ 75đ)', count: '312', width: '48%' },
-                    { stage: 'Đã duyệt báo giá & Chốt đơn', count: '118', width: '28%' },
-                  ].map((row) => (
-                    <div key={row.stage} className="space-y-1">
-                      <div className="flex items-center justify-between">
-                        <span className="font-medium text-[#0a2540]">{row.stage}</span>
-                        <span className="font-mono text-slate-600 tabular-nums">{row.count}</span>
-                      </div>
-                      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                        <div
-                          className="h-full rounded-full bg-[#0052cc]"
-                          style={{ width: row.width }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
+            ))}
+          </div>
         </div>
       </div>
     </div>

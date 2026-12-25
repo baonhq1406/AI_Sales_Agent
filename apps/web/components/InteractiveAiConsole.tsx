@@ -301,8 +301,8 @@ export default function InteractiveAiConsole() {
                 <div
                   className={`max-w-[85%] rounded-lg px-3.5 py-2.5 text-[13px] leading-relaxed ${
                     msg.role === 'user'
-                      ? 'bg-[#0052cc] text-white'
-                      : 'border border-slate-200 bg-slate-50 text-[#0a2540]'
+                      ? 'bg-[#0369a1] text-white'
+                      : 'border border-slate-200 bg-slate-50 text-[#0f172a]'
                   }`}
                 >
                   {msg.text}
@@ -375,7 +375,7 @@ export default function InteractiveAiConsole() {
             <button
               type="submit"
               disabled={isLoading || !inputText.trim()}
-              className="h-9 rounded-md bg-[#0052cc] px-4 text-xs font-medium text-white hover:bg-[#0747a6] transition-colors disabled:opacity-40"
+              className="h-9 rounded-md bg-[#0369a1] px-4 text-xs font-semibold text-white hover:bg-[#075985] transition-colors disabled:opacity-40 cursor-pointer"
             >
               Gửi
             </button>
@@ -410,7 +410,7 @@ export default function InteractiveAiConsole() {
               type="button"
               onClick={handleRunAgent}
               disabled={agentLoading || !agentInput.trim()}
-              className="rounded-md bg-[#0052cc] px-4 py-2 text-xs font-medium text-white hover:bg-[#0747a6] transition-colors disabled:opacity-40"
+              className="rounded-md bg-[#0369a1] px-4 py-2 text-xs font-semibold text-white hover:bg-[#075985] transition-colors disabled:opacity-40 cursor-pointer"
             >
               {agentLoading ? 'Đang thực thi...' : 'Chạy Agent'}
             </button>
