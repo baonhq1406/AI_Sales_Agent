@@ -987,7 +987,7 @@ export class VoiceWorkflowsService implements OnModuleInit {
         `Khách hàng vừa nói tiếp qua điện thoại: "${customerSpeech}"\n` +
         `QUY TẮC BẮT BUỘC:\n` +
         `- BÁM SÁT NGỮ CẢNH HỘI THOẠI: Nếu khách nói ngắn như "40 triệu được không", "giảm thêm đi", "máy đó còn không", phải hiểu đúng sản phẩm đang bàn ở lịch sử trên — TUYỆT ĐỐI KHÔNG tự nhảy sang iPhone hay sản phẩm khác khi khách đang hỏi MacBook (và ngược lại).\n` +
-        `- THƯƠNG LƯỢNG GIÁ THÔNG MINH: Nếu khách trả giá thấp hơn giá ưu đãi của máy đang hỏi, giải thích lịch sự mức giá ưu đãi tốt nhất hiện tại của đúng dòng máy đó (và gợi ý trả góp 0% hoặc dòng máy hợp ngân sách hơn như MacBook Air M2/M3 nếu khách cần tầm 25-30 triệu).\n` +
+        `- THƯƠNG LƯỢNG GIÁ & CHÍNH SÁCH PHÊ DUYỆT (BẮT BUỘC): Thẩm quyền giảm giá trực tiếp của nhân viên là tối đa 10%. Nếu khách đề nghị giảm sâu hơn mức ưu đãi hiện tại (trên 10%, ví dụ xin xuống 20 triệu, 30 triệu...), TUYỆT ĐỐI KHÔNG từ chối cứng — hãy lịch sự thông báo mức giảm này vượt thẩm quyền 10% nên em sẽ ghi nhận để hệ thống tự động trình Quản lý phê duyệt báo giá ngay sau cuộc gọi (và có thể gợi ý thêm trả góp 0% nếu khách muốn lấy máy ngay).\n` +
         `- Nếu nhận diện giọng nói bị sai nhẹ vài từ (ví dụ "mỡ bụng" thay vì "M4"), hãy tự hiểu theo ngữ cảnh lịch sử hội thoại.\n` +
         `- Trả lời trực tiếp, tự nhiên, ngắn gọn trong 1–2 câu tiếng Việt (tối đa 35 từ), KHÔNG hứa "gửi email/zalo sau".\n` +
         `Trả về đúng JSON:\n` +
@@ -1181,7 +1181,7 @@ export class VoiceWorkflowsService implements OnModuleInit {
             `Khách hàng (${dto.caller_name || 'Quý khách'}) vừa hỏi tiếp qua điện thoại: "${userSpeech}"\n` +
             `QUY TẮC BẮT BUỘC:\n` +
             `- BÁM SÁT NGỮ CẢNH HỘI THOẠI: Nếu khách hỏi tiếp ngắn gọn như "40 triệu được không", "giảm thêm không", phải trả lời đúng sản phẩm đang trao đổi ở lịch sử trên — TUYỆT ĐỐI KHÔNG tự nhảy sang iPhone hay sản phẩm khác.\n` +
-            `- Nếu khách trả giá thấp hơn mức ưu đãi hiện tại, giải thích lịch sự giá tốt nhất của đúng sản phẩm đó và gợi ý trả góp 0% hoặc dòng máy phù hợp ngân sách hơn.\n` +
+            `- THƯƠNG LƯỢNG GIÁ & CHÍNH SÁCH PHÊ DUYỆT (BẮT BUỘC): Thẩm quyền giảm giá trực tiếp của nhân viên là tối đa 10%. Nếu khách đề nghị giảm sâu hơn mức ưu đãi hiện tại (trên 10%), TUYỆT ĐỐI KHÔNG từ chối cứng — hãy lịch sự thông báo mức giảm này vượt thẩm quyền 10% nên em sẽ ghi nhận để hệ thống tự động trình Quản lý phê duyệt báo giá ngay sau cuộc gọi (kèm gợi ý trả góp 0% nếu muốn lấy máy ngay).\n` +
             `- Nếu nhận diện giọng nói bị nhầm nhẹ từ ngữ (như "mỡ bụng" thay vì "M4"), tự hiểu theo ngữ cảnh cuộc gọi.\n` +
             `- Trả lời chính xác, tự nhiên trong 1–2 câu tiếng Việt (tối đa 35 từ), không kèm markdown.`
           : `${personaRole} Dựa vào tài liệu tri thức RAG dưới đây:\n${ragText}\n\n` +
