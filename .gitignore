@@ -32,3 +32,5 @@ voices/rvc_cache/
 
 assets/
 test_rvc_pipeline.py
+
+.n8n-local/

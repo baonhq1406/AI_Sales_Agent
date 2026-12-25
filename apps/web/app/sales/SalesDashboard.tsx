@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import CustomerList from './CustomerList';
 import ApprovalList from './ApprovalList';
+import { NextBestActions, FollowupsAndRetention } from './SalesActions';
 import CallLogList from './CallLogList';
 import WorkflowConsole from './WorkflowConsole';
 import OcrScanner from './OcrScanner';
@@ -29,7 +30,7 @@ export default function SalesDashboard({
   const [approvalCount, setApprovalCount] = useState<number | null>(null);
   const [callCount, setCallCount] = useState<number | null>(null);
 
-  const [activeTab, setActiveTab] = useState<'workflows' | 'leads' | 'calls' | 'approvals' | 'knowledge' | 'ocr' | 'competitors' | 'translate' | 'revenue' | 'meetings'>('workflows');
+  const [activeTab, setActiveTab] = useState<'workflows' | 'leads' | 'calls' | 'approvals' | 'knowledge' | 'ocr' | 'competitors' | 'translate' | 'revenue' | 'meetings' | 'retention'>('workflows');
 
   const tabs = [
     {
@@ -94,6 +95,13 @@ export default function SalesDashboard({
       icon: '📊',
       count: 'WF-13..16',
       gradient: 'from-amber-500 to-orange-600',
+    },
+    {
+      id: 'retention' as const,
+      title: 'Đề xuất AI & Chăm sóc khách hàng',
+      icon: '💬',
+      count: 'WF-21..23',
+      gradient: 'from-indigo-600 to-emerald-600',
     },
     {
       id: 'meetings' as const,
@@ -189,6 +197,11 @@ export default function SalesDashboard({
 
       <div className={activeTab === 'revenue' ? 'block animate-tab-pane' : 'hidden'}>
         <RevenueOpsStudio />
+      </div>
+
+      <div className={activeTab === 'retention' ? 'block animate-tab-pane' : 'hidden'}>
+        <NextBestActions />
+        <FollowupsAndRetention refreshKey={approvalCount} />
       </div>
 
       <div className={activeTab === 'meetings' ? 'block animate-tab-pane' : 'hidden'}>

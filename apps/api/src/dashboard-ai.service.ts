@@ -1,3 +1,4 @@
+import { requestAi } from './ai-request';
 import { Injectable } from '@nestjs/common';
 import { DashboardService } from './dashboard.service';
 
@@ -29,6 +30,7 @@ export class DashboardAiService {
       'Không sử dụng bảng Markdown.';
 
     // Ưu tiên 1: Gemini Flash (chỉ truyền Text siêu tiết kiệm token)
+    const groqKeyConfigured = Boolean(process.env.GROQ_API_KEY?.trim());
     const geminiKey = process.env.GEMINI_API_KEY?.trim();
     const geminiModel =
       process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite';
@@ -51,7 +53,7 @@ export class DashboardAiService {
                 },
               ],
             }),
-            signal: AbortSignal.timeout(25000),
+            signal: AbortSignal.timeout(groqKeyConfigured ? 8000 : 25000),
           },
         );
         if (res.ok) {
@@ -78,34 +80,19 @@ export class DashboardAiService {
     const groqKey = process.env.GROQ_API_KEY?.trim();
     if (groqKey) {
       try {
-        const response = await fetch(
-          'https://api.groq.com/openai/v1/chat/completions',
-          {
-            method: 'POST',
-            headers: {
-              Authorization: `Bearer ${groqKey}`,
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              model: 'openai/gpt-oss-120b',
-              temperature: 0.3,
-              max_completion_tokens: 1500,
-              messages: [
-                { role: 'system', content: systemRule },
-                { role: 'user', content: JSON.stringify({ overview, charts }) },
-              ],
-            }),
-            signal: AbortSignal.timeout(25000),
-          },
-        );
-        if (response.ok) {
-          const result = await response.json();
-          return {
-            insights:
-              result.choices?.[0]?.message?.content ||
-              'AI chưa trả về nội dung phân tích.',
-            model: 'openai/gpt-oss-120b',
-          };
+        const model = process.env.GROQ_MODEL?.trim() || 'openai/gpt-oss-120b';
+        const result = await requestAi(groqKey, {
+          model,
+          temperature: 0.3,
+          max_completion_tokens: 1500,
+          messages: [
+            { role: 'system', content: systemRule },
+            { role: 'user', content: JSON.stringify({ overview, charts }) },
+          ],
+        });
+        const content = result.choices?.[0]?.message?.content;
+        if (typeof content === 'string' && content.trim()) {
+          return { insights: content, model };
         }
       } catch {
         // Fallback to SQL analytics below
@@ -118,7 +105,7 @@ export class DashboardAiService {
       overview.avg_lead_score !== null ? `${overview.avg_lead_score}/100` : 'Chưa có';
     const highChurn = overview.high_churn_customers ?? 0;
     const topChannel =
-      charts.interactions_by_channel?.[0]?.channel || 'voice';
+      charts.interactions_by_channel?.[0]?.channel || 'chưa có';
     const topChannelCount =
       charts.interactions_by_channel?.[0]?.total ?? 0;
 
@@ -133,7 +120,7 @@ export class DashboardAiService {
         `### Đề xuất hành động\n` +
         `- Sử dụng **Tổng đài Voice AI Outbound (WF-01)** gọi ngay cho nhóm Lead có điểm số >= 75 để chốt lịch Demo.\n` +
         `- Kích hoạt **Multi-Agent Orchestrator (WF-03)** để tự động đẩy báo giá sang hàng đợi Phê duyệt Báo giá (HITL).`,
-      model: 'postgresql-live-analytics (Chờ thêm GEMINI_API_KEY vào .env)',
+      model: 'postgresql-live-analytics (không dùng LLM)',
     };
   }
 }

@@ -2,6 +2,9 @@ import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { SalesActionsController } from './sales-actions.controller';
+import { SalesActionsService } from './sales-actions.service';
+import { ManagerGuard } from './manager.guard';
 import { DashboardAiService } from './dashboard-ai.service';
 import { DashboardController } from './dashboard.controller';
 import { DashboardService } from './dashboard.service';
@@ -30,6 +33,7 @@ import { QuotationsService } from './quotations.service';
   imports: [JwtModule.register({})],
   controllers: [
     AuthController,
+    SalesActionsController,
     HealthController,
     DashboardController,
     LeadsController,
@@ -43,6 +47,8 @@ import { QuotationsService } from './quotations.service';
   ],
   providers: [
     SaleAuthGuard,
+    SalesActionsService,
+    ManagerGuard,
     AuthService,
     DatabaseService,
     DashboardService,

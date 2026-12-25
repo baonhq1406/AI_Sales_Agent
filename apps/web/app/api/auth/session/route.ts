@@ -35,13 +35,6 @@ export async function GET(request: NextRequest) {
       user,
     });
   } catch {
-    // If backend is unreachable but token is present in cookie
-    return NextResponse.json({
-      authenticated: true,
-      user: {
-        displayName: 'Chuyên viên Bán hàng',
-        role: 'sale',
-      },
-    });
+    return NextResponse.json({ authenticated: false, user: null }, { status: 503 });
   }
 }

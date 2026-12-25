@@ -1,0 +1,181 @@
+/* Motion layer — decorative only; all data and actions remain unchanged. */
+:root {
+  --motion-ease: cubic-bezier(.22, 1, .36, 1);
+  --motion-fast: 180ms;
+}
+
+@keyframes asa-enter {
+  from { opacity: .35; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes asa-slide {
+  from { opacity: .5; transform: translateX(-10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes asa-scale {
+  from { opacity: .5; transform: scale(.975) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes asa-spin { to { transform: rotate(360deg); } }
+@keyframes asa-orbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes asa-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+@keyframes asa-glow {
+  0%, 100% { opacity: .45; transform: scale(.92); }
+  50% { opacity: .82; transform: scale(1.08); }
+}
+@keyframes asa-sweep {
+  from { transform: translateX(-105%); }
+  to { transform: translateX(250%); }
+}
+@keyframes asa-gradient {
+  0%, 100% { background-position: 0% center; }
+  50% { background-position: 100% center; }
+}
+
+/* Entrance: short, staggered transitions, no permanently hidden content. */
+.public-nav, .workspace-header { animation: asa-enter .45s var(--motion-ease) backwards; }
+.hero > div:first-child > * { animation: asa-enter .65s var(--motion-ease) backwards; }
+.hero > div:first-child > :nth-child(2) { animation-delay: 70ms; }
+.hero > div:first-child > :nth-child(3) { animation-delay: 140ms; }
+.hero > div:first-child > :nth-child(4) { animation-delay: 210ms; }
+.hero-visual { animation: asa-scale .85s var(--motion-ease) 120ms backwards; position: relative; overflow: hidden; isolation: isolate; }
+.feature-grid article { animation: asa-enter .6s var(--motion-ease) backwards; }
+.feature-grid article:nth-child(2) { animation-delay: 90ms; }
+.feature-grid article:nth-child(3) { animation-delay: 180ms; }
+.workspace-sidebar .brand, .workspace-sidebar nav a { animation: asa-slide .48s var(--motion-ease) backwards; }
+.workspace-sidebar nav a:nth-child(2) { animation-delay: 55ms; }
+.workspace-sidebar nav a:nth-child(3) { animation-delay: 110ms; }
+.workspace-sidebar nav a:nth-child(4) { animation-delay: 165ms; }
+.workspace-sidebar nav a:nth-child(5) { animation-delay: 220ms; }
+.workspace-content > .eyebrow, .workspace-content > h1, .workspace-content > p,
+.workspace-content > div > .mb-8 { animation: asa-enter .5s var(--motion-ease) backwards; }
+.metric-card { animation: asa-scale .6s var(--motion-ease) backwards; }
+.metric-card:nth-child(2) { animation-delay: 65ms; }
+.metric-card:nth-child(3) { animation-delay: 130ms; }
+.metric-card:nth-child(4) { animation-delay: 195ms; }
+.metric-card:nth-child(5) { animation-delay: 260ms; }
+.metric-card:nth-child(6) { animation-delay: 325ms; }
+.metric-card h2, .metric-card > p:last-child { font-variant-numeric: tabular-nums; }
+.metric-card .metric-icon { transition: transform .25s var(--motion-ease); }
+.metric-card:hover .metric-icon { transform: scale(1.12) rotate(-5deg); }
+.motion-result { animation: asa-enter .45s var(--motion-ease) backwards; }
+.login-story > *, .login-form-wrap > div { animation: asa-enter .65s var(--motion-ease) backwards; }
+.login-story > div { animation-delay: 100ms; }
+.login-form-wrap > div { animation-delay: 120ms; }
+
+/* AI hero: bounded motion, glowing core and orbiting points. */
+.hero h1 em {
+  background: linear-gradient(100deg,#4338ca,#7c3aed,#2563eb,#4338ca);
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: asa-gradient 4.8s ease-in-out 1 both;
+}
+.visual-orbit { position: relative; min-height: 290px; isolation: isolate; }
+.visual-orbit > .motion-core {
+  position: relative;
+  z-index: 2;
+  animation: asa-float 2.4s ease-in-out 2;
+}
+.visual-orbit::before {
+  content: "";
+  position: absolute;
+  width: min(72%, 255px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle,#818cf84d,transparent 68%);
+  pointer-events: none;
+  animation: asa-glow 2.4s ease-in-out 2;
+}
+.visual-orbit > .motion-orbit {
+  position: absolute;
+  width: min(72%, 235px);
+  height: auto;
+  aspect-ratio: 1;
+  border: 1px dashed #a5b4fc80;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
+  animation: asa-orbit 4.8s linear 1;
+}
+.motion-orbit::before, .motion-orbit::after {
+  content: "";
+  position: absolute;
+  width: 11px; height: 11px; border-radius: 50%;
+  background: #c4b5fd;
+  box-shadow: 0 0 16px 4px #a78bfa80;
+  top: 10%; left: 16%;
+}
+.motion-orbit::after { background: #67e8f9; box-shadow: 0 0 16px 4px #22d3ee70; top: auto; left: auto; bottom: 10%; right: 16%; }
+.visual-orbit > .motion-orbit-inner { width: min(54%, 170px); border-style: solid; border-color: #818cf855; animation-direction: reverse; }
+.visual-orbit > .motion-orbit-inner::before { width: 7px; height: 7px; background: #fff; }
+.visual-orbit > .motion-orbit-inner::after { display: none; }
+.visual-bottom > span { animation: asa-enter .6s var(--motion-ease) backwards; }
+.visual-bottom > span:nth-child(2) { animation-delay: 120ms; }
+.visual-bottom > span:nth-child(3) { animation-delay: 240ms; }
+
+/* Micro-interactions: hover only on pointing devices, no layout jumps. */
+.primary-link, .secondary-link, .workspace button, .login-form-wrap button,
+.motion-submit, .feature-grid article, .metric-card, .motion-chart,
+.workspace-content article, .workspace-sidebar nav a {
+  transition: transform var(--motion-fast) var(--motion-ease), box-shadow var(--motion-fast) ease, background-color var(--motion-fast) ease, border-color var(--motion-fast) ease;
+}
+@media (hover: hover) {
+  .primary-link:hover, .secondary-link:hover, .workspace button:not(:disabled):hover, .login-form-wrap button:not(:disabled):hover, .motion-submit:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 7px 18px #4f46e52b; }
+  .feature-grid article:hover, .metric-card:hover, .motion-chart:hover { transform: translateY(-4px); box-shadow: 0 14px 40px #17255412 !important; border-color: #c7d2fe !important; }
+  .workspace-content article:hover { border-color: #c7d2fe; box-shadow: 0 6px 16px #1725540b; }
+  .workspace-sidebar nav a:hover { transform: translateX(3px); }
+}
+.primary-link:active, .secondary-link:active, .workspace button:not(:disabled):active, .login-form-wrap button:not(:disabled):active, .motion-submit:not(:disabled):active { transform: scale(.98); }
+.workspace-content [id] { scroll-margin-top: 24px; }
+html { scroll-behavior: smooth; }
+
+/* Real loading states only: don't animate ordinary disabled actions. */
+.motion-busy { display: inline-flex; align-items: center; justify-content: center; gap: 9px; }
+.motion-busy::before, .motion-loading-text::before {
+  content: "";
+  display: inline-block;
+  width: 15px; height: 15px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  flex-shrink: 0;
+  vertical-align: -2px;
+  animation: asa-spin .75s linear infinite;
+}
+.motion-loading-text { color: #64748b; }
+.motion-loading-text::before { margin-right: 8px; color: #6366f1; }
+.motion-skeleton-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,230px),1fr)); gap: 20px; }
+.motion-skeleton {
+  background: white; border: 1px solid var(--line); border-radius: 16px;
+  min-height: 154px; padding: 24px; position: relative; overflow: hidden;
+}
+.motion-skeleton div { height: 12px; border-radius: 8px; width: 70%; background: #e8ecf4; margin-bottom: 15px; }
+.motion-skeleton div:first-child { width: 38px; height: 38px; margin-bottom: 18px; }
+.motion-skeleton div:last-child { width: 40%; height: 20px; }
+.motion-skeleton::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg,transparent,#ffffffb5,transparent); animation: asa-sweep 1.5s ease-in-out infinite; pointer-events: none; }
+.motion-chart { border: 1px solid var(--line); animation: asa-scale .65s var(--motion-ease) backwards; }
+.motion-chart:nth-child(2) { animation-delay: 100ms; }
+.ai-panel.motion-processing { border-color: #a5b4fc !important; box-shadow: 0 0 0 3px #e0e7ff !important; }
+.motion-result[role="alert"] { animation-duration: 220ms; }
+
+@media (max-width: 480px) {
+  .visual-orbit { min-height: 230px; }
+  .visual-orbit > .motion-core { width: 78px; height: 78px; font-size: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .primary-link:hover, .secondary-link:hover, .workspace button:hover, .login-form-wrap button:hover,
+  .motion-submit:hover, .feature-grid article:hover, .metric-card:hover, .motion-chart:hover,
+  .workspace-sidebar nav a:hover, .metric-card:hover .metric-icon { transform: none !important; }
+  .motion-busy::before, .motion-loading-text::before { border-right-color: currentColor; }
+}

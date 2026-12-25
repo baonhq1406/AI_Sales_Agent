@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 export default function AIInsights() {
   const [insights, setInsights] = useState('');
+  const [model, setModel] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -36,6 +37,7 @@ export default function AIInsights() {
       }
 
       setInsights(content);
+      setModel(String(result.data?.model ?? result.model ?? ''));
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Có lỗi xảy ra trong quá trình AI phân tích'
@@ -100,7 +102,7 @@ export default function AIInsights() {
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-3 py-0.5 text-xs font-bold text-indigo-800">
               <span className="h-1.5 w-1.5 rounded-full bg-indigo-600 animate-pulse" />
-              Groq Llama 3.3 70B Engine
+              Gemini / Groq / Phân tích PostgreSQL
             </span>
             <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-slate-600 border border-slate-200">
               Executive Decision Support
@@ -157,6 +159,7 @@ export default function AIInsights() {
         </div>
       )}
 
+      {model && <p className="mt-2 text-xs text-slate-500">Nguồn phân tích: {model}</p>}
       {insights && !loading && (
         <div className="mt-6 rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3.5 mb-4">

@@ -25,6 +25,8 @@ export default function DashboardPage() {
   async function loadData() {
     try {
       const res = await fetch('/api/dashboard/overview');
+      if (res.status === 401) { window.location.assign('/login'); throw new Error('Bạn cần đăng nhập'); }
+      if (res.status === 403) throw new Error('Chỉ quản lý hoặc admin được xem dashboard.');
       if (!res.ok) throw new Error('Không thể tải dữ liệu thống kê từ máy chủ');
       const result = await res.json();
       setData(result.data);
