@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getInternalApiUrl } from '@/lib/config';
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,8 +15,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const apiUrl = getInternalApiUrl();
     const response = await fetch(
-      'http://api:3000/api/v1/auth/login',
+      `${apiUrl}/auth/login`,
       {
         method: 'POST',
         headers: {
@@ -54,7 +56,15 @@ export async function POST(request: NextRequest) {
 
     res.cookies.set('sale_session', token, {
       httpOnly: true,
-      secure: process.env.SESSION_COOKIE_SECURE === 'true',
+      secure: process.env.SESSION_COOKIE_SECURE === undefined ? process.env.NODE_ENV === 'production' : process.env.SESSION_COOKIE_SECURE === 'true',
+      sameSite: 'strict',
+      path: '/',
+      maxAge: 60 * 60,
+    });
+
+    res.cookies.set('sale_logged_in', '1', {
+      httpOnly: false,
+      secure: process.env.SESSION_COOKIE_SECURE === undefined ? process.env.NODE_ENV === 'production' : process.env.SESSION_COOKIE_SECURE === 'true',
       sameSite: 'strict',
       path: '/',
       maxAge: 60 * 60,

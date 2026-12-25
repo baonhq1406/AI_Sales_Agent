@@ -1,49 +1,334 @@
 {
+  "id": "QR40Y3T5O6C462Vp",
   "name": "WF-15: CRM & OAuth Sync",
   "nodes": [
     {
       "parameters": {
-        "httpMethod": "POST",
-        "path": "crm-inbound-sync",
-        "options": {}
+        "content": "## WF-15: CRM & OAuth Bidirectional Sync (Đức)\n- **Trigger:** `POST /webhook/crm-inbound-sync` (HubSpot / Salesforce / Zoho webhook)\n- **Pipeline:** Normalize & Validate Contact → Lookup Org & Existing Lead (PostgreSQL) → **Core API Gateway Upsert (`POST /api/v1/leads` with `X-API-Key`)** → Build Audit Summary → **Core API Event Outbox (`crm.lead.synced`)** → Persist `workflow_runs` → Branch Qualified Lead: Slack Notification → Respond 200.\n- **Error Handling:** `Error Trigger` tự động ghi lỗi vào `workflow_runs`.",
+        "height": 210,
+        "width": 860,
+        "color": 4
       },
-      "name": "Webhook CRM Inbound",
-      "type": "n8n-nodes-base.webhook",
+      "id": "9c497953-745f-5260-9211-c153838820cc",
+      "name": "Note WF-15",
+      "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        0,
-        0
-      ],
-      "id": "fefe32ef-7595-4339-a5f5-1cd853a3e976",
-      "webhookId": "ef6470f6-7a8c-4700-80b3-77602fbfd5ec"
+        -260,
+        -340
+      ]
     },
     {
       "parameters": {
-        "jsCode": "const items = $input.all();\nreturn items.map(item => {\n  const body = item.json.body || item.json;\n  \n  // Tách first_name và last_name nếu CRM trả về full_name\n  const fullName = (body.full_name || body.name || '').trim();\n  const nameParts = fullName.split(' ');\n  const firstName = body.first_name || (nameParts.length > 1 ? nameParts[0] : fullName);\n  const lastName = body.last_name || (nameParts.length > 1 ? nameParts.slice(1).join(' ') : '');\n\n  return {\n    json: {\n      external_source: body.external_source || 'hubspot',\n      external_id: String(body.crm_id || body.external_id || body.id || 'EXT-' + Date.now()),\n      first_name: firstName || 'Nguyen',\n      last_name: lastName || 'Van A',\n      company_name: body.company_name || body.company || '',\n      email: body.email || '',\n      phone: body.phone || '',\n      source: 'crm_sync',\n      status: 'new'\n    }\n  };\n});"
+        "httpMethod": "POST",
+        "path": "crm-inbound-sync",
+        "responseMode": "responseNode",
+        "options": {}
       },
-      "name": "Normalize CRM Data",
+      "id": "7afbb0ca-3f90-595a-a5f1-8fe9d38f9081",
+      "name": "01 Webhook - CRM Inbound Sync",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -260,
+        0
+      ],
+      "webhookId": "wf15-crm-inbound-sync"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst body = raw.body || raw;\nconst externalSource = String(body.external_source || body.source || 'hubspot').toLowerCase().trim();\nconst externalId = String(body.crm_id || body.external_id || body.id || '').trim() || `CRM-${Date.now()}`;\nconst email = String(body.email || '').trim().toLowerCase();\nconst phone = String(body.phone || '').trim();\nconst fullName = String(body.full_name || body.name || '').trim();\nlet firstName = String(body.first_name || '').trim();\nlet lastName = String(body.last_name || '').trim();\nif (!firstName && !lastName && fullName) {\n  const parts = fullName.split(/\\s+/);\n  firstName = parts[0] || '';\n  lastName = parts.slice(1).join(' ');\n}\nconst status = String(body.status || 'new').toLowerCase().trim();\nconst uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nconst correlationId = (body.correlation_id && uuidRe.test(body.correlation_id))\n  ? body.correlation_id\n  : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n      const r = Math.random() * 16 | 0;\n      return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n    });\n\nreturn [{\n  json: {\n    is_valid: Boolean(email || phone),\n    external_source: externalSource,\n    external_id: externalId,\n    first_name: firstName || 'CRM',\n    last_name: lastName || 'Contact',\n    full_name: fullName || `${firstName} ${lastName}`.trim(),\n    company_name: String(body.company_name || body.company || 'CRM Account').trim(),\n    email,\n    phone,\n    status,\n    is_qualified: ['qualified', 'hot', 'opportunity'].includes(status),\n    correlation_id: correlationId,\n  }\n}];"
+      },
+      "id": "a91d1179-5fca-5e6e-96bc-823e15d6d373",
+      "name": "02 Code - Normalize & Validate Contact",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        224,
+        0,
         0
-      ],
-      "id": "0b0a725b-10c5-4708-9ab7-db1928d2ff40"
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "62434152-5ac3-5ed2-b6dc-fd2e2cebf03a",
+              "leftValue": "={{ $json.is_valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8d6c3352-45d9-540f-a6e9-13f8f2769ef0",
+      "name": "03 If - Has Valid Contact?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, error: \"Cần ít nhất email hoặc số điện thoại để đồng bộ CRM\" }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "fec23ef9-048b-5a5c-a8e0-399e9bb820f6",
+      "name": "04 Respond 400 - Missing Contact Info",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        200
+      ]
     },
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "INSERT INTO leads (\n  organization_id,\n  external_source,\n  external_id,\n  first_name,\n  last_name,\n  company_name,\n  email,\n  phone,\n  source,\n  status,\n  updated_at\n)\nVALUES (\n  (SELECT id FROM organizations LIMIT 1),\n  '{{ $json.external_source }}',\n  '{{ $json.external_id }}',\n  '{{ $json.first_name }}',\n  '{{ $json.last_name }}',\n  '{{ $json.company_name }}',\n  '{{ $json.email }}',\n  '{{ $json.phone }}',\n  '{{ $json.source }}',\n  '{{ $json.status }}',\n  NOW()\n)\nON CONFLICT (organization_id, external_source, external_id)\nDO UPDATE SET\n  first_name = EXCLUDED.first_name,\n  last_name = EXCLUDED.last_name,\n  company_name = EXCLUDED.company_name,\n  email = EXCLUDED.email,\n  phone = EXCLUDED.phone,\n  updated_at = NOW()\nRETURNING id, external_id, email, status;",
+        "query": "SELECT\n  o.id AS organization_id,\n  (SELECT l.id FROM leads l WHERE l.external_source = '{{ $json.external_source }}' AND l.external_id = '{{ $json.external_id }}' LIMIT 1) AS existing_lead_id\nFROM organizations o\nLIMIT 1;",
         "options": {}
       },
-      "name": "Upsert PostgreSQL",
+      "id": "d04be721-4b2d-52c4-a486-50686641103b",
+      "name": "05 Postgres - Resolve Organization & Existing Lead",
       "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.4,
+      "typeVersion": 2.5,
       "position": [
-        448,
-        0
+        480,
+        -40
       ],
-      "id": "f6eae99a-c7a3-4655-b0bc-e7f72bc1d4a7",
+      "credentials": {
+        "postgres": {
+          "id": "vSw0PDjZXtCS8QKJ",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.CORE_API_URL || \"http://api:3000/api/v1\") + \"/leads\" }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.CORE_API_KEY || \"change-this-core-api-key\" }}"
+            },
+            {
+              "name": "X-Correlation-Id",
+              "value": "={{ $('02 Code - Normalize & Validate Contact').first().json.correlation_id }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  organizationId: $json.organization_id,\n  externalSource: $('02 Code - Normalize & Validate Contact').first().json.external_source,\n  externalId: $('02 Code - Normalize & Validate Contact').first().json.external_id,\n  firstName: $('02 Code - Normalize & Validate Contact').first().json.first_name,\n  lastName: $('02 Code - Normalize & Validate Contact').first().json.last_name,\n  companyName: $('02 Code - Normalize & Validate Contact').first().json.company_name,\n  email: $('02 Code - Normalize & Validate Contact').first().json.email || undefined,\n  phone: $('02 Code - Normalize & Validate Contact').first().json.phone || undefined,\n  source: \"crm_oauth_sync\",\n  metadata: {\n    crm_status: $('02 Code - Normalize & Validate Contact').first().json.status,\n    synced_via: \"WF-15\",\n    correlation_id: $('02 Code - Normalize & Validate Contact').first().json.correlation_id\n  }\n}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "d914b617-5499-5213-96cb-3deeef2ac8d3",
+      "name": "06 Core API - Idempotent Upsert Lead",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const apiRes = $input.first().json || {};\nconst lead = apiRes.data || apiRes;\nconst norm = $('02 Code - Normalize & Validate Contact').first().json;\nconst orgInfo = $('05 Postgres - Resolve Organization & Existing Lead').first().json;\nconst syncAction = orgInfo.existing_lead_id ? 'UPDATED' : 'CREATED';\nconst persistedId = lead.id || orgInfo.existing_lead_id;\n\nreturn [{\n  json: {\n    lead_id: persistedId,\n    organization_id: orgInfo.organization_id,\n    correlation_id: norm.correlation_id,\n    sync_action: syncAction,\n    external_source: norm.external_source,\n    external_id: norm.external_id,\n    full_name: norm.full_name,\n    company_name: norm.company_name,\n    email: norm.email,\n    phone: norm.phone,\n    status: norm.status,\n    is_qualified: norm.is_qualified,\n    slack_message: `🔄 *[WF-15 CRM Sync - ${syncAction}]* Lead từ *${norm.external_source.toUpperCase()}*\n• *Khách hàng:* ${norm.full_name} (${norm.company_name})\n• *Liên hệ:* ${norm.email || norm.phone}\n• *Trạng thái CRM:* \\`${norm.status}\\` | Lead ID: \\`${persistedId}\\``,\n  }\n}];"
+      },
+      "id": "484cc19d-3ad5-548c-b884-f9efcf380d7d",
+      "name": "07 Code - Build Sync Audit & Slack Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        980,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.CORE_API_URL || \"http://api:3000/api/v1\") + \"/events\" }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.CORE_API_KEY || \"change-this-core-api-key\" }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  eventName: \"crm.lead.synced\",\n  aggregateType: \"lead\",\n  aggregateId: $json.lead_id,\n  organizationId: $json.organization_id,\n  correlationId: $json.correlation_id,\n  payload: {\n    sync_action: $json.sync_action,\n    external_source: $json.external_source,\n    external_id: $json.external_id,\n    direction: \"bidirectional\"\n  }\n}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "70bc30c7-e3ed-55d1-8d14-7c6c16b6ffc9",
+      "name": "08 Core API - Publish CRM Sync Outbox Event",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1220,
+        -40
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO workflow_runs (organization_id, workflow_key, status, correlation_id, input, output, finished_at)\nVALUES (\n  '{{ $('07 Code - Build Sync Audit & Slack Summary').first().json.organization_id }}'::uuid,\n  'WF-15',\n  'completed',\n  '{{ $('07 Code - Build Sync Audit & Slack Summary').first().json.correlation_id }}'::uuid,\n  jsonb_build_object('external_source', '{{ $('07 Code - Build Sync Audit & Slack Summary').first().json.external_source }}', 'external_id', '{{ $('07 Code - Build Sync Audit & Slack Summary').first().json.external_id }}'),\n  jsonb_build_object('lead_id', '{{ $('07 Code - Build Sync Audit & Slack Summary').first().json.lead_id }}', 'sync_action', '{{ $('07 Code - Build Sync Audit & Slack Summary').first().json.sync_action }}'),\n  NOW()\n)\nRETURNING id AS workflow_run_id;",
+        "options": {}
+      },
+      "id": "e654a17a-7a71-50f2-925e-92b7e7308b8f",
+      "name": "09 Postgres - Log CRM Sync Run",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1460,
+        -40
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "vSw0PDjZXtCS8QKJ",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b4e43258-258d-5857-8d34-305863c774c0",
+              "leftValue": "={{ $('07 Code - Build Sync Audit & Slack Summary').first().json.is_qualified }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "43a5053d-3084-561c-adc8-d262681ac88e",
+      "name": "10 If - Qualified CRM Lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1700,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0C793F15FZ",
+          "mode": "list",
+          "cachedResultName": "all-duc-w"
+        },
+        "text": "={{ $('07 Code - Build Sync Audit & Slack Summary').first().json.slack_message }}",
+        "otherOptions": {}
+      },
+      "id": "91dacbe0-a822-584a-86b1-8ea6f40adc14",
+      "name": "11 Slack - Notify Qualified CRM Lead",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1960,
+        -140
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "6dyaUdVsJrTC2SSW",
+          "name": "Slack account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({\n  success: true,\n  workflow: \"WF-15\",\n  sync_action: $('07 Code - Build Sync Audit & Slack Summary').first().json.sync_action,\n  lead_id: $('07 Code - Build Sync Audit & Slack Summary').first().json.lead_id,\n  external_source: $('07 Code - Build Sync Audit & Slack Summary').first().json.external_source,\n  external_id: $('07 Code - Build Sync Audit & Slack Summary').first().json.external_id,\n  full_name: $('07 Code - Build Sync Audit & Slack Summary').first().json.full_name,\n  company_name: $('07 Code - Build Sync Audit & Slack Summary').first().json.company_name,\n  email: $('07 Code - Build Sync Audit & Slack Summary').first().json.email,\n  outbox_event: \"crm.lead.synced\",\n  correlation_id: $('07 Code - Build Sync Audit & Slack Summary').first().json.correlation_id\n}) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "24bfaba0-4496-531b-a57c-15d94dfd92a4",
+      "name": "12 Respond 200 - Return Sync Audit",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2220,
+        -40
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "3509534d-eeae-5efc-9f3a-24a497f6f0f7",
+      "name": "Error Trigger (WF-15)",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO workflow_runs (organization_id, workflow_key, status, input, error, finished_at)\nVALUES (\n  (SELECT id FROM organizations LIMIT 1),\n  'WF-15',\n  'failed',\n  '{}'::jsonb,\n  jsonb_build_object('message', '{{ ($json.execution?.error?.message || \"Unknown workflow error\").replace(/'/g, \"''\") }}', 'node', '{{ ($json.execution?.lastNodeExecuted || \"unknown\").replace(/'/g, \"''\") }}'),\n  NOW()\n);",
+        "options": {}
+      },
+      "id": "8756857c-8da7-5f13-83f6-dfc3c3f67da8",
+      "name": "Postgres - Log Error (WF-15)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        280,
+        420
+      ],
       "credentials": {
         "postgres": {
           "id": "vSw0PDjZXtCS8QKJ",
@@ -52,24 +337,136 @@
       }
     }
   ],
-  "pinData": {},
   "connections": {
-    "Webhook CRM Inbound": {
+    "01 Webhook - CRM Inbound Sync": {
       "main": [
         [
           {
-            "node": "Normalize CRM Data",
+            "node": "02 Code - Normalize & Validate Contact",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Normalize CRM Data": {
+    "02 Code - Normalize & Validate Contact": {
       "main": [
         [
           {
-            "node": "Upsert PostgreSQL",
+            "node": "03 If - Has Valid Contact?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "03 If - Has Valid Contact?": {
+      "main": [
+        [
+          {
+            "node": "05 Postgres - Resolve Organization & Existing Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "04 Respond 400 - Missing Contact Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05 Postgres - Resolve Organization & Existing Lead": {
+      "main": [
+        [
+          {
+            "node": "06 Core API - Idempotent Upsert Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "06 Core API - Idempotent Upsert Lead": {
+      "main": [
+        [
+          {
+            "node": "07 Code - Build Sync Audit & Slack Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "07 Code - Build Sync Audit & Slack Summary": {
+      "main": [
+        [
+          {
+            "node": "08 Core API - Publish CRM Sync Outbox Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "08 Core API - Publish CRM Sync Outbox Event": {
+      "main": [
+        [
+          {
+            "node": "09 Postgres - Log CRM Sync Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "09 Postgres - Log CRM Sync Run": {
+      "main": [
+        [
+          {
+            "node": "10 If - Qualified CRM Lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10 If - Qualified CRM Lead?": {
+      "main": [
+        [
+          {
+            "node": "11 Slack - Notify Qualified CRM Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "12 Respond 200 - Return Sync Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11 Slack - Notify Qualified CRM Lead": {
+      "main": [
+        [
+          {
+            "node": "12 Respond 200 - Return Sync Audit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger (WF-15)": {
+      "main": [
+        [
+          {
+            "node": "Postgres - Log Error (WF-15)",
             "type": "main",
             "index": 0
           }
@@ -79,14 +476,6 @@
   },
   "active": true,
   "settings": {
-    "executionOrder": "v1",
-    "binaryMode": "separate"
-  },
-  "versionId": "bb962f66-0fcf-4a4f-8c94-1e6b0151ce6c",
-  "meta": {
-    "instanceId": "7f58012de9f62fb5a0eaa3bf8b4b03db0cd427a2c7e3eb139c023f8af8383bfc"
-  },
-  "nodeGroups": [],
-  "id": "QR40Y3T5O6C462Vp",
-  "tags": []
+    "executionOrder": "v1"
+  }
 }

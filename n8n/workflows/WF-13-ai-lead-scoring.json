@@ -1,6 +1,23 @@
 {
-  "name": "WF-13: AI Lead Scoring",
+  "id": "lM5OLdWJ63MQmhWg",
+  "name": "WF-13: AI Lead Scoring & Segment",
   "nodes": [
+    {
+      "parameters": {
+        "content": "## WF-13: AI Lead Scoring & Segment (Đức)\n- **Trigger:** `POST /webhook/lead-scoring` (`{ lead_id, budget?, interaction_notes? }`)\n- **Pipeline:** Validate → Fetch Lead + Interactions (PostgreSQL) → **Groq LLM BANT Scoring** (`llama-3.3-70b-versatile`) → Parse & Clamp Score → Update `leads` + `workflow_runs` → Branch `HOT/WARM`: Slack Alert + Core API Event Outbox (`lead.high_priority.scored`) → Respond 200.\n- **Error Handling:** `Error Trigger` tự động ghi lỗi vào bảng `workflow_runs`.",
+        "height": 210,
+        "width": 860,
+        "color": 4
+      },
+      "id": "85aa7365-5ab6-5cb8-b17a-e38d5ea09f61",
+      "name": "Note WF-13",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        -340
+      ]
+    },
     {
       "parameters": {
         "httpMethod": "POST",
@@ -8,64 +25,214 @@
         "responseMode": "responseNode",
         "options": {}
       },
+      "id": "e362fe46-7bc2-5e0d-bafc-5e9e42fbd7e9",
+      "name": "01 Webhook - Lead Score Trigger",
       "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2.1,
+      "typeVersion": 2,
       "position": [
-        -512,
-        -64
+        -260,
+        0
       ],
-      "id": "7c437f0a-dbb3-4157-86db-534ea1ccd70b",
-      "name": "Webhook",
-      "webhookId": "1858c33c-b8d3-4262-b0b1-38b27fd48a37"
+      "webhookId": "wf13-lead-scoring"
     },
     {
       "parameters": {
-        "operation": "executeQuery",
-        "query": "SELECT id, first_name, last_name, email, company_name, metadata \nFROM leads \nWHERE id = '{{ $json.body.lead_id }}';",
-        "options": {}
+        "jsCode": "const raw = $input.first().json;\nconst body = raw.body || raw;\nconst leadId = typeof (body.lead_id || body.id) === 'string' ? (body.lead_id || body.id).trim() : '';\nconst uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nconst correlationId = (body.correlation_id && uuidRe.test(body.correlation_id))\n  ? body.correlation_id\n  : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n      const r = Math.random() * 16 | 0;\n      return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n    });\n\nreturn [{\n  json: {\n    is_valid: uuidRe.test(leadId),\n    lead_id: leadId,\n    correlation_id: correlationId,\n    override_budget: Number(body.budget) || null,\n    override_notes: String(body.interaction_notes || '').trim(),\n  }\n}];"
       },
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.7,
-      "position": [
-        -256,
-        -48
-      ],
-      "id": "e5a95c66-3ebd-4636-bf97-323de986bb54",
-      "name": "Execute a SQL query",
-      "credentials": {
-        "postgres": {
-          "id": "vSw0PDjZXtCS8QKJ",
-          "name": "Postgres account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "jsCode": "const lead = $input.first().json;\nconst metadata = lead.metadata || {};\n\n// Đọc ghi chú và ngân sách từ DB (hoặc lấy từ payload webhook nếu có truyền đè)\nconst notes = metadata.notes || $('Webhook').first().json.body?.interaction_notes || '';\nconst budget = metadata.budget || $('Webhook').first().json.body?.budget || 0;\n\nlet score = 40; // Điểm cơ sở\nlet reasons = [];\n\n// 1. Tiêu chí Ngân sách (Budget)\nif (budget >= 10000) {\n  score += 30;\n  reasons.push(\"Ngân sách cao (>= $10,000)\");\n} else if (budget >= 3000) {\n  score += 15;\n  reasons.push(\"Ngân sách trung bình\");\n}\n\n// 2. Tiêu chí Mức độ cấp thiết / Nhu cầu (Need & Timeline)\nif (/gấp|enterprise|báo giá|triển khai ngay/i.test(notes)) {\n  score += 25;\n  reasons.push(\"Nhu cầu cấp thiết và quan tâm gói Enterprise\");\n}\n\n// 3. Tiêu chí Email doanh nghiệp (Authority)\nif (lead.email && !/@(gmail|yahoo|hotmail)\\.com$/i.test(lead.email)) {\n  score += 10;\n  reasons.push(\"Sử dụng email doanh nghiệp xác thực\");\n}\n\n// Giới hạn điểm 0 - 100\nscore = Math.min(100, Math.max(0, score));\n\n// Phân loại Tier\nlet tier = 'COLD';\nif (score >= 80) tier = 'HOT';\nelse if (score >= 50) tier = 'WARM';\n\nreturn [{\n  json: {\n    lead_id: lead.id,\n    lead_name: `${lead.first_name || ''} ${lead.last_name || ''}`.trim(),\n    score: score,\n    tier: tier,\n    reasoning: reasons.join(\"; \") || \"Chưa có đủ tín hiệu tương tác\"\n  }\n}];"
-      },
+      "id": "dac68601-8c3e-5d9d-a776-41eca1456dc3",
+      "name": "02 Code - Validate & Normalize Input",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -48,
-        -64
-      ],
-      "id": "c0e34bf5-781a-41e7-8c3a-a9f0d8ac84ef",
-      "name": "Code in JavaScript"
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "760116e0-059e-51f3-8478-3422b2470ab0",
+              "leftValue": "={{ $json.is_valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3ea8f81e-3018-5a02-a5ea-c86a43ed3d93",
+      "name": "03 If - Valid Payload?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, error: \"lead_id (UUID) không hợp lệ\" }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "cb8003dd-7ae3-5e3e-8646-714386bf3de7",
+      "name": "04 Respond 400 - Invalid Payload",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        200
+      ]
     },
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "UPDATE leads \nSET \n  score = {{ $json.score }},\n  metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object(\n    'tier', '{{ $json.tier }}',\n    'ai_reasoning', '{{ $json.reasoning }}',\n    'scored_at', NOW()\n  ),\n  updated_at = NOW()\nWHERE id = '{{ $json.lead_id }}'\nRETURNING id, first_name, last_name, email, score, metadata;",
+        "query": "SELECT\n  l.id, l.organization_id, l.first_name, l.last_name, l.email, l.company_name, l.phone, l.status, l.source, l.metadata,\n  (SELECT COUNT(*)::int FROM interactions i WHERE i.lead_id = l.id) AS interaction_count\nFROM leads l\nWHERE l.id = '{{ $json.lead_id }}'::uuid\nLIMIT 1;",
         "options": {}
       },
+      "id": "a1fd77fe-a4a5-5730-a3be-e9fa7d693be0",
+      "name": "05 Postgres - Fetch Lead & History",
       "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.7,
+      "typeVersion": 2.5,
       "position": [
-        208,
+        480,
+        -40
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "vSw0PDjZXtCS8QKJ",
+          "name": "Postgres account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fd69352f-d9af-5f7f-90ab-7987873a0163",
+              "leftValue": "={{ Boolean($json.id) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4dd7c8d3-ee6b-5f15-a38c-221416e5a6ca",
+      "name": "06 If - Lead Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, error: \"Không tìm thấy Lead trong PostgreSQL\" }) }}",
+        "options": {
+          "responseCode": 404
+        }
+      },
+      "id": "cf36d61a-354b-5e92-886e-3b1bf68a671f",
+      "name": "07 Respond 404 - Lead Not Found",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ \"Bearer \" + ($env.GROQ_API_KEY || \"\") }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  model: \"openai/gpt-oss-20b\",\n  temperature: 0.2,\n  response_format: { type: \"json_object\" },\n  messages: [\n    {\n      role: \"system\",\n      content: \"Bạn là chuyên gia AI Lead Scoring B2B theo mô hình BANT. Trả về JSON đúng schema: {\\\"score\\\": number(0-100), \\\"tier\\\": \\\"HOT|WARM|COLD\\\", \\\"tags\\\": [string], \\\"reasons\\\": [string], \\\"recommended_action\\\": string}.\"\n    },\n    {\n      role: \"user\",\n      content: \"Khách hàng: \" + ($json.first_name || \"\") + \" \" + ($json.last_name || \"\") + \" | Công ty: \" + ($json.company_name || \"N/A\") + \" | Email: \" + ($json.email || \"N/A\") + \" | SĐT: \" + ($json.phone || \"N/A\") + \" | Số tương tác: \" + ($json.interaction_count || 0) + \" | Ngân sách: \" + ($('02 Code - Validate & Normalize Input').first().json.override_budget || \"Chưa rõ\") + \" | Ghi chú: \" + ($('02 Code - Validate & Normalize Input').first().json.override_notes || \"Không có\")\n    }\n  ]\n}) }}",
+        "options": {
+          "timeout": 25000
+        }
+      },
+      "id": "f267f270-57b4-53c7-aab7-2b0700cf1f36",
+      "name": "08 HTTP Request - Groq LLM BANT Scoring",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
         -80
       ],
-      "id": "c34b5fa5-7590-4271-b4df-7eefc373f035",
-      "name": "Execute a SQL query1",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const llmRes = $input.first().json || {};\nconst lead = $('05 Postgres - Fetch Lead & History').first().json;\nconst req = $('02 Code - Validate & Normalize Input').first().json;\n\nlet parsed = null;\nlet aiModel = 'groq-openai-gpt-oss-20b';\ntry {\n  const content = llmRes?.choices?.[0]?.message?.content;\n  if (content) parsed = JSON.parse(content);\n} catch (e) {\n  parsed = null;\n}\n\nlet score = parsed ? Number(parsed.score) : NaN;\nif (Number.isNaN(score)) {\n  aiModel = 'bant-deterministic-fallback';\n  score = 45 + (req.override_budget >= 30000000 ? 25 : req.override_budget > 0 ? 15 : 0) + (lead.phone ? 10 : 0) + (lead.email ? 10 : 0);\n}\nscore = Math.max(0, Math.min(100, Math.round(score)));\nconst tier = (parsed && ['HOT', 'WARM', 'COLD'].includes(String(parsed.tier).toUpperCase()))\n  ? String(parsed.tier).toUpperCase()\n  : (score >= 80 ? 'HOT' : score >= 55 ? 'WARM' : 'COLD');\n\nconst tags = Array.isArray(parsed?.tags) && parsed.tags.length > 0 ? parsed.tags : [tier, 'B2B_Lead'];\nconst reasons = Array.isArray(parsed?.reasons) && parsed.reasons.length > 0 ? parsed.reasons : ['Đánh giá BANT tự động từ dữ liệu CRM và ghi chú tương tác'];\nconst recommendedAction = String(parsed?.recommended_action || (tier === 'HOT' ? 'Liên hệ tư vấn và gửi báo giá trong 2 giờ.' : 'Tiếp tục nuôi dưỡng qua email và gọi lại sau 2 ngày.'));\nconst leadName = [lead.first_name, lead.last_name].filter(Boolean).join(' ') || lead.email || 'Khách hàng';\nconst isHighPriority = tier === 'HOT' || tier === 'WARM';\n\nconst slackText = `🎯 *[WF-13 AI Lead Scoring]* Khách hàng ưu tiên *${tier}*\n• *Khách hàng:* ${leadName} (${lead.company_name || 'N/A'})\n• *Điểm AI:* *${score}/100* (Model: \\`${aiModel}\\`)\n• *Tags:* ${tags.join(', ')}\n• *Đề xuất:* ${recommendedAction}`;\n\nreturn [{\n  json: {\n    lead_id: lead.id,\n    organization_id: lead.organization_id,\n    correlation_id: req.correlation_id,\n    lead_name: leadName,\n    company_name: lead.company_name || 'N/A',\n    email: lead.email || '',\n    final_score: score,\n    tier,\n    tags,\n    reasons,\n    recommended_action: recommendedAction,\n    ai_model: aiModel,\n    is_high_priority: isHighPriority,\n    slack_message: slackText,\n    safe_action: recommendedAction.replace(/'/g, \"''\"),\n    safe_tags: JSON.stringify(tags).replace(/'/g, \"''\"),\n    safe_reasons: JSON.stringify(reasons).replace(/'/g, \"''\"),\n  }\n}];"
+      },
+      "id": "3032f68e-aaf4-58f7-90e7-c64ede0ae2b5",
+      "name": "09 Code - Parse AI Score & Format Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH upd AS (\n  UPDATE leads\n  SET score = {{ $json.final_score }},\n      metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object(\n        'tier', '{{ $json.tier }}',\n        'tags', '{{ $json.safe_tags }}'::jsonb,\n        'reasons', '{{ $json.safe_reasons }}'::jsonb,\n        'recommended_action', '{{ $json.safe_action }}',\n        'ai_model', '{{ $json.ai_model }}',\n        'scored_at', NOW()\n      ),\n      updated_at = NOW()\n  WHERE id = '{{ $json.lead_id }}'::uuid\n  RETURNING id, score\n)\nINSERT INTO workflow_runs (organization_id, workflow_key, status, correlation_id, input, output, finished_at)\nVALUES (\n  '{{ $json.organization_id }}'::uuid,\n  'WF-13',\n  'completed',\n  '{{ $json.correlation_id }}'::uuid,\n  jsonb_build_object('lead_id', '{{ $json.lead_id }}'),\n  jsonb_build_object('final_score', {{ $json.final_score }}, 'tier', '{{ $json.tier }}', 'ai_model', '{{ $json.ai_model }}'),\n  NOW()\n)\nRETURNING id AS workflow_run_id;",
+        "options": {}
+      },
+      "id": "27289d6c-5e25-5543-b3da-ee5015392e6f",
+      "name": "10 Postgres - Update Lead Score & Log Run",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1440,
+        -80
+      ],
       "credentials": {
         "postgres": {
           "id": "vSw0PDjZXtCS8QKJ",
@@ -75,60 +242,298 @@
     },
     {
       "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d8a9cad5-74f1-5abc-9511-608554a97abd",
+              "leftValue": "={{ $('09 Code - Parse AI Score & Format Alert').first().json.is_high_priority }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1e932e29-361f-5559-a17d-6b8919453aaa",
+      "name": "11 If - High Priority (HOT/WARM)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0C793F15FZ",
+          "mode": "list",
+          "cachedResultName": "all-duc-w"
+        },
+        "text": "={{ $('09 Code - Parse AI Score & Format Alert').first().json.slack_message }}",
+        "otherOptions": {}
+      },
+      "id": "2daf6c9c-3fec-5970-b14d-7bef47f7ca8b",
+      "name": "12 Slack - Alert Sales Team",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1940,
+        -180
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "6dyaUdVsJrTC2SSW",
+          "name": "Slack account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.CORE_API_URL || \"http://api:3000/api/v1\") + \"/events\" }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.CORE_API_KEY || \"change-this-core-api-key\" }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  eventName: \"lead.high_priority.scored\",\n  aggregateType: \"lead\",\n  aggregateId: $('09 Code - Parse AI Score & Format Alert').first().json.lead_id,\n  organizationId: $('09 Code - Parse AI Score & Format Alert').first().json.organization_id,\n  correlationId: $('09 Code - Parse AI Score & Format Alert').first().json.correlation_id,\n  payload: {\n    score: $('09 Code - Parse AI Score & Format Alert').first().json.final_score,\n    tier: $('09 Code - Parse AI Score & Format Alert').first().json.tier,\n    recommended_action: $('09 Code - Parse AI Score & Format Alert').first().json.recommended_action\n  }\n}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "ce12075a-043b-5813-b85e-e7a84e8554e6",
+      "name": "13 Core API - Publish Hot Lead Event",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2180,
+        -180
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({\n  success: true,\n  workflow: \"WF-13\",\n  lead_id: $('09 Code - Parse AI Score & Format Alert').first().json.lead_id,\n  lead_name: $('09 Code - Parse AI Score & Format Alert').first().json.lead_name,\n  company_name: $('09 Code - Parse AI Score & Format Alert').first().json.company_name,\n  final_score: $('09 Code - Parse AI Score & Format Alert').first().json.final_score,\n  tier: $('09 Code - Parse AI Score & Format Alert').first().json.tier,\n  tags: $('09 Code - Parse AI Score & Format Alert').first().json.tags,\n  reasons: $('09 Code - Parse AI Score & Format Alert').first().json.reasons,\n  recommended_action: $('09 Code - Parse AI Score & Format Alert').first().json.recommended_action,\n  ai_model: $('09 Code - Parse AI Score & Format Alert').first().json.ai_model,\n  high_priority_notified: $('09 Code - Parse AI Score & Format Alert').first().json.is_high_priority,\n  correlation_id: $('09 Code - Parse AI Score & Format Alert').first().json.correlation_id\n}) }}",
         "options": {
           "responseCode": 200
         }
       },
+      "id": "ef60dafb-81eb-57a5-89a3-63ab46306190",
+      "name": "14 Respond 200 - Return AI Score",
       "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.5,
+      "typeVersion": 1.1,
       "position": [
-        384,
-        -32
+        2440,
+        -60
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "de3427a2-416f-594e-a47e-94ccbd008298",
+      "name": "Error Trigger (WF-13)",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO workflow_runs (organization_id, workflow_key, status, input, error, finished_at)\nVALUES (\n  (SELECT id FROM organizations LIMIT 1),\n  'WF-13',\n  'failed',\n  '{}'::jsonb,\n  jsonb_build_object('message', '{{ ($json.execution?.error?.message || \"Unknown workflow error\").replace(/'/g, \"''\") }}', 'node', '{{ ($json.execution?.lastNodeExecuted || \"unknown\").replace(/'/g, \"''\") }}'),\n  NOW()\n);",
+        "options": {}
+      },
+      "id": "2df39e66-cc87-5fae-8280-5a515cd5e19a",
+      "name": "Postgres - Log Error (WF-13)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        280,
+        420
       ],
-      "id": "92410b6f-7a0f-46c6-bb1e-f01f028df162",
-      "name": "Respond to Webhook"
+      "credentials": {
+        "postgres": {
+          "id": "vSw0PDjZXtCS8QKJ",
+          "name": "Postgres account"
+        }
+      }
     }
   ],
-  "pinData": {},
   "connections": {
-    "Webhook": {
+    "01 Webhook - Lead Score Trigger": {
       "main": [
         [
           {
-            "node": "Execute a SQL query",
+            "node": "02 Code - Validate & Normalize Input",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Execute a SQL query": {
+    "02 Code - Validate & Normalize Input": {
       "main": [
         [
           {
-            "node": "Code in JavaScript",
+            "node": "03 If - Valid Payload?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Code in JavaScript": {
+    "03 If - Valid Payload?": {
       "main": [
         [
           {
-            "node": "Execute a SQL query1",
+            "node": "05 Postgres - Fetch Lead & History",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "04 Respond 400 - Invalid Payload",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Execute a SQL query1": {
+    "05 Postgres - Fetch Lead & History": {
       "main": [
         [
           {
-            "node": "Respond to Webhook",
+            "node": "06 If - Lead Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "06 If - Lead Exists?": {
+      "main": [
+        [
+          {
+            "node": "08 HTTP Request - Groq LLM BANT Scoring",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "07 Respond 404 - Lead Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "08 HTTP Request - Groq LLM BANT Scoring": {
+      "main": [
+        [
+          {
+            "node": "09 Code - Parse AI Score & Format Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "09 Code - Parse AI Score & Format Alert": {
+      "main": [
+        [
+          {
+            "node": "10 Postgres - Update Lead Score & Log Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10 Postgres - Update Lead Score & Log Run": {
+      "main": [
+        [
+          {
+            "node": "11 If - High Priority (HOT/WARM)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11 If - High Priority (HOT/WARM)?": {
+      "main": [
+        [
+          {
+            "node": "12 Slack - Alert Sales Team",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "14 Respond 200 - Return AI Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "12 Slack - Alert Sales Team": {
+      "main": [
+        [
+          {
+            "node": "13 Core API - Publish Hot Lead Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "13 Core API - Publish Hot Lead Event": {
+      "main": [
+        [
+          {
+            "node": "14 Respond 200 - Return AI Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger (WF-13)": {
+      "main": [
+        [
+          {
+            "node": "Postgres - Log Error (WF-13)",
             "type": "main",
             "index": 0
           }
@@ -138,15 +543,6 @@
   },
   "active": true,
   "settings": {
-    "executionOrder": "v1",
-    "binaryMode": "separate"
-  },
-  "versionId": "297467b2-8eae-41e1-be68-e0e9b6524717",
-  "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "7f58012de9f62fb5a0eaa3bf8b4b03db0cd427a2c7e3eb139c023f8af8383bfc"
-  },
-  "nodeGroups": [],
-  "id": "lM5OLdWJ63MQmhWg",
-  "tags": []
+    "executionOrder": "v1"
+  }
 }

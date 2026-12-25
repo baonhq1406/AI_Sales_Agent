@@ -18,8 +18,16 @@ import { WorkflowRunsController } from './workflow-runs.controller';
 import { WorkflowRunsService } from './workflow-runs.service';
 import { ApprovalsController } from './approvals.controller';
 import { ApprovalsService } from './approvals.service';
+import { InteractionsController } from './interactions.controller';
+import { InteractionsService } from './interactions.service';
+import { VoiceWorkflowsController } from './voice-workflows.controller';
+import { VoiceWorkflowsService } from './voice-workflows.service';
 import { ApiKeyGuard } from './api-key.guard';
 import { SaleAuthGuard } from './sale-auth.guard';
+import { KnowledgeController } from './knowledge.controller';
+import { KnowledgeService } from './knowledge.service';
+import { QuotationsController } from './quotations.controller';
+import { QuotationsService } from './quotations.service';
 
 @Module({
   imports: [JwtModule.register({})],
@@ -32,12 +40,16 @@ import { SaleAuthGuard } from './sale-auth.guard';
     EventsController,
     WorkflowRunsController,
     ApprovalsController,
+    InteractionsController,
+    VoiceWorkflowsController,
+    KnowledgeController,
+    QuotationsController,
   ],
   providers: [
     SaleAuthGuard,
-    AuthService,
     SalesActionsService,
     ManagerGuard,
+    AuthService,
     DatabaseService,
     DashboardService,
     DashboardAiService,
@@ -46,6 +58,10 @@ import { SaleAuthGuard } from './sale-auth.guard';
     EventsService,
     WorkflowRunsService,
     ApprovalsService,
+    InteractionsService,
+    VoiceWorkflowsService,
+    KnowledgeService,
+    QuotationsService,
   ],
 })
 export class AppModule {}

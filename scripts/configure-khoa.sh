@@ -22,8 +22,13 @@ docker compose config --quiet
 docker compose up -d --wait postgres
 docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < infra/postgres/init/003_user_credentials.sql
 docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < infra/postgres/init/004_khoa_workflows.sql
-read -rp 'UUID tổ chức (để trống dùng tổ chức demo cũ): ' org
-org=${org:-e173a695-20b2-4f33-ba6b-9662911501da}
+default_org=$(docker compose exec -T postgres sh -c 'psql -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT organization_id FROM sales_workflow_config LIMIT 1"')
+if [[ -z "$default_org" ]]; then
+  default_org=$(docker compose exec -T postgres sh -c 'psql -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT id FROM organizations ORDER BY id LIMIT 1"')
+fi
+default_org=${default_org:-11111111-1111-4111-8111-111111111111}
+read -rp "UUID tổ chức (Enter dùng $default_org): " org
+org=${org:-$default_org}
 read -rp 'Email của bạn nhận cảnh báo (WF24): ' alert
 if [[ ! "$org" =~ ^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$ ]] || [[ ! "$alert" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]]; then echo 'Thông tin không hợp lệ';exit 1;fi
 docker compose exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v org="$1" -v alert="$2"' sh "$org" "$alert" <<'SQL'
@@ -41,7 +46,10 @@ w=json.loads(p.read_text())
 for n in w['nodes']:
  if n['name']=='Prepare Alert':
   n['parameters']['jsCode']=n['parameters']['jsCode'].replace("'SET_ALERT_EMAIL_BEFORE_PUBLISH@example.invalid'",json.dumps(sys.argv[1]))
-p.write_text(json.dumps(w,ensure_ascii=False,indent=2)+'\n')
+out=Path('.n8n-local')/p.name
+out.parent.mkdir(exist_ok=True)
+out.write_text(json.dumps(w,ensure_ascii=False,indent=2)+'\n')
+print('Import WF24 từ:',out)
 PYCONFIG
 docker compose up -d --build api web n8n
 printf 'Hoàn tất cấu hình. Nếu chưa có user, chạy scripts/create-demo-user.sh.\n'

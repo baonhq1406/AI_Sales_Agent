@@ -47,7 +47,7 @@ Retry policy belongs to n8n. Do not blindly retry non-idempotent actions.
 ## Khoa WF-19..24 integration
 - POST /auth/login (public), GET /auth/me (JWT)
 - GET /dashboard/overview, /dashboard/charts, /dashboard/insights: API key + JWT + role admin/manager; organization derived from JWT
-- GET /leads, GET /approvals/pending, POST /approvals/:id/decision: API key + JWT, sale/manager/admin; quote decision writes outbox atomically
+- GET /leads, GET /approvals/pending: API key + JWT, sale/manager/admin; POST /approvals/:id/decision: API key + JWT, admin only; quote decision writes outbox atomically
 - GET /sales-actions/recommendations, /sales-actions/approved, /sales-actions/retention: API key + JWT
 - POST /sales-actions/approved/:id/sent: API key + JWT, { leadId, consent: true }; call only after actual quote delivery, with consent
 - POST /sales-actions/followups/:id/cancel: API key + JWT, only while pending

@@ -22,12 +22,12 @@ export class DashboardService {
          WHERE organization_id = $1) AS avg_lead_score,
 
         (SELECT ROUND(AVG(health_score), 2)
-         FROM (SELECT DISTINCT ON (lead_id) health_score FROM customer_profiles
-           WHERE organization_id=$1 AND lead_id IS NOT NULL ORDER BY lead_id,updated_at DESC,id) latest) AS avg_health_score,
+         FROM (SELECT DISTINCT ON (coalesce(lead_id,id)) health_score FROM customer_profiles
+           WHERE organization_id=$1 ORDER BY coalesce(lead_id,id),updated_at DESC,id) latest) AS avg_health_score,
 
-        (SELECT COUNT(DISTINCT lead_id)::int
-         FROM (SELECT DISTINCT ON (lead_id) lead_id,churn_risk FROM customer_profiles
-           WHERE organization_id=$1 AND lead_id IS NOT NULL ORDER BY lead_id,updated_at DESC,id) latest
+        (SELECT COUNT(*)::int
+         FROM (SELECT DISTINCT ON (coalesce(lead_id,id)) churn_risk FROM customer_profiles
+           WHERE organization_id=$1 ORDER BY coalesce(lead_id,id),updated_at DESC,id) latest
          WHERE churn_risk >= 70) AS high_churn_customers,
 
         (SELECT COUNT(*)::int

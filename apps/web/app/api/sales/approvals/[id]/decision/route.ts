@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getInternalApiKey, getInternalApiUrl, getSalesAppOrigin } from '@/lib/config';
 
 type Context = {
   params: Promise<{ id: string }>;
@@ -17,24 +18,10 @@ export async function POST(
     );
   }
 
-  const apiKey = process.env.INTERNAL_API_KEY;
-
-  if (!apiKey) {
-    return NextResponse.json(
-      { error: 'API Key chưa được cấu hình' },
-      { status: 503 }
-    );
-  }
-
+  const apiKey = getInternalApiKey();
+  const apiUrl = getInternalApiUrl();
   const origin = request.headers.get('origin');
-  const allowedOrigin = process.env.SALES_APP_ORIGIN;
-
-  if (!allowedOrigin) {
-    return NextResponse.json(
-      { error: 'SALES_APP_ORIGIN chưa được cấu hình' },
-      { status: 503 }
-    );
-  }
+  const allowedOrigin = getSalesAppOrigin();
 
   if (origin !== allowedOrigin) {
     return NextResponse.json(
@@ -79,7 +66,7 @@ export async function POST(
 
   if (
     data.decisionNote !== undefined &&
-    typeof data.decisionNote !== 'string'
+    (typeof data.decisionNote !== 'string' || data.decisionNote.length > 2000)
   ) {
     return NextResponse.json(
       { error: 'Ghi chú không hợp lệ' },
@@ -98,7 +85,7 @@ export async function POST(
 
   try {
     const response = await fetch(
-      `http://api:3000/api/v1/approvals/${id}/decision`,
+      `${apiUrl}/approvals/${id}/decision`,
       {
         method: 'POST',
         headers: {
@@ -117,8 +104,9 @@ export async function POST(
     );
 
     if (!response.ok) {
+      const errData = await response.json().catch(() => null);
       return NextResponse.json(
-        { error: 'Không thể xử lý quyết định báo giá' },
+        { error: (errData && typeof errData === 'object' && 'message' in errData && typeof errData.message === 'string') ? errData.message : 'Không thể xử lý quyết định báo giá' },
         { status: response.status }
       );
     }

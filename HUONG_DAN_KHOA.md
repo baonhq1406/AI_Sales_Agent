@@ -38,6 +38,7 @@ bash scripts/seed-demo.sh
 
 Lần tạo user thứ nhất: email sale.demo@ai-sales.local, role sale, mật khẩu tự chọn >=12 ký tự.
 Lần thứ hai: email manager.demo@ai-sales.local, role manager, mật khẩu tự chọn.
+Trong bản repo nhóm, chỉ admin được duyệt/từ chối theo chính sách main; manager xem dashboard, sale xem danh sách và tạo follow-up.
 Nếu đã có dữ liệu cũ, script tạo user có thể cập nhật mật khẩu/role của email bạn nhập; không chạy bừa với tài khoản thật.
 Seed demo yêu cầu email do bạn sở hữu. Không gửi mail tại bước seed.
 
@@ -49,11 +50,11 @@ Seed demo yêu cầu email do bạn sở hữu. Không gửi mail tại bước 
 ## 3. Import n8n
 
 Trong giao diện n8n, tạo credential PostgreSQL (host postgres, port 5432, database/user/password từ .env), Gmail OAuth2 (hộp thư chuyên dụng thử nghiệm), Groq Bearer Auth (Groq key của bạn). Không đưa secret vào JSON workflow.
-Import bốn JSON trong n8n/workflows. Import WF24 trước, đặt email nhận cảnh báo ở node Prepare Alert nếu script chưa thay placeholder; chọn WF24 tại Settings -> Error workflow của WF19,21,22 (import UI có thể đổi workflow ID).
+Import bốn JSON trong n8n/workflows. Import WF24 trước từ .n8n-local (bản đã cấu hình email), hoặc đặt email nhận cảnh báo ở node Prepare Alert khi import JSON gốc; chọn WF24 tại Settings -> Error workflow của WF19,21,22 (import UI có thể đổi workflow ID).
 Gắn credential cho từng node. Mặc định workflow active=false, không tự kích hoạt.
 WF19 có bộ lọc sender cũ để an toàn demo; đổi thành địa chỉ email thử nghiệm của bạn hoặc bộ lọc INBOX/label dành riêng cho khách hàng để nhận phản hồi đúng phạm vi. Không cấp quyền cho inbox cá nhân chứa thông tin nhạy cảm không liên quan.
 
-WF21: kiểm tra chính sách đồng ý nhận email của khách trước khi bật. Không bật trên dữ liệu thật khi chưa test. Quản lý có thể xác nhận các báo giá thực sự đã gửi ở /sales; WF16 dùng bảng quotations riêng không có trong schema chung của bản nguồn, nên không giả định Slack approval = gửi báo giá. Hệ thống chỉ theo dõi approvals đã duyệt có liên kết lead (entity_id, payload.lead_id/leadId hoặc customer_email/email khớp duy nhất). Tích hợp chính thức WF14/16 phải thống nhất mapping với Đức/Bảo và gọi sales-actions/approved/:id/sent sau khi gửi thành công hoặc nhân viên xác nhận như UI.
+WF21: kiểm tra chính sách đồng ý nhận email của khách trước khi bật. Không bật trên dữ liệu thật khi chưa test. Nhân viên vào /sales → Đề xuất AI & Chăm sóc khách hàng để xác nhận các báo giá thực sự đã gửi; WF16 dùng bảng quotations riêng không có trong schema chung của bản nguồn, nên không giả định Slack approval = gửi báo giá. Hệ thống chỉ theo dõi approvals đã duyệt có liên kết lead (entity_id, payload.lead_id/leadId hoặc customer_email/email khớp duy nhất). Tích hợp chính thức WF14/16 phải thống nhất mapping với Đức/Bảo và gọi sales-actions/approved/:id/sent sau khi gửi thành công hoặc nhân viên xác nhận như UI.
 
 ## 4. Test tự động và demo
 
@@ -68,9 +69,9 @@ bash scripts/test-khoa.sh
 |---|---|---|
 | 19 | Dùng một email thử nghiệm gửi 4 mail riêng: hỏi giá; khiếu nại; đồng ý; lời chào khác. Mỗi email có subject riêng. Execute/publish cho hộp thư thử nghiệm. | 4 intent đúng theo AI; Gmail Draft, không Sent. Cùng message ID chạy lại không có draft trùng. |
 | 20 | Đăng nhập quản lý; mở /dashboard; bấm Phân tích bằng AI. | KPI/2 chart từ PostgreSQL; 3 mục phân tích AI; sale thường không truy cập dữ liệu quản lý. |
-| 21 | Duyệt báo giá demo; thực sự gửi báo giá cho địa chỉ demo; xác nhận gửi và đồng ý follow-up; chỉnh thời hạn của đúng bản ghi demo như dưới. Execute Workflow. | Một mail nhắc, trạng thái sent, log + event. Execute lại không gửi trùng. Nếu khách có inbound sau sent_at, trạng thái cancelled. |
+| 21 | Đăng nhập admin duyệt báo giá demo; thực sự gửi báo giá cho địa chỉ demo; xác nhận gửi và đồng ý follow-up; chỉnh thời hạn của đúng bản ghi demo như dưới. Execute Workflow. | Một mail nhắc, trạng thái sent, log + event. Execute lại không gửi trùng. Nếu khách có inbound sau sent_at, trạng thái cancelled. |
 | 22 | Seed khiếu nại rồi Execute; xem Parse AI Result, task và /sales. | Score trong [0,100]; HIGH/MEDIUM có task kèm retention_script; LOW chỉ cập nhật; không lặp pending task cùng loại. |
-| 23 | Login sale, search, bấm Phân tích bằng AI, duyệt một báo giá và từ chối một báo giá khác. | AI chỉ đề xuất lead trong tổ chức; đổi pending đúng một lần; lưu approved_by, timestamp, outbox; logout/đăng nhập lại. |
+| 23 | Login sale, search, bấm Phân tích bằng AI. Đăng nhập admin để duyệt một báo giá và từ chối một báo giá khác. | AI chỉ đề xuất lead trong tổ chức; đổi pending đúng một lần; lưu approved_by, timestamp, outbox; logout/đăng nhập lại. |
 | 24 | Tạo workflow test chỉ gồm Manual/Schedule Trigger và Stop And Error (message "503 timeout demo"), gắn error workflow WF24. Để kiểm tra Error Trigger thật, sử dụng execution tự động (Schedule) rồi tắt test workflow sau 1 lần. | workflow_runs failed + event và Gmail alert; retryable/high, test lỗi 401 critical; retry thực hiện ở HTTP Groq nguồn 3 lần. |
 
 Để test WF21 thật nhanh, sau xác nhận gửi tại UI, lấy **ID followup cụ thể** bằng:
@@ -103,3 +104,13 @@ Không sửa sent_at và không bật gửi hàng loạt trên DB dùng chung. N
 ## 6. Trạng thái xác minh
 
 Đã chạy 9/9 test JavaScript workflow và kiểm tra cấu trúc YAML + shell syntax; kiểm tra mã tĩnh các file TS/SQL. Môi trường tạo bản này không có Docker/PostgreSQL, npm package cache không đủ và không truy cập registry npm để build. Vì vậy chưa chạy test DB, NestJS/Next build, Gmail/Groq thật cho bản mới; không tuyên bố 100% production-ready. Hãy chạy scripts/test-khoa.sh và 6 demo ở trên trên ThinkPad.
+
+## 7. Tích hợp PR #69 với main (25/12/2026)
+
+- Giữ giao diện và 10 tab Sales của main; bổ sung tab Đề xuất AI & Chăm sóc khách hàng (WF21–23).
+- Giữ quyền admin-only duyệt báo giá theo main; manager/admin truy cập Dashboard theo JWT.
+- Giữ Gemini, Groq (model configurable/retry) và fallback SQL có nhãn rõ. Credentials của n8n vẫn cần cấu hình riêng.
+- Giữ Docker mount workflow, voice service, biến môi trường và package lock main. Với VPS: cấu hình BIND_HOST theo hạ tầng, HTTPS, SESSION_COOKIE_SECURE=true và SALES_APP_ORIGIN phù hợp. .env.example để trống secret; script cấu hình/deploy chỉ sinh secret còn thiếu. Không thay N8N_ENCRYPTION_KEY đang dùng.
+- WF14/16 dùng bảng quotations riêng; không tự ánh xạ approval/consent nếu chưa thống nhất với nhóm. Follow-up chỉ lên lịch trên bản ghi approvals đã duyệt, liên kết lead duy nhất và xác nhận thực sự đã gửi.
+- Không chạy lại seed demo hoặc nhập đè workflow đang dùng trên DB nhóm nếu chưa backup và thống nhất. Bản export WF19/21/22/24 mặc định inactive, cần kiểm thử rồi publish ở instance thử nghiệm.
+- Sau merge, chạy Docker build và test trên máy riêng trước khi nhóm merge PR.

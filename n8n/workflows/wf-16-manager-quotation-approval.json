@@ -1,0 +1,587 @@
+{
+  "id": "UAFIKYakWTtylJJz",
+  "name": "WF-16: Approval & Event Dispatcher",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## WF-16: Approval & Event Dispatcher (Đức)\n- **Trigger:** `POST /webhook/quotation-approval` (hỗ trợ cả Web UI JSON & Slack Interactive Payload)\n- **Pipeline:** Parse & Validate → Fetch Quotation (PostgreSQL) → Evaluate Discount Policy → Update `quotations` + `workflow_runs` → **Real 2-Way Branch (`APPROVED` vs `REJECTED`)**:\n  - **APPROVED:** Gửi **Slack xác nhận duyệt** → Phát sự kiện `quotation.approved` vào Core API Outbox → Respond 200.\n  - **REJECTED:** Gửi **Slack cảnh báo từ chối** → Phát sự kiện `quotation.rejected` vào Core API Outbox → Respond 200.",
+        "height": 210,
+        "width": 860,
+        "color": 4
+      },
+      "id": "ba24fc94-c46f-5fca-bbbb-d46d238ef37f",
+      "name": "Note WF-16",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        -340
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "quotation-approval",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "b9f2c1b5-9ed4-5d13-b763-3e96d4b6dda4",
+      "name": "01 Webhook - Quotation Approval",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -260,
+        0
+      ],
+      "webhookId": "wf16-quotation-approval"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst body = raw.body || raw;\nlet data = body;\nif (body.payload) {\n  try { data = typeof body.payload === 'string' ? JSON.parse(body.payload) : body.payload; } catch { data = body; }\n}\nconst quoteId = String(data.quote_id || data.id || data.actions?.[0]?.value || '').trim();\nconst rawAction = String(data.action || data.actions?.[0]?.action_id || 'APPROVED').toUpperCase();\nconst action = rawAction.includes('REJECT') ? 'REJECTED' : 'APPROVED';\nconst approvedBy = String(data.approved_by || data.user?.name || 'Sales Manager').trim();\nconst note = String(data.note || data.approval_note || '').trim();\nconst uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nconst correlationId = (data.correlation_id && uuidRe.test(data.correlation_id))\n  ? data.correlation_id\n  : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {\n      const r = Math.random() * 16 | 0;\n      return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);\n    });\n\nreturn [{\n  json: {\n    is_valid: uuidRe.test(quoteId),\n    quote_id: quoteId,\n    action,\n    approved_by: approvedBy,\n    note,\n    correlation_id: correlationId,\n  }\n}];"
+      },
+      "id": "f3407b1f-70c1-5bf6-9d34-4bb9d7388ade",
+      "name": "02 Code - Parse Web & Slack Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f67ca5f2-5f65-59fb-812a-80ab58cdfa5a",
+              "leftValue": "={{ $json.is_valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2bb30651-7e1d-5a8b-9953-e3c1241928b3",
+      "name": "03 If - Valid Approval Request?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, error: \"quote_id (UUID) không hợp lệ\" }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "98b9a21d-e178-560f-8f2f-3127ee097797",
+      "name": "04 Respond 400 - Invalid Request",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        480,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT\n  q.id, q.customer_name, q.customer_email, q.company_name, q.subtotal, q.discount_percent, q.total_amount,\n  (SELECT id FROM organizations LIMIT 1) AS organization_id\nFROM quotations q\nWHERE q.id = '{{ $json.quote_id }}'::uuid\nLIMIT 1;",
+        "options": {}
+      },
+      "id": "e2d910d8-ff8f-5a73-aacb-05dd829c0d60",
+      "name": "05 Postgres - Fetch Quotation",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        480,
+        -40
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "vSw0PDjZXtCS8QKJ",
+          "name": "Postgres account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5f400110-7133-51f3-b567-ec73b08f1f7d",
+              "leftValue": "={{ Boolean($json.id) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a724cc5f-c3c3-5e5b-9251-c382ef7c5874",
+      "name": "06 If - Quotation Exists?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ success: false, error: \"Không tìm thấy báo giá trong PostgreSQL\" }) }}",
+        "options": {
+          "responseCode": 404
+        }
+      },
+      "id": "5a15925d-c2bb-5cb3-8445-49b87bfb07d1",
+      "name": "07 Respond 404 - Quotation Not Found",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const q = $input.first().json;\nconst req = $('02 Code - Parse Web & Slack Payload').first().json;\nconst discount = Number(q.discount_percent) || 0;\nconst total = Number(q.total_amount) || 0;\nconst policyTier = discount > 10 || total >= 50000000 ? 'DIRECTOR_APPROVAL_REQUIRED' : 'MANAGER_STANDARD';\nconst shortCode = q.id.slice(0, 8).toUpperCase();\nconst isApproved = req.action === 'APPROVED';\n\nreturn [{\n  json: {\n    quote_id: q.id,\n    organization_id: q.organization_id,\n    correlation_id: req.correlation_id,\n    customer_name: q.customer_name,\n    company_name: q.company_name || '',\n    total_amount: total,\n    discount_percent: discount,\n    policy_tier: policyTier,\n    action: req.action,\n    is_approved: isApproved,\n    approved_by: req.approved_by,\n    note: req.note,\n    safe_by: req.approved_by.replace(/'/g, \"''\"),\n    safe_note: req.note.replace(/'/g, \"''\"),\n    slack_approved_text: `✅ *[WF-16 ĐÃ DUYỆT BÁO GIÁ]* #${shortCode}\n• *Khách hàng:* ${q.customer_name} (${q.company_name})\n• *Giá trị:* *${total.toLocaleString('vi-VN')} đ* (CK ${discount}% | Policy: \\`${policyTier}\\`)\n• *Người duyệt:* ${req.approved_by}\n• *Ghi chú:* ${req.note || 'Đạt chuẩn chính sách'}`,\n    slack_rejected_text: `⛔ *[WF-16 TỪ CHỐI BÁO GIÁ]* #${shortCode}\n• *Khách hàng:* ${q.customer_name} (${q.company_name})\n• *Giá trị:* ${total.toLocaleString('vi-VN')} đ (CK ${discount}%)\n• *Người từ chối:* ${req.approved_by}\n• *Yêu cầu chỉnh sửa:* ${req.note || 'Vui lòng điều chỉnh mức chiết khấu và trình duyệt lại.'}`,\n  }\n}];"
+      },
+      "id": "de9f3ce7-8743-5b7b-990a-517add958dd2",
+      "name": "08 Code - Evaluate Policy & Format Messages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH upd AS (\n  UPDATE quotations\n  SET pdf_status = '{{ $json.action }}',\n      approval_status = '{{ $json.action }}',\n      approved_by = '{{ $json.safe_by }}',\n      approval_note = '{{ $json.safe_note }}'\n  WHERE id = '{{ $json.quote_id }}'::uuid\n  RETURNING id\n)\nINSERT INTO workflow_runs (organization_id, workflow_key, status, correlation_id, input, output, finished_at)\nVALUES (\n  '{{ $json.organization_id }}'::uuid,\n  'WF-16',\n  'completed',\n  '{{ $json.correlation_id }}'::uuid,\n  jsonb_build_object('quote_id', '{{ $json.quote_id }}', 'action', '{{ $json.action }}'),\n  jsonb_build_object('approval_status', '{{ $json.action }}', 'policy_tier', '{{ $json.policy_tier }}', 'approved_by', '{{ $json.safe_by }}'),\n  NOW()\n)\nRETURNING id AS workflow_run_id;",
+        "options": {}
+      },
+      "id": "9d23750c-db72-5a54-abd7-431450081b9b",
+      "name": "09 Postgres - Persist Approval & Log Run",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        1200,
+        -80
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "vSw0PDjZXtCS8QKJ",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b7878c61-e2a1-5c02-9608-2d3ac9fcf659",
+              "leftValue": "={{ $('08 Code - Evaluate Policy & Format Messages').first().json.is_approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "86b125e4-f167-51d1-9ce0-e5652d9325f9",
+      "name": "10 If - Is Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0C793F15FZ",
+          "mode": "list",
+          "cachedResultName": "all-duc-w"
+        },
+        "text": "={{ $('08 Code - Evaluate Policy & Format Messages').first().json.slack_approved_text }}",
+        "otherOptions": {}
+      },
+      "id": "8cc8b4f7-5e1b-53a3-8895-2bc3205c2643",
+      "name": "11a Slack - Notify Approved",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1700,
+        -200
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "6dyaUdVsJrTC2SSW",
+          "name": "Slack account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.CORE_API_URL || \"http://api:3000/api/v1\") + \"/events\" }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.CORE_API_KEY || \"change-this-core-api-key\" }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  eventName: \"quotation.approved\",\n  aggregateType: \"quotation\",\n  aggregateId: $('08 Code - Evaluate Policy & Format Messages').first().json.quote_id,\n  organizationId: $('08 Code - Evaluate Policy & Format Messages').first().json.organization_id,\n  correlationId: $('08 Code - Evaluate Policy & Format Messages').first().json.correlation_id,\n  payload: {\n    approved_by: $('08 Code - Evaluate Policy & Format Messages').first().json.approved_by,\n    total_amount: $('08 Code - Evaluate Policy & Format Messages').first().json.total_amount,\n    next_step: \"send_quotation_to_customer\"\n  }\n}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "35dca12f-4b21-5233-bff5-d646d17c400c",
+      "name": "12a Core API - Dispatch quotation.approved",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1940,
+        -200
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C0C793F15FZ",
+          "mode": "list",
+          "cachedResultName": "all-duc-w"
+        },
+        "text": "={{ $('08 Code - Evaluate Policy & Format Messages').first().json.slack_rejected_text }}",
+        "otherOptions": {}
+      },
+      "id": "765a741e-10b5-5d24-9847-917cc192a560",
+      "name": "11b Slack - Alert Rejected",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1700,
+        60
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "6dyaUdVsJrTC2SSW",
+          "name": "Slack account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ ($env.CORE_API_URL || \"http://api:3000/api/v1\") + \"/events\" }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.CORE_API_KEY || \"change-this-core-api-key\" }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  eventName: \"quotation.rejected\",\n  aggregateType: \"quotation\",\n  aggregateId: $('08 Code - Evaluate Policy & Format Messages').first().json.quote_id,\n  organizationId: $('08 Code - Evaluate Policy & Format Messages').first().json.organization_id,\n  correlationId: $('08 Code - Evaluate Policy & Format Messages').first().json.correlation_id,\n  payload: {\n    rejected_by: $('08 Code - Evaluate Policy & Format Messages').first().json.approved_by,\n    note: $('08 Code - Evaluate Policy & Format Messages').first().json.note,\n    next_step: \"revise_quotation\"\n  }\n}) }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "4ecf1c8b-cb3f-5859-84fc-caf7cc0d98ca",
+      "name": "12b Core API - Dispatch quotation.rejected",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1940,
+        60
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({\n  success: true,\n  workflow: \"WF-16\",\n  message: \"Đã cập nhật báo giá #\" + $('08 Code - Evaluate Policy & Format Messages').first().json.quote_id.slice(0,8).toUpperCase() + \" thành \" + $('08 Code - Evaluate Policy & Format Messages').first().json.action,\n  quote_id: $('08 Code - Evaluate Policy & Format Messages').first().json.quote_id,\n  customer_name: $('08 Code - Evaluate Policy & Format Messages').first().json.customer_name,\n  total_amount: $('08 Code - Evaluate Policy & Format Messages').first().json.total_amount,\n  approval_status: $('08 Code - Evaluate Policy & Format Messages').first().json.action,\n  policy_tier: $('08 Code - Evaluate Policy & Format Messages').first().json.policy_tier,\n  dispatched_event: $('08 Code - Evaluate Policy & Format Messages').first().json.is_approved ? \"quotation.approved\" : \"quotation.rejected\",\n  correlation_id: $('08 Code - Evaluate Policy & Format Messages').first().json.correlation_id\n}) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "6ebca8b0-c842-543d-82a3-6145d6ff7c08",
+      "name": "13 Respond 200 - Return Approval Result",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2220,
+        -80
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "3422d488-889a-5af3-b658-c3c0453ce605",
+      "name": "Error Trigger (WF-16)",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO workflow_runs (organization_id, workflow_key, status, input, error, finished_at)\nVALUES (\n  (SELECT id FROM organizations LIMIT 1),\n  'WF-16',\n  'failed',\n  '{}'::jsonb,\n  jsonb_build_object('message', '{{ ($json.execution?.error?.message || \"Unknown workflow error\").replace(/'/g, \"''\") }}', 'node', '{{ ($json.execution?.lastNodeExecuted || \"unknown\").replace(/'/g, \"''\") }}'),\n  NOW()\n);",
+        "options": {}
+      },
+      "id": "8a269236-4fae-583b-acfe-0f98f7f0999e",
+      "name": "Postgres - Log Error (WF-16)",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [
+        280,
+        440
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "vSw0PDjZXtCS8QKJ",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "01 Webhook - Quotation Approval": {
+      "main": [
+        [
+          {
+            "node": "02 Code - Parse Web & Slack Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "02 Code - Parse Web & Slack Payload": {
+      "main": [
+        [
+          {
+            "node": "03 If - Valid Approval Request?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "03 If - Valid Approval Request?": {
+      "main": [
+        [
+          {
+            "node": "05 Postgres - Fetch Quotation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "04 Respond 400 - Invalid Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "05 Postgres - Fetch Quotation": {
+      "main": [
+        [
+          {
+            "node": "06 If - Quotation Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "06 If - Quotation Exists?": {
+      "main": [
+        [
+          {
+            "node": "08 Code - Evaluate Policy & Format Messages",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "07 Respond 404 - Quotation Not Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "08 Code - Evaluate Policy & Format Messages": {
+      "main": [
+        [
+          {
+            "node": "09 Postgres - Persist Approval & Log Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "09 Postgres - Persist Approval & Log Run": {
+      "main": [
+        [
+          {
+            "node": "10 If - Is Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10 If - Is Approved?": {
+      "main": [
+        [
+          {
+            "node": "11a Slack - Notify Approved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "11b Slack - Alert Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11a Slack - Notify Approved": {
+      "main": [
+        [
+          {
+            "node": "12a Core API - Dispatch quotation.approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "12a Core API - Dispatch quotation.approved": {
+      "main": [
+        [
+          {
+            "node": "13 Respond 200 - Return Approval Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11b Slack - Alert Rejected": {
+      "main": [
+        [
+          {
+            "node": "12b Core API - Dispatch quotation.rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "12b Core API - Dispatch quotation.rejected": {
+      "main": [
+        [
+          {
+            "node": "13 Respond 200 - Return Approval Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Error Trigger (WF-16)": {
+      "main": [
+        [
+          {
+            "node": "Postgres - Log Error (WF-16)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

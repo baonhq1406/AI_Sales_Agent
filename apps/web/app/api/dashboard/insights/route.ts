@@ -1,19 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getInternalApiKey, getInternalApiUrl } from '@/lib/config';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: NextRequest) {
-  const apiUrl = process.env.INTERNAL_API_URL;
   const token = request.cookies.get('sale_session')?.value;
-  if (!token) return NextResponse.json({error: 'Bạn cần đăng nhập quản lý'}, {status: 401});
-  const apiKey = process.env.INTERNAL_API_KEY;
-
-  if (!apiUrl || !apiKey) {
-    return NextResponse.json(
-      { error: 'Dashboard API chưa được cấu hình' },
-      { status: 503 },
-    );
-  }
+  if (!token) return NextResponse.json({ error: 'Bạn cần đăng nhập quản lý' }, { status: 401 });
+  const apiUrl = getInternalApiUrl();
+  const apiKey = getInternalApiKey();
 
   try {
     const response = await fetch(`${apiUrl}/dashboard/insights`, {
@@ -23,7 +17,7 @@ export async function POST(request: NextRequest) {
           Authorization: `Bearer ${token}`,
       },
       cache: 'no-store',
-      signal: AbortSignal.timeout(40000),
+      signal: AbortSignal.timeout(45000),
     });
 
     if (!response.ok) {
