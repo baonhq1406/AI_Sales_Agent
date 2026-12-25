@@ -41,6 +41,7 @@ export default function SalesDashboard({
   const [customerCount, setCustomerCount] = useState<number | null>(null);
   const [, setHotLeadCount] = useState<number | null>(null);
   const [approvalCount, setApprovalCount] = useState<number | null>(null);
+  const [approvalRefreshKey, setApprovalRefreshKey] = useState<number>(0);
   const [callCount, setCallCount] = useState<number | null>(null);
 
   const [activeTab, setActiveTab] = useState<TabId>('workflows');
@@ -120,7 +121,14 @@ export default function SalesDashboard({
       {/* Tab Panels */}
       <div className="p-6 sm:p-10 bg-[#f8fafc]/40">
         <div className={activeTab === 'workflows' ? 'block animate-tab-pane' : 'hidden'}>
-          <WorkflowConsole currentUser={currentUser} />
+          <WorkflowConsole
+            currentUser={currentUser}
+            onApprovalCreated={() => setApprovalRefreshKey((k) => k + 1)}
+            onOpenApprovals={() => {
+              setApprovalRefreshKey((k) => k + 1);
+              setActiveTab('approvals');
+            }}
+          />
         </div>
 
         <div className={activeTab === 'leads' ? 'block animate-tab-pane' : 'hidden'}>
@@ -135,7 +143,11 @@ export default function SalesDashboard({
         </div>
 
         <div className={activeTab === 'approvals' ? 'block animate-tab-pane' : 'hidden'}>
-          <ApprovalList currentUser={currentUser} onCountChange={setApprovalCount} />
+          <ApprovalList
+            key={approvalRefreshKey}
+            currentUser={currentUser}
+            onCountChange={setApprovalCount}
+          />
         </div>
 
         <div className={activeTab === 'ocr' ? 'block animate-tab-pane' : 'hidden'}>

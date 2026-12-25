@@ -143,27 +143,14 @@
     },
     {
       "parameters": {
-        "jsCode": "// WF-03 | Stage 6 - Context Analyzer & Next-Best-Action Engine (Gemini 3.8 Flash Tool Calling)\nconst req = $(\"02 Context & Intent Extraction\").first().json;\nconst lead = $(\"04 Fetch Lead & 360 Context\").first()?.json || {};\nconst runRecord = $(\"05 Create Workflow Run\").first().json;\n\nconst intent = req.last_interaction.intent;\nconst sentiment = req.last_interaction.sentiment;\nconst summary = req.last_interaction.summary;\nconst customerName = (lead.first_name && lead.first_name !== \"Quý khách\")\n  ? (lead.first_name + \" \" + (lead.last_name || \"\")).trim()\n  : (req.full_name || \"Quý khách\");\nconst companyName = lead.company_name || \"Doanh nghiệp\";\n\nlet chosenTool = \"tool_generate_quote\";\nlet targetWorkflow = \"WF-14\";\nlet confidence = 0.95;\nlet reason = \"Khách hàng \" + customerName + \" (\" + companyName + \") có mức độ quan tâm cao, đề xuất sinh báo giá gói Pro kèm ưu đãi trình quản lý phê duyệt.\";\nlet scoreDelta = 20;\nlet nextStatus = \"proposal_sent\";\nlet recommendedPackage = /enterprise/i.test(summary) ? \"Gói Enterprise AI Suite\" : (/starter|cơ bản/i.test(summary) ? \"Gói Starter CRM\" : \"Gói Pro Voice AI & RAG\");\nlet quoteAmount = /enterprise/i.test(summary) ? 150000000 : (/starter|cơ bản/i.test(summary) ? 24000000 : 60000000);\nlet discountPct = /enterprise/i.test(summary) ? 15 : 12;\n\nif (intent === \"schedule_meeting\" || /hẹn lịch|google meet|họp demo/i.test(summary)) {\n  chosenTool = \"tool_schedule_meeting\";\n  targetWorkflow = \"WF-17\";\n  confidence = 0.93;\n  reason = \"Khách hàng \" + customerName + \" muốn đặt lịch họp Demo trực tiếp hệ thống.\";\n  scoreDelta = 20;\n  nextStatus = \"qualified\";\n} else if (intent === \"speak_to_human\" || intent === \"complaint\" || sentiment === \"negative\") {\n  chosenTool = \"tool_escalate_support\";\n  targetWorkflow = \"WF-02\";\n  confidence = 0.94;\n  reason = \"Phát hiện yêu cầu hỗ trợ trực tiếp hoặc phản hồi tiêu cực từ \" + customerName + \", chuyển chuyên viên.\";\n  scoreDelta = -5;\n  nextStatus = \"contacted\";\n} else if (intent === \"budget_constraint\" || /chưa có ngân sách|để sau/i.test(summary)) {\n  chosenTool = \"tool_followup_email\";\n  targetWorkflow = \"WF-21\";\n  confidence = 0.89;\n  reason = \"Khách hàng \" + customerName + \" cần thêm thời gian cân nhắc ngân sách, kích hoạt chuỗi bám đuổi tự động.\";\n  scoreDelta = 5;\n  nextStatus = \"contacted\";\n}\n\nlet geminiKey = \"\";\nlet geminiModel = \"gemini-3.8-flash\";\ntry {\n  geminiKey = $env.GEMINI_API_KEY || \"\";\n  geminiModel = $env.GEMINI_MODEL || \"gemini-3.8-flash\";\n} catch (e) {}\n\nif (geminiKey) {\n  try {\n    const prompt = \"Bạn là AI Multi-Agent Orchestrator (WF-03). Hãy phân tích hồ sơ khách hàng và tương tác gần nhất để chọn công cụ (Tool Calling) tiếp theo.\\n\" +\n      \"- Khách hàng: \" + customerName + \" (\" + companyName + \"), Điểm hiện tại: \" + (lead.score || 50) + \", Trạng thái: \" + (lead.status || \"new\") + \"\\n\" +\n      \"- Tương tác vừa xong: intent=\" + intent + \", sentiment=\" + sentiment + \", tóm tắt=\\\"\" + summary + \"\\\"\\n\" +\n      \"Các tool được phép chọn: tool_generate_quote (sinh báo giá đẩy sang WF-14/WF-16 duyệt), tool_schedule_meeting (WF-17), tool_followup_email (WF-21), tool_escalate_support (WF-02).\\n\" +\n      \"Trả về đúng JSON: {\\\"chosen_tool\\\": \\\"tool_generate_quote\\\", \\\"target_workflow\\\": \\\"WF-14\\\", \\\"recommended_package\\\": \\\"Gói Pro Voice AI & RAG\\\", \\\"quote_amount\\\": 60000000, \\\"discount_pct\\\": 12, \\\"reason\\\": \\\"Lý do tiếng Việt chi tiết\\\", \\\"score_delta\\\": 20, \\\"next_status\\\": \\\"proposal_sent\\\"}\";\n    const modelToUse = geminiModel || \"gemini-3-flash-preview\";\n    const resp = await this.helpers.httpRequest({\n      method: \"POST\",\n      url: \"https://generativelanguage.googleapis.com/v1beta/models/\" + modelToUse + \":generateContent?key=\" + geminiKey,\n      headers: { \"Content-Type\": \"application/json\" },\n      body: { contents: [{ parts: [{ text: typeof prompt !== \"undefined\" ? prompt : aiPrompt }] }] },\n      json: true,\n      timeout: 15000\n    });\n    const textOut = resp?.candidates?.[0]?.content?.parts?.[0]?.text || resp?.output_text || \"\";\n    const jsonMatch = textOut.match(/\\{[\\s\\S]*\\}/);\n    if (jsonMatch) {\n      const parsed = JSON.parse(jsonMatch[0]);\n      if (parsed.chosen_tool) chosenTool = parsed.chosen_tool;\n      if (parsed.target_workflow) targetWorkflow = parsed.target_workflow;\n      if (parsed.recommended_package) recommendedPackage = parsed.recommended_package;\n      if (typeof parsed.quote_amount === \"number\" && parsed.quote_amount > 0) quoteAmount = parsed.quote_amount;\n      if (typeof parsed.discount_pct === \"number\") discountPct = parsed.discount_pct;\n      if (parsed.reason) reason = parsed.reason;\n      if (typeof parsed.score_delta === \"number\") scoreDelta = parsed.score_delta;\n      if (parsed.next_status) nextStatus = parsed.next_status;\n    }\n  } catch (err) {}\n}\n\nreturn [{\n  json: {\n    workflow_run_id: runRecord.id,\n    correlation_id: req.correlation_id,\n    organization_id: lead.organization_id || req.organization_id,\n    lead_id: lead.id,\n    customer_name: customerName,\n    customer_phone: lead.phone || req.phone,\n    customer_email: lead.email,\n    company_name: companyName,\n    decision: {\n      chosen_tool: chosenTool,\n      target_workflow: targetWorkflow,\n      confidence,\n      reason,\n      action_summary: \"AI Orchestrator kích hoạt \" + chosenTool + \" điều phối sang \" + targetWorkflow + \".\"\n    },\n    lifecycle_update: {\n      score_delta: scoreDelta,\n      next_status: nextStatus\n    },\n    tool_parameters: {\n      recommended_package: recommendedPackage,\n      quote_amount: quoteAmount,\n      discount_pct: discountPct,\n      contract_period: \"12 tháng\",\n      contact_name: customerName,\n      company_name: companyName,\n      phone: lead.phone || req.phone\n    }\n  }\n}];"
+        "jsCode": "// Merged: 06 Context Analyzer & NBA Engine + 07 Dynamic Tool Dispatcher\nconst __step1Out = await (async () => {\n// WF-03 | Stage 6 - Context Analyzer & Next-Best-Action Engine (Gemini 3.8 Flash Tool Calling)\nconst req = $(\"02 Context & Intent Extraction\").first().json;\nconst lead = $(\"04 Fetch Lead & 360 Context\").first()?.json || {};\nconst runRecord = $(\"05 Create Workflow Run\").first().json;\n\nconst intent = req.last_interaction.intent;\nconst sentiment = req.last_interaction.sentiment;\nconst summary = req.last_interaction.summary;\nconst customerName = (lead.first_name && lead.first_name !== \"Quý khách\")\n  ? (lead.first_name + \" \" + (lead.last_name || \"\")).trim()\n  : (req.full_name || \"Quý khách\");\nconst companyName = lead.company_name || \"Doanh nghiệp\";\n\nlet chosenTool = \"tool_generate_quote\";\nlet targetWorkflow = \"WF-14\";\nlet confidence = 0.95;\nlet reason = \"Khách hàng \" + customerName + \" (\" + companyName + \") có mức độ quan tâm cao, đề xuất sinh báo giá gói Pro kèm ưu đãi trình quản lý phê duyệt.\";\nlet scoreDelta = 20;\nlet nextStatus = \"proposal_sent\";\nlet recommendedPackage = /enterprise/i.test(summary) ? \"Gói Enterprise AI Suite\" : (/starter|cơ bản/i.test(summary) ? \"Gói Starter CRM\" : \"Gói Pro Voice AI & RAG\");\nlet quoteAmount = /enterprise/i.test(summary) ? 150000000 : (/starter|cơ bản/i.test(summary) ? 24000000 : 60000000);\nlet discountPct = /enterprise/i.test(summary) ? 15 : 12;\n\nif (intent === \"schedule_meeting\" || /hẹn lịch|google meet|họp demo/i.test(summary)) {\n  chosenTool = \"tool_schedule_meeting\";\n  targetWorkflow = \"WF-17\";\n  confidence = 0.93;\n  reason = \"Khách hàng \" + customerName + \" muốn đặt lịch họp Demo trực tiếp hệ thống.\";\n  scoreDelta = 20;\n  nextStatus = \"qualified\";\n} else if (intent === \"speak_to_human\" || intent === \"complaint\" || sentiment === \"negative\") {\n  chosenTool = \"tool_escalate_support\";\n  targetWorkflow = \"WF-02\";\n  confidence = 0.94;\n  reason = \"Phát hiện yêu cầu hỗ trợ trực tiếp hoặc phản hồi tiêu cực từ \" + customerName + \", chuyển chuyên viên.\";\n  scoreDelta = -5;\n  nextStatus = \"contacted\";\n} else if (intent === \"budget_constraint\" || /chưa có ngân sách|để sau/i.test(summary)) {\n  chosenTool = \"tool_followup_email\";\n  targetWorkflow = \"WF-21\";\n  confidence = 0.89;\n  reason = \"Khách hàng \" + customerName + \" cần thêm thời gian cân nhắc ngân sách, kích hoạt chuỗi bám đuổi tự động.\";\n  scoreDelta = 5;\n  nextStatus = \"contacted\";\n}\n\nlet geminiKey = \"\";\nlet geminiModel = \"gemini-3.8-flash\";\ntry {\n  geminiKey = $env.GEMINI_API_KEY || \"\";\n  geminiModel = $env.GEMINI_MODEL || \"gemini-3.8-flash\";\n} catch (e) {}\n\nif (geminiKey) {\n  try {\n    const prompt = \"Bạn là AI Multi-Agent Orchestrator (WF-03). Hãy phân tích hồ sơ khách hàng và tương tác gần nhất để chọn công cụ (Tool Calling) tiếp theo.\\n\" +\n      \"- Khách hàng: \" + customerName + \" (\" + companyName + \"), Điểm hiện tại: \" + (lead.score || 50) + \", Trạng thái: \" + (lead.status || \"new\") + \"\\n\" +\n      \"- Tương tác vừa xong: intent=\" + intent + \", sentiment=\" + sentiment + \", tóm tắt=\\\"\" + summary + \"\\\"\\n\" +\n      \"Các tool được phép chọn: tool_generate_quote (sinh báo giá đẩy sang WF-14/WF-16 duyệt), tool_schedule_meeting (WF-17), tool_followup_email (WF-21), tool_escalate_support (WF-02).\\n\" +\n      \"Trả về đúng JSON: {\\\"chosen_tool\\\": \\\"tool_generate_quote\\\", \\\"target_workflow\\\": \\\"WF-14\\\", \\\"recommended_package\\\": \\\"Gói Pro Voice AI & RAG\\\", \\\"quote_amount\\\": 60000000, \\\"discount_pct\\\": 12, \\\"reason\\\": \\\"Lý do tiếng Việt chi tiết\\\", \\\"score_delta\\\": 20, \\\"next_status\\\": \\\"proposal_sent\\\"}\";\n    const modelToUse = geminiModel || \"gemini-3-flash-preview\";\n    const resp = await this.helpers.httpRequest({\n      method: \"POST\",\n      url: \"https://generativelanguage.googleapis.com/v1beta/models/\" + modelToUse + \":generateContent?key=\" + geminiKey,\n      headers: { \"Content-Type\": \"application/json\" },\n      body: { contents: [{ parts: [{ text: typeof prompt !== \"undefined\" ? prompt : aiPrompt }] }] },\n      json: true,\n      timeout: 15000\n    });\n    const textOut = resp?.candidates?.[0]?.content?.parts?.[0]?.text || resp?.output_text || \"\";\n    const jsonMatch = textOut.match(/\\{[\\s\\S]*\\}/);\n    if (jsonMatch) {\n      const parsed = JSON.parse(jsonMatch[0]);\n      if (parsed.chosen_tool) chosenTool = parsed.chosen_tool;\n      if (parsed.target_workflow) targetWorkflow = parsed.target_workflow;\n      if (parsed.recommended_package) recommendedPackage = parsed.recommended_package;\n      if (typeof parsed.quote_amount === \"number\" && parsed.quote_amount > 0) quoteAmount = parsed.quote_amount;\n      if (typeof parsed.discount_pct === \"number\") discountPct = parsed.discount_pct;\n      if (parsed.reason) reason = parsed.reason;\n      if (typeof parsed.score_delta === \"number\") scoreDelta = parsed.score_delta;\n      if (parsed.next_status) nextStatus = parsed.next_status;\n    }\n  } catch (err) {}\n}\n\nreturn [{\n  json: {\n    workflow_run_id: runRecord.id,\n    correlation_id: req.correlation_id,\n    organization_id: lead.organization_id || req.organization_id,\n    lead_id: lead.id,\n    customer_name: customerName,\n    customer_phone: lead.phone || req.phone,\n    customer_email: lead.email,\n    company_name: companyName,\n    decision: {\n      chosen_tool: chosenTool,\n      target_workflow: targetWorkflow,\n      confidence,\n      reason,\n      action_summary: \"AI Orchestrator kích hoạt \" + chosenTool + \" điều phối sang \" + targetWorkflow + \".\"\n    },\n    lifecycle_update: {\n      score_delta: scoreDelta,\n      next_status: nextStatus\n    },\n    tool_parameters: {\n      recommended_package: recommendedPackage,\n      quote_amount: quoteAmount,\n      discount_pct: discountPct,\n      contract_period: \"12 tháng\",\n      contact_name: customerName,\n      company_name: companyName,\n      phone: lead.phone || req.phone\n    }\n  }\n}];\n})();\nconst __step1Item = __step1Out[0].json;\n// WF-03 | Stage 7 - Dynamic Tool Dispatcher\nconst item = __step1Item;\nconst tool = item.decision.chosen_tool;\n\nlet actionResult = {};\n\nif (tool === 'tool_generate_quote') {\n  actionResult = {\n    status: 'dispatched',\n    action: 'quote_generation',\n    quote_id: 'QT-' + Math.random().toString(16).slice(2, 8).toUpperCase(),\n    package: item.tool_parameters.recommended_package,\n    amount: item.tool_parameters.quote_amount,\n    valid_until: new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString().slice(0, 10),\n    message: `Đã sinh báo giá ${item.tool_parameters.recommended_package} (${item.tool_parameters.quote_amount.toLocaleString()} VND) gửi khách hàng.`\n  };\n} else if (tool === 'tool_schedule_meeting') {\n  actionResult = {\n    status: 'dispatched',\n    action: 'calendar_booking',\n    meeting_link: 'https://meet.google.com/sales-demo-' + Math.random().toString(16).slice(2, 6),\n    scheduled_time: new Date(Date.now() + 2 * 24 * 3600 * 1000).toISOString(),\n    message: `Đã tạo lời mời demo qua Google Calendar.`\n  };\n} else if (tool === 'tool_escalate_support') {\n  actionResult = {\n    status: 'dispatched',\n    action: 'hotline_escalation',\n    ticket_id: 'TCK-' + Math.random().toString(16).slice(2, 8).toUpperCase(),\n    priority: 'urgent',\n    hotline: '+842471088888',\n    message: `Đã chuyển tiếp cuộc gọi khẩn cấp tới chuyên viên hỗ trợ.`\n  };\n} else if (tool === 'tool_followup_email') {\n  actionResult = {\n    status: 'dispatched',\n    action: 'drip_campaign_enrolled',\n    sequence_name: 'budget_friendly_nurturing_v1',\n    next_email_in_days: 3,\n    message: `Đã đưa vào chuỗi email chăm sóc bám đuổi tự động.`\n  };\n} else {\n  actionResult = {\n    status: 'dispatched',\n    action: 'nurture_tagging',\n    tag: 'ai_warm_lead',\n    message: `Đã cập nhật tag nuôi dưỡng khách hàng tiềm năng.`\n  };\n}\n\nreturn [{\n  json: {\n    ...item,\n    action_result: actionResult\n  }\n}];"
       },
       "id": "893c0003-e1b0-4665-98ea-017772ba6551",
-      "name": "06 Context Analyzer & NBA Engine",
+      "name": "06 NBA Policy & Tool Dispatcher",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         1220,
-        100
-      ]
-    },
-    {
-      "parameters": {
-        "jsCode": "// WF-03 | Stage 7 - Dynamic Tool Dispatcher\nconst item = $input.first().json;\nconst tool = item.decision.chosen_tool;\n\nlet actionResult = {};\n\nif (tool === 'tool_generate_quote') {\n  actionResult = {\n    status: 'dispatched',\n    action: 'quote_generation',\n    quote_id: 'QT-' + Math.random().toString(16).slice(2, 8).toUpperCase(),\n    package: item.tool_parameters.recommended_package,\n    amount: item.tool_parameters.quote_amount,\n    valid_until: new Date(Date.now() + 14 * 24 * 3600 * 1000).toISOString().slice(0, 10),\n    message: `Đã sinh báo giá ${item.tool_parameters.recommended_package} (${item.tool_parameters.quote_amount.toLocaleString()} VND) gửi khách hàng.`\n  };\n} else if (tool === 'tool_schedule_meeting') {\n  actionResult = {\n    status: 'dispatched',\n    action: 'calendar_booking',\n    meeting_link: 'https://meet.google.com/sales-demo-' + Math.random().toString(16).slice(2, 6),\n    scheduled_time: new Date(Date.now() + 2 * 24 * 3600 * 1000).toISOString(),\n    message: `Đã tạo lời mời demo qua Google Calendar.`\n  };\n} else if (tool === 'tool_escalate_support') {\n  actionResult = {\n    status: 'dispatched',\n    action: 'hotline_escalation',\n    ticket_id: 'TCK-' + Math.random().toString(16).slice(2, 8).toUpperCase(),\n    priority: 'urgent',\n    hotline: '+842471088888',\n    message: `Đã chuyển tiếp cuộc gọi khẩn cấp tới chuyên viên hỗ trợ.`\n  };\n} else if (tool === 'tool_followup_email') {\n  actionResult = {\n    status: 'dispatched',\n    action: 'drip_campaign_enrolled',\n    sequence_name: 'budget_friendly_nurturing_v1',\n    next_email_in_days: 3,\n    message: `Đã đưa vào chuỗi email chăm sóc bám đuổi tự động.`\n  };\n} else {\n  actionResult = {\n    status: 'dispatched',\n    action: 'nurture_tagging',\n    tag: 'ai_warm_lead',\n    message: `Đã cập nhật tag nuôi dưỡng khách hàng tiềm năng.`\n  };\n}\n\nreturn [{\n  json: {\n    ...item,\n    action_result: actionResult\n  }\n}];"
-      },
-      "id": "d04b0003-c45d-4fcf-8472-fc372b7a911f",
-      "name": "07 Dynamic Tool Dispatcher",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1460,
         100
       ]
     },
@@ -195,7 +182,7 @@
         "operation": "executeQuery",
         "query": "WITH upd AS (\n  UPDATE leads\n  SET\n    status = $1::text,\n    score = LEAST(100, GREATEST(0, COALESCE(score, 50) + $2::numeric)),\n    metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object('last_orchestration', NOW(), 'next_best_action', $3::text, 'recommended_package', $4::text),\n    updated_at = NOW()\n  WHERE id = (SELECT id FROM leads WHERE id = $5::uuid LIMIT 1)\n  RETURNING id, status, score\n)\nSELECT id, status, score FROM upd\nUNION ALL\nSELECT $5::uuid AS id, $1::character varying(40) AS status, 50::numeric(5,2) AS score\nWHERE NOT EXISTS (SELECT 1 FROM upd)\nLIMIT 1;",
         "options": {
-          "queryReplacement": "={{ [ $('06 Context Analyzer & NBA Engine').first().json.lifecycle_update.next_status, $('06 Context Analyzer & NBA Engine').first().json.lifecycle_update.score_delta, $('06 Context Analyzer & NBA Engine').first().json.decision.chosen_tool, $('06 Context Analyzer & NBA Engine').first().json.tool_parameters.recommended_package, $('06 Context Analyzer & NBA Engine').first().json.lead_id ] }}"
+          "queryReplacement": "={{ [ $('06 NBA Policy & Tool Dispatcher').first().json.lifecycle_update.next_status, $('06 NBA Policy & Tool Dispatcher').first().json.lifecycle_update.score_delta, $('06 NBA Policy & Tool Dispatcher').first().json.decision.chosen_tool, $('06 NBA Policy & Tool Dispatcher').first().json.tool_parameters.recommended_package, $('06 NBA Policy & Tool Dispatcher').first().json.lead_id ] }}"
         }
       },
       "id": "3c720003-287c-4861-9c60-ec1e69b2da5f",
@@ -218,7 +205,7 @@
         "operation": "executeQuery",
         "query": "INSERT INTO event_outbox (organization_id, event_name, aggregate_type, aggregate_id, correlation_id, payload, status)\nVALUES (COALESCE((SELECT id FROM organizations WHERE id = $1::uuid), (SELECT id FROM organizations LIMIT 1)), 'orchestration.decision.dispatched', 'lead', (SELECT id FROM leads WHERE id = $2::uuid LIMIT 1), $3::uuid, $4::jsonb, 'pending')\nRETURNING id;",
         "options": {
-          "queryReplacement": "={{ [ $('07 Dynamic Tool Dispatcher').first().json.organization_id, $('07 Dynamic Tool Dispatcher').first().json.lead_id, $('07 Dynamic Tool Dispatcher').first().json.correlation_id, JSON.stringify({ chosen_tool: $('07 Dynamic Tool Dispatcher').first().json.decision.chosen_tool, target_workflow: $('07 Dynamic Tool Dispatcher').first().json.decision.target_workflow, action_result: $('07 Dynamic Tool Dispatcher').first().json.action_result, interaction_id: $('08 Save Orchestration Interaction').first().json.id }) ] }}"
+          "queryReplacement": "={{ [ $('06 NBA Policy & Tool Dispatcher').first().json.organization_id, $('06 NBA Policy & Tool Dispatcher').first().json.lead_id, $('06 NBA Policy & Tool Dispatcher').first().json.correlation_id, JSON.stringify({ chosen_tool: $('06 NBA Policy & Tool Dispatcher').first().json.decision.chosen_tool, target_workflow: $('06 NBA Policy & Tool Dispatcher').first().json.decision.target_workflow, action_result: $('06 NBA Policy & Tool Dispatcher').first().json.action_result, interaction_id: $('08 Save Orchestration Interaction').first().json.id }) ] }}"
         }
       },
       "id": "5e1f0003-3e4b-449e-8fa9-99ff2461d567",
@@ -241,7 +228,7 @@
         "operation": "executeQuery",
         "query": "UPDATE workflow_runs SET status = 'completed', output = $1::jsonb, finished_at = NOW() WHERE id = $2::uuid RETURNING id, status;",
         "options": {
-          "queryReplacement": "={{ [ JSON.stringify({ decision: $('07 Dynamic Tool Dispatcher').first().json.decision, action_result: $('07 Dynamic Tool Dispatcher').first().json.action_result }), $('07 Dynamic Tool Dispatcher').first().json.workflow_run_id ] }}"
+          "queryReplacement": "={{ [ JSON.stringify({ decision: $('06 NBA Policy & Tool Dispatcher').first().json.decision, action_result: $('06 NBA Policy & Tool Dispatcher').first().json.action_result }), $('06 NBA Policy & Tool Dispatcher').first().json.workflow_run_id ] }}"
         }
       },
       "id": "7a8b0003-3e4b-449e-8fa9-99ff2461d567",
@@ -261,23 +248,11 @@
     },
     {
       "parameters": {
-        "jsCode": "// WF-03 | Stage 12 - Success Log\nconst data = $(\"07 Dynamic Tool Dispatcher\").first().json;\nconst dbRow = $(\"08 Save Orchestration Interaction\").first()?.json || {};\nconst leadRow = $(\"09 Update Lead State & Lifecycle\").first()?.json || {};\n\nreturn [{\n  json: {\n    status: \"success\",\n    data: {\n      lead_id: data.lead_id,\n      customer_name: data.customer_name,\n      customer_phone: data.customer_phone,\n      company_name: data.company_name,\n      decision: data.decision,\n      action_result: data.action_result,\n      approval_id: dbRow.approval_id || null,\n      task_id: dbRow.task_id || null,\n      interaction_id: dbRow.id || null,\n      updated_lead: leadRow,\n      workflow_run_id: data.workflow_run_id,\n      correlation_id: data.correlation_id\n    }\n  }\n}];"
-      },
-      "id": "8b9c0003-287c-4861-9c60-ec1e69b2da5f",
-      "name": "12 Success Log",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        2660,
-        100
-      ]
-    },
-    {
-      "parameters": {
         "options": {
           "responseCode": 200
         },
-        "responseBody": "={{ JSON.stringify($json) }}"
+        "responseBody": "={{ JSON.stringify({ status: \"success\", data: { lead_id: $(\"06 NBA Policy & Tool Dispatcher\").first().json.lead_id, customer_name: $(\"06 NBA Policy & Tool Dispatcher\").first().json.customer_name, customer_phone: $(\"06 NBA Policy & Tool Dispatcher\").first().json.customer_phone, company_name: $(\"06 NBA Policy & Tool Dispatcher\").first().json.company_name, decision: $(\"06 NBA Policy & Tool Dispatcher\").first().json.decision, action_result: $(\"06 NBA Policy & Tool Dispatcher\").first().json.action_result, approval_id: ($(\"08 Save Orchestration Interaction\").first()?.json || {}).approval_id || null, task_id: ($(\"08 Save Orchestration Interaction\").first()?.json || {}).task_id || null, interaction_id: ($(\"08 Save Orchestration Interaction\").first()?.json || {}).id || null, updated_lead: $(\"09 Update Lead State & Lifecycle\").first()?.json || {}, workflow_run_id: $(\"06 NBA Policy & Tool Dispatcher\").first().json.workflow_run_id, correlation_id: $(\"06 NBA Policy & Tool Dispatcher\").first().json.correlation_id } }) }}",
+        "respondWith": "json"
       },
       "id": "9c0d0003-3e4b-449e-8fa9-99ff2461d567",
       "name": "13 Respond to Webhook",
@@ -392,29 +367,7 @@
       "main": [
         [
           {
-            "node": "06 Context Analyzer & NBA Engine",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "06 Context Analyzer & NBA Engine": {
-      "main": [
-        [
-          {
-            "node": "07 Dynamic Tool Dispatcher",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "07 Dynamic Tool Dispatcher": {
-      "main": [
-        [
-          {
-            "node": "08 Save Orchestration Interaction",
+            "node": "06 NBA Policy & Tool Dispatcher",
             "type": "main",
             "index": 0
           }
@@ -458,17 +411,6 @@
       "main": [
         [
           {
-            "node": "12 Success Log",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "12 Success Log": {
-      "main": [
-        [
-          {
             "node": "13 Respond to Webhook",
             "type": "main",
             "index": 0
@@ -492,6 +434,17 @@
         [
           {
             "node": "16 Persist Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "06 NBA Policy & Tool Dispatcher": {
+      "main": [
+        [
+          {
+            "node": "08 Save Orchestration Interaction",
             "type": "main",
             "index": 0
           }

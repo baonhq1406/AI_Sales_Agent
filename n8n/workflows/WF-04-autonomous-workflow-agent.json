@@ -133,27 +133,14 @@
     },
     {
       "parameters": {
-        "jsCode": "// WF-04 | Stage 6 - Autonomous AI Agent Planner (Gemini 3.8 Flash)\nconst prev = $(\"04 Data Processing\").first().json;\nconst runRecord = $input.first().json;\nconst workflowRunId = runRecord.id;\n\nconst prompt = String(prev.input || \"\").toLowerCase();\nconst ctx = prev.context || {};\n\nlet action = \"no_action\";\nlet toolArgs = {};\nlet reason = \"Phân tích ngữ cảnh nội bộ không cần gọi API ngoài.\";\nlet confidence = 0.95;\n\nconst fxKeywords = /tỷ giá|tiền tệ|đổi tiền|quy đổi|ngoại tệ|exchange rate|currency|usd|eur|vnd|jpy|gbp|\\$/i;\nconst weatherKeywords = /thời tiết|nhiệt độ|trời mưa|trời nắng|dự báo thời tiết|weather|temperature|forecast|đà nẵng|hà nội|sài gòn|hồ chí minh/i;\n\nif (fxKeywords.test(prompt) || ctx.need_exchange_rate) {\n  action = \"exchange_rate\";\n  let from = \"USD\";\n  let to = \"VND\";\n  if (/eur|euro/i.test(prompt) && !/từ eur|from eur/i.test(prompt)) to = \"EUR\";\n  if (/jpy|yên/i.test(prompt)) to = \"JPY\";\n  if (/gbp|bảng/i.test(prompt)) to = \"GBP\";\n  if (/vnd|đồng|tiền việt/i.test(prompt)) to = \"VND\";\n  if (/từ eur|from eur/i.test(prompt)) { from = \"EUR\"; to = \"VND\"; }\n  toolArgs = { from, to };\n  reason = \"Yêu cầu cần tra cứu tỷ giá ngoại tệ trực tiếp (\" + from + \" -> \" + to + \") từ API tài chính quốc tế.\";\n  confidence = 0.96;\n} else if (weatherKeywords.test(prompt) || ctx.need_weather) {\n  action = \"weather\";\n  let lat = 16.0544;\n  let lon = 108.2022;\n  let city = \"Đà Nẵng\";\n  if (/hà nội|hanoi/i.test(prompt)) { lat = 21.0285; lon = 105.8542; city = \"Hà Nội\"; }\n  else if (/hồ chí minh|sài gòn|hcmc|saigon/i.test(prompt)) { lat = 10.8231; lon = 106.6297; city = \"TP. Hồ Chí Minh\"; }\n  toolArgs = { latitude: lat, longitude: lon, location: city };\n  reason = \"Yêu cầu cần tra cứu dữ liệu thời tiết thực tế tại \" + city + \" qua Open-Meteo API.\";\n  confidence = 0.96;\n}\n\nlet geminiKey = \"\";\nlet geminiModel = \"gemini-3.8-flash\";\ntry {\n  geminiKey = $env.GEMINI_API_KEY || \"\";\n  geminiModel = $env.GEMINI_MODEL || \"gemini-3.8-flash\";\n} catch (e) {}\n\nif (geminiKey) {\n  try {\n    const aiPrompt = \"Bạn là Autonomous Workflow Agent (WF-04). Hãy chọn tool cần gọi cho yêu cầu: \\\"\" + prev.input + \"\\\"\\n\" +\n      \"Các tool hợp lệ:\\n\" +\n      \"1. exchange_rate: tham số {\\\"from\\\": \\\"USD\\\", \\\"to\\\": \\\"VND\\\"}\\n\" +\n      \"2. weather: tham số {\\\"latitude\\\": 16.0544, \\\"longitude\\\": 108.2022, \\\"location\\\": \\\"Đà Nẵng\\\"}\\n\" +\n      \"3. no_action: tham số {}\\n\" +\n      \"Trả về đúng JSON: {\\\"action\\\": \\\"exchange_rate|weather|no_action\\\", \\\"tool_args\\\": {...}, \\\"reason\\\": \\\"Lý do tiếng Việt\\\", \\\"confidence\\\": 0.97}\";\n    const modelToUse = geminiModel || \"gemini-3-flash-preview\";\n    const resp = await this.helpers.httpRequest({\n      method: \"POST\",\n      url: \"https://generativelanguage.googleapis.com/v1beta/models/\" + modelToUse + \":generateContent?key=\" + geminiKey,\n      headers: { \"Content-Type\": \"application/json\" },\n      body: { contents: [{ parts: [{ text: typeof prompt !== \"undefined\" ? prompt : aiPrompt }] }] },\n      json: true,\n      timeout: 15000\n    });\n    const textOut = resp?.candidates?.[0]?.content?.parts?.[0]?.text || resp?.output_text || \"\";\n    const jsonMatch = textOut.match(/\\{[\\s\\S]*\\}/);\n    if (jsonMatch) {\n      const parsed = JSON.parse(jsonMatch[0]);\n      if ([\"exchange_rate\", \"weather\", \"no_action\"].includes(parsed.action)) {\n        action = parsed.action;\n        toolArgs = parsed.tool_args || toolArgs;\n        reason = parsed.reason || reason;\n        confidence = parsed.confidence || confidence;\n      }\n    }\n  } catch (err) {}\n}\n\nreturn [{\n  json: {\n    workflow_run_id: workflowRunId,\n    correlation_id: prev.correlation_id,\n    organization_id: prev.organization_id,\n    input: prev.input,\n    decision: {\n      action,\n      tool_args: toolArgs,\n      reason,\n      confidence\n    }\n  }\n}];"
+        "jsCode": "// Merged: 06 AI Agent Planner + 07 Decision & Plan\nconst __step1Out = await (async () => {\n// WF-04 | Stage 6 - Autonomous AI Agent Planner (Gemini 3.8 Flash)\nconst prev = $(\"04 Data Processing\").first().json;\nconst runRecord = $input.first().json;\nconst workflowRunId = runRecord.id;\n\nconst prompt = String(prev.input || \"\").toLowerCase();\nconst ctx = prev.context || {};\n\nlet action = \"no_action\";\nlet toolArgs = {};\nlet reason = \"Phân tích ngữ cảnh nội bộ không cần gọi API ngoài.\";\nlet confidence = 0.95;\n\nconst fxKeywords = /tỷ giá|tiền tệ|đổi tiền|quy đổi|ngoại tệ|exchange rate|currency|usd|eur|vnd|jpy|gbp|\\$/i;\nconst weatherKeywords = /thời tiết|nhiệt độ|trời mưa|trời nắng|dự báo thời tiết|weather|temperature|forecast|đà nẵng|hà nội|sài gòn|hồ chí minh/i;\n\nif (fxKeywords.test(prompt) || ctx.need_exchange_rate) {\n  action = \"exchange_rate\";\n  let from = \"USD\";\n  let to = \"VND\";\n  if (/eur|euro/i.test(prompt) && !/từ eur|from eur/i.test(prompt)) to = \"EUR\";\n  if (/jpy|yên/i.test(prompt)) to = \"JPY\";\n  if (/gbp|bảng/i.test(prompt)) to = \"GBP\";\n  if (/vnd|đồng|tiền việt/i.test(prompt)) to = \"VND\";\n  if (/từ eur|from eur/i.test(prompt)) { from = \"EUR\"; to = \"VND\"; }\n  toolArgs = { from, to };\n  reason = \"Yêu cầu cần tra cứu tỷ giá ngoại tệ trực tiếp (\" + from + \" -> \" + to + \") từ API tài chính quốc tế.\";\n  confidence = 0.96;\n} else if (weatherKeywords.test(prompt) || ctx.need_weather) {\n  action = \"weather\";\n  let lat = 16.0544;\n  let lon = 108.2022;\n  let city = \"Đà Nẵng\";\n  if (/hà nội|hanoi/i.test(prompt)) { lat = 21.0285; lon = 105.8542; city = \"Hà Nội\"; }\n  else if (/hồ chí minh|sài gòn|hcmc|saigon/i.test(prompt)) { lat = 10.8231; lon = 106.6297; city = \"TP. Hồ Chí Minh\"; }\n  toolArgs = { latitude: lat, longitude: lon, location: city };\n  reason = \"Yêu cầu cần tra cứu dữ liệu thời tiết thực tế tại \" + city + \" qua Open-Meteo API.\";\n  confidence = 0.96;\n}\n\nlet geminiKey = \"\";\nlet geminiModel = \"gemini-3.8-flash\";\ntry {\n  geminiKey = $env.GEMINI_API_KEY || \"\";\n  geminiModel = $env.GEMINI_MODEL || \"gemini-3.8-flash\";\n} catch (e) {}\n\nif (geminiKey) {\n  try {\n    const aiPrompt = \"Bạn là Autonomous Workflow Agent (WF-04). Hãy chọn tool cần gọi cho yêu cầu: \\\"\" + prev.input + \"\\\"\\n\" +\n      \"Các tool hợp lệ:\\n\" +\n      \"1. exchange_rate: tham số {\\\"from\\\": \\\"USD\\\", \\\"to\\\": \\\"VND\\\"}\\n\" +\n      \"2. weather: tham số {\\\"latitude\\\": 16.0544, \\\"longitude\\\": 108.2022, \\\"location\\\": \\\"Đà Nẵng\\\"}\\n\" +\n      \"3. no_action: tham số {}\\n\" +\n      \"Trả về đúng JSON: {\\\"action\\\": \\\"exchange_rate|weather|no_action\\\", \\\"tool_args\\\": {...}, \\\"reason\\\": \\\"Lý do tiếng Việt\\\", \\\"confidence\\\": 0.97}\";\n    const modelToUse = geminiModel || \"gemini-3-flash-preview\";\n    const resp = await this.helpers.httpRequest({\n      method: \"POST\",\n      url: \"https://generativelanguage.googleapis.com/v1beta/models/\" + modelToUse + \":generateContent?key=\" + geminiKey,\n      headers: { \"Content-Type\": \"application/json\" },\n      body: { contents: [{ parts: [{ text: typeof prompt !== \"undefined\" ? prompt : aiPrompt }] }] },\n      json: true,\n      timeout: 15000\n    });\n    const textOut = resp?.candidates?.[0]?.content?.parts?.[0]?.text || resp?.output_text || \"\";\n    const jsonMatch = textOut.match(/\\{[\\s\\S]*\\}/);\n    if (jsonMatch) {\n      const parsed = JSON.parse(jsonMatch[0]);\n      if ([\"exchange_rate\", \"weather\", \"no_action\"].includes(parsed.action)) {\n        action = parsed.action;\n        toolArgs = parsed.tool_args || toolArgs;\n        reason = parsed.reason || reason;\n        confidence = parsed.confidence || confidence;\n      }\n    }\n  } catch (err) {}\n}\n\nreturn [{\n  json: {\n    workflow_run_id: workflowRunId,\n    correlation_id: prev.correlation_id,\n    organization_id: prev.organization_id,\n    input: prev.input,\n    decision: {\n      action,\n      tool_args: toolArgs,\n      reason,\n      confidence\n    }\n  }\n}];\n})();\nconst __step1Item = __step1Out[0].json;\n// WF-04 | Stage 7 - Decision & Plan Validation\nconst item = __step1Item;\nconst decision = item.decision || {};\nconst ALLOWED_ACTIONS = ['exchange_rate', 'weather', 'no_action'];\n\nif (!ALLOWED_ACTIONS.includes(decision.action)) {\n  throw new Error(`Invalid agent action: '${decision.action}'. Only allowlisted actions are permitted.`);\n}\n\nif (typeof decision.confidence !== 'number' || decision.confidence < 0 || decision.confidence > 1) {\n  decision.confidence = 0.9;\n}\n\nreturn [{\n  json: {\n    ...item,\n    action: decision.action,\n    tool_args: decision.tool_args || {},\n    reason: decision.reason || 'Decision reached by Agentic AI Planner.',\n    confidence: decision.confidence,\n    isExternalTool: decision.action !== 'no_action'\n  }\n}];"
       },
       "id": "893c5d64-e1b0-4665-98ea-017772ba6551",
-      "name": "06 AI Agent Planner",
+      "name": "06 AI Planner & Decision",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
         1220,
-        0
-      ]
-    },
-    {
-      "parameters": {
-        "jsCode": "// WF-04 | Stage 7 - Decision & Plan Validation\nconst item = $input.first().json;\nconst decision = item.decision || {};\nconst ALLOWED_ACTIONS = ['exchange_rate', 'weather', 'no_action'];\n\nif (!ALLOWED_ACTIONS.includes(decision.action)) {\n  throw new Error(`Invalid agent action: '${decision.action}'. Only allowlisted actions are permitted.`);\n}\n\nif (typeof decision.confidence !== 'number' || decision.confidence < 0 || decision.confidence > 1) {\n  decision.confidence = 0.9;\n}\n\nreturn [{\n  json: {\n    ...item,\n    action: decision.action,\n    tool_args: decision.tool_args || {},\n    reason: decision.reason || 'Decision reached by Agentic AI Planner.',\n    confidence: decision.confidence,\n    isExternalTool: decision.action !== 'no_action'\n  }\n}];"
-      },
-      "id": "e0bfa91e-080c-4573-a612-ea7f7d377bce",
-      "name": "07 Decision & Plan",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1460,
         0
       ]
     },
@@ -220,7 +207,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// WF-04 | Stage 11 - Transformation & Gemini 3.8 Flash Synthesis\nconst isExternal = $(\"07 Decision & Plan\").first().json.isExternalTool;\nlet baseInfo = {};\nlet apiResult = null;\nlet toolExecuted = \"none\";\nlet aiAnswer = \"\";\n\nif (isExternal) {\n  baseInfo = $(\"09 Tool Guard & URL Allowlist\").first().json;\n  apiResult = $input.first().json;\n  toolExecuted = baseInfo.tool_executed;\n\n  if (toolExecuted === \"exchange_rate\") {\n    const from = baseInfo.sanitized_args?.from || \"USD\";\n    const to = baseInfo.sanitized_args?.to || \"VND\";\n    const rate = apiResult?.rates ? apiResult.rates[to] : null;\n    const numMatch = String(baseInfo.input || \"\").replace(/,/g, \"\").match(/(\\d+(?:\\.\\d+)?)\\s*(?:usd|\\$|eur)/i);\n    const amount = numMatch ? Number(numMatch[1]) : 1;\n    const converted = rate ? Math.round(amount * rate) : null;\n    apiResult = {\n      base: from,\n      target: to,\n      rate: rate,\n      amount_input: amount,\n      converted_amount: converted,\n      last_updated: apiResult?.time_last_update_utc || new Date().toISOString()\n    };\n    aiAnswer = rate\n      ? (\"Theo dữ liệu tỷ giá thời gian thực từ Open Exchange Rates: 1 \" + from + \" = \" + Number(rate).toLocaleString(\"vi-VN\") + \" \" + to + (amount > 1 ? (\". Như vậy \" + amount.toLocaleString(\"vi-VN\") + \" \" + from + \" tương đương khoảng \" + converted.toLocaleString(\"vi-VN\") + \" \" + to + \".\") : \".\"))\n      : \"Đã tra cứu API tỷ giá thành công.\";\n  } else if (toolExecuted === \"weather\") {\n    const cw = apiResult?.current_weather || {};\n    const loc = baseInfo.sanitized_args?.location || \"khu vực yêu cầu\";\n    apiResult = {\n      location: loc,\n      latitude: baseInfo.sanitized_args?.latitude,\n      longitude: baseInfo.sanitized_args?.longitude,\n      current_weather: cw\n    };\n    aiAnswer = \"Thời tiết hiện tại ở \" + loc + \" (Open-Meteo Live API): Nhiệt độ \" + (cw.temperature ?? \"--\") + \"°C, tốc độ gió \" + (cw.windspeed ?? \"--\") + \" km/h.\";\n  }\n} else {\n  baseInfo = $(\"07 Decision & Plan\").first().json;\n  toolExecuted = \"none\";\n  apiResult = { note: \"Xử lý trực tiếp bằng trí tuệ nhân tạo nội bộ.\" };\n  aiAnswer = \"Yêu cầu đã được AI Agent phân tích và xử lý trực tiếp không cần gọi API bên ngoài.\";\n}\n\nreturn [{\n  json: {\n    workflow_run_id: baseInfo.workflow_run_id,\n    correlation_id: baseInfo.correlation_id,\n    action: baseInfo.action,\n    reason: baseInfo.reason,\n    confidence: baseInfo.confidence,\n    tool_executed: toolExecuted,\n    tool_result: apiResult,\n    ai_answer: aiAnswer,\n    completed_at: new Date().toISOString()\n  }\n}];"
+        "jsCode": "// WF-04 | Stage 11 - Transformation & Gemini 3.8 Flash Synthesis\nconst isExternal = $(\"06 AI Planner & Decision\").first().json.isExternalTool;\nlet baseInfo = {};\nlet apiResult = null;\nlet toolExecuted = \"none\";\nlet aiAnswer = \"\";\n\nif (isExternal) {\n  baseInfo = $(\"09 Tool Guard & URL Allowlist\").first().json;\n  apiResult = $input.first().json;\n  toolExecuted = baseInfo.tool_executed;\n\n  if (toolExecuted === \"exchange_rate\") {\n    const from = baseInfo.sanitized_args?.from || \"USD\";\n    const to = baseInfo.sanitized_args?.to || \"VND\";\n    const rate = apiResult?.rates ? apiResult.rates[to] : null;\n    const numMatch = String(baseInfo.input || \"\").replace(/,/g, \"\").match(/(\\d+(?:\\.\\d+)?)\\s*(?:usd|\\$|eur)/i);\n    const amount = numMatch ? Number(numMatch[1]) : 1;\n    const converted = rate ? Math.round(amount * rate) : null;\n    apiResult = {\n      base: from,\n      target: to,\n      rate: rate,\n      amount_input: amount,\n      converted_amount: converted,\n      last_updated: apiResult?.time_last_update_utc || new Date().toISOString()\n    };\n    aiAnswer = rate\n      ? (\"Theo dữ liệu tỷ giá thời gian thực từ Open Exchange Rates: 1 \" + from + \" = \" + Number(rate).toLocaleString(\"vi-VN\") + \" \" + to + (amount > 1 ? (\". Như vậy \" + amount.toLocaleString(\"vi-VN\") + \" \" + from + \" tương đương khoảng \" + converted.toLocaleString(\"vi-VN\") + \" \" + to + \".\") : \".\"))\n      : \"Đã tra cứu API tỷ giá thành công.\";\n  } else if (toolExecuted === \"weather\") {\n    const cw = apiResult?.current_weather || {};\n    const loc = baseInfo.sanitized_args?.location || \"khu vực yêu cầu\";\n    apiResult = {\n      location: loc,\n      latitude: baseInfo.sanitized_args?.latitude,\n      longitude: baseInfo.sanitized_args?.longitude,\n      current_weather: cw\n    };\n    aiAnswer = \"Thời tiết hiện tại ở \" + loc + \" (Open-Meteo Live API): Nhiệt độ \" + (cw.temperature ?? \"--\") + \"°C, tốc độ gió \" + (cw.windspeed ?? \"--\") + \" km/h.\";\n  }\n} else {\n  baseInfo = $(\"06 AI Planner & Decision\").first().json;\n  toolExecuted = \"none\";\n  apiResult = { note: \"Xử lý trực tiếp bằng trí tuệ nhân tạo nội bộ.\" };\n  aiAnswer = \"Yêu cầu đã được AI Agent phân tích và xử lý trực tiếp không cần gọi API bên ngoài.\";\n}\n\nreturn [{\n  json: {\n    workflow_run_id: baseInfo.workflow_run_id,\n    correlation_id: baseInfo.correlation_id,\n    action: baseInfo.action,\n    reason: baseInfo.reason,\n    confidence: baseInfo.confidence,\n    tool_executed: toolExecuted,\n    tool_result: apiResult,\n    ai_answer: aiAnswer,\n    completed_at: new Date().toISOString()\n  }\n}];"
       },
       "id": "e421c6bb-7d8a-40a2-a08e-5bca8673f3c3",
       "name": "11 Transformation",
@@ -256,23 +243,11 @@
     },
     {
       "parameters": {
-        "jsCode": "// WF-04 | Stage 13 - Success Log\nconst runInfo = $input.first().json;\nconst data = $(\"11 Transformation\").first().json;\n\nreturn [{\n  json: {\n    status: \"success\",\n    data: {\n      action: data.action,\n      reason: data.reason,\n      confidence: data.confidence,\n      tool_executed: data.tool_executed,\n      tool_result: data.tool_result,\n      ai_answer: data.ai_answer,\n      workflow_run_id: data.workflow_run_id,\n      correlation_id: data.correlation_id,\n      db_status: runInfo.status,\n      completed_at: runInfo.finished_at || data.completed_at\n    }\n  }\n}];"
-      },
-      "id": "3c72b22b-287c-4861-9c60-ec1e69b2da5f",
-      "name": "13 Success Log",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        2900,
-        0
-      ]
-    },
-    {
-      "parameters": {
         "options": {
           "responseCode": 200
         },
-        "responseBody": "={{ JSON.stringify($json) }}"
+        "responseBody": "={{ JSON.stringify({ status: \"success\", data: { action: $(\"11 Transformation\").first().json.action, reason: $(\"11 Transformation\").first().json.reason, confidence: $(\"11 Transformation\").first().json.confidence, tool_executed: $(\"11 Transformation\").first().json.tool_executed, tool_result: $(\"11 Transformation\").first().json.tool_result, ai_answer: $(\"11 Transformation\").first().json.ai_answer, workflow_run_id: $(\"11 Transformation\").first().json.workflow_run_id, correlation_id: $(\"11 Transformation\").first().json.correlation_id, db_status: $json.status, completed_at: $json.finished_at || $(\"11 Transformation\").first().json.completed_at } }) }}",
+        "respondWith": "json"
       },
       "id": "5e1f67f8-3e4b-449e-8fa9-99ff2461d567",
       "name": "14 Respond to Webhook",
@@ -387,29 +362,7 @@
       "main": [
         [
           {
-            "node": "06 AI Agent Planner",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "06 AI Agent Planner": {
-      "main": [
-        [
-          {
-            "node": "07 Decision & Plan",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "07 Decision & Plan": {
-      "main": [
-        [
-          {
-            "node": "08 Decision Gate",
+            "node": "06 AI Planner & Decision",
             "type": "main",
             "index": 0
           }
@@ -471,17 +424,6 @@
       "main": [
         [
           {
-            "node": "13 Success Log",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "13 Success Log": {
-      "main": [
-        [
-          {
             "node": "14 Respond to Webhook",
             "type": "main",
             "index": 0
@@ -505,6 +447,17 @@
         [
           {
             "node": "17 Persist Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "06 AI Planner & Decision": {
+      "main": [
+        [
+          {
+            "node": "08 Decision Gate",
             "type": "main",
             "index": 0
           }
