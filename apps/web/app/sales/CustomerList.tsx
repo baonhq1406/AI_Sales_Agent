@@ -306,7 +306,7 @@ export default function CustomerList({
               setAddLeadSuccess('');
               setIsAddModalOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-indigo-600 transition-all"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#0052cc] px-4 py-2 text-xs font-medium text-white shadow-xs hover:bg-[#0747a6] transition-colors"
           >
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -675,7 +675,7 @@ export default function CustomerList({
                   setSelectedCustomer(null);
                   setActionSuccessMessage('');
                 }}
-                className="rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-slate-800 transition-colors"
+                className="rounded-md bg-[#0052cc] px-5 py-2 text-xs font-medium text-white hover:bg-[#0747a6] transition-colors"
               >
                 Đóng hồ sơ
               </button>

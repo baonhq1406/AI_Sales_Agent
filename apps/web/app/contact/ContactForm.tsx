@@ -261,7 +261,7 @@ export default function ContactForm() {
           <button
             type="button"
             onClick={sendAnother}
-            className="rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-bold text-white hover:bg-indigo-600 transition-colors"
+            className="rounded-md bg-[#0052cc] px-5 py-2.5 text-xs font-medium text-white hover:bg-[#0747a6] transition-colors"
           >
             + Gửi yêu cầu khác
           </button>

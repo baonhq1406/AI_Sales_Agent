@@ -20,7 +20,7 @@ export default function SalesDashboard({
   currentUser?: UserProfile | null;
 }) {
   const [customerCount, setCustomerCount] = useState<number | null>(null);
-  const [hotLeadCount, setHotLeadCount] = useState<number | null>(null);
+  const [, setHotLeadCount] = useState<number | null>(null);
   const [approvalCount, setApprovalCount] = useState<number | null>(null);
   const [callCount, setCallCount] = useState<number | null>(null);
 
@@ -29,85 +29,82 @@ export default function SalesDashboard({
   const tabs = [
     {
       id: 'workflows' as const,
-      title: 'Tổng Đài & Tác Tử Bán Hàng',
-      icon: '🎙️',
-      count: 'Thoại AI',
-      gradient: 'from-indigo-600 via-violet-600 to-cyan-500',
+      title: 'Tổng đài & Tác tử AI',
+      count: 'WF-01..04',
     },
     {
       id: 'leads' as const,
-      title: 'Khách Hàng & Lead 360',
-      icon: '🔥',
-      count: customerCount !== null ? `${customerCount} Khách` : 'Live',
-      gradient: 'from-fuchsia-600 to-indigo-600',
+      title: 'Khách hàng 360',
+      count: customerCount !== null ? String(customerCount) : null,
     },
     {
       id: 'calls' as const,
-      title: 'Nhật Ký Voice AI',
-      icon: '🎧',
-      count: callCount !== null ? `${callCount} Cuộc gọi` : 'Audio',
-      gradient: 'from-cyan-600 to-blue-600',
+      title: 'Nhật ký cuộc gọi',
+      count: callCount !== null ? String(callCount) : null,
     },
     {
       id: 'approvals' as const,
-      title: 'Phê Duyệt Báo Giá (HITL)',
-      icon: '🛡️',
-      count: approvalCount !== null && approvalCount > 0 ? `${approvalCount} Chờ duyệt` : 'An toàn',
-      gradient: 'from-emerald-600 to-teal-600',
+      title: 'Phê duyệt báo giá',
+      count: approvalCount !== null && approvalCount > 0 ? String(approvalCount) : null,
     },
     {
       id: 'ocr' as const,
-      title: 'Quét OCR Danh Thiếp/Hợp Đồng',
-      icon: '📇',
+      title: 'Quét tài liệu OCR',
       count: 'WF-10',
-      gradient: 'from-teal-600 to-cyan-600',
     },
   ];
 
   return (
     <div className="space-y-6">
-      {/* Open Floating Header & Glass Pill Navigation Dock (Zero Clunky Box Wrapping) */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pt-1">
-        <div>
-          <div className="inline-flex items-center gap-2 text-xs font-extrabold text-indigo-600 mb-1">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-            </span>
-            <span>Voice AI Thời Gian Thực • PostgreSQL pgvector (12 Chủ đề RAG)</span>
+      {/* Workspace Header */}
+      <div className="space-y-4">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-zinc-950">
+              Sales Workspace
+            </h1>
+            <p className="mt-1 text-sm text-zinc-500">
+              Điều hành tổng đài Voice AI, quản trị hồ sơ khách hàng và phê duyệt báo giá.
+            </p>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
-            Trung Tâm Điều Hành Bán Hàng &amp; Tổng Đài Voice AI
-          </h1>
+          <div className="flex items-center gap-2 text-xs text-zinc-500">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+            <span>Voice AI · pgvector RAG đang trực tuyến</span>
+          </div>
         </div>
 
-        {/* Floating Pill Dock */}
-        <div className="flex items-center gap-1.5 bg-white/80 backdrop-blur-xl p-1.5 rounded-full shadow-lg shadow-slate-900/5 ring-1 ring-slate-200/80 overflow-x-auto no-scrollbar">
-          {tabs.map((tab) => {
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-extrabold transition-all duration-300 whitespace-nowrap ${
-                  isActive
-                    ? `bg-gradient-to-r ${tab.gradient} text-white shadow-md scale-[1.02]`
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
-                }`}
-              >
-                <span className="text-sm">{tab.icon}</span>
-                <span>{tab.title}</span>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
-                    isActive ? 'bg-white/20 text-white' : 'bg-slate-200/70 text-slate-600'
+        {/* Underline Tab Bar (Linear / Stripe style) */}
+        <div className="border-b border-zinc-200 overflow-x-auto no-scrollbar">
+          <nav className="-mb-px flex items-center gap-6" aria-label="Phân hệ làm việc">
+            {tabs.map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex items-center gap-2 whitespace-nowrap border-b-2 py-3 text-[13px] font-medium transition-colors ${
+                    isActive
+                      ? 'border-[#0052cc] text-[#0052cc]'
+                      : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-[#0a2540]'
                   }`}
                 >
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
+                  <span>{tab.title}</span>
+                  {tab.count && (
+                    <span
+                      className={`rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
+                        isActive
+                          ? 'bg-blue-50 text-[#0052cc]'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
         </div>
       </div>
 
