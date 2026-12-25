@@ -1,7 +1,7 @@
 import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { DatabaseService } from './database.service';
 import {
   CloneVoiceRequestDto,
@@ -15,7 +15,6 @@ import {
 import {
   RETAIL_PRODUCTS,
   generateRetailKnowledgeBase,
-  RetailProduct,
 } from './retail-catalog.data';
 
 export interface VoiceProfile {

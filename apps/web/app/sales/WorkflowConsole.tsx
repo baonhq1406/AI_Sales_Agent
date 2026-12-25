@@ -48,7 +48,6 @@ export default function WorkflowConsole({
   onApprovalCreated?: () => void;
   currentUser?: UserProfile | null;
 }) {
-  const isAdmin = currentUser?.role === 'admin';
   const [activeWf, setActiveWf] = useState<WorkflowKey>('wf01');
   const [voices, setVoices] = useState<VoiceProfile[]>([]);
   const [selectedVoiceId, setSelectedVoiceId] = useState<string>('vn-trucly-female');
@@ -58,7 +57,6 @@ export default function WorkflowConsole({
 
   // Preview voice & speech speed state
   const [previewLoading, setPreviewLoading] = useState(false);
-  const [previewVoiceId, setPreviewVoiceId] = useState<string | null>(null);
   const [speechSpeed, setSpeechSpeed] = useState<number>(1.15);
   const speechSpeedRef = useRef<number>(1.15);
   useEffect(() => {
@@ -85,10 +83,9 @@ export default function WorkflowConsole({
   const [scenarioMode] = useState<'b2b' | 'retail'>('retail');
   const scenarioModeRef = useRef<'b2b' | 'retail'>('retail');
 
-  // Retail Catalog State (134+ items)
+  // Retail Catalog State
   const [retailSearch, setRetailSearch] = useState('');
   const [retailCategory, setRetailCategory] = useState<string>('all');
-  const [isCatalogExpanded, setIsCatalogExpanded] = useState(false);
   const [retailPage, setRetailPage] = useState(1);
 
   // Audio player & recognition refs
@@ -464,7 +461,6 @@ export default function WorkflowConsole({
 
   async function handlePreviewVoice(voiceId: string) {
     primeAudioPlayback();
-    setPreviewVoiceId(voiceId);
     setPreviewLoading(true);
     try {
       const agentName =
@@ -493,7 +489,6 @@ export default function WorkflowConsole({
       }
     } finally {
       setPreviewLoading(false);
-      setPreviewVoiceId(null);
     }
   }
 
