@@ -11,6 +11,13 @@ type ActionItem = {
   description?: string;
 };
 
+type JiraCreatedTask = {
+  key: string;
+  id?: string | null;
+  url?: string;
+  title?: string;
+};
+
 type MeetingResult = {
   file_name?: string;
   transcript?: string;
@@ -22,6 +29,13 @@ type MeetingResult = {
     notes?: string;
   } | null;
   jira_project?: string;
+  n8n_dispatched?: boolean;
+  jira_created_count?: number;
+  jira_tasks?: JiraCreatedTask[];
+  slack_sent?: boolean;
+  slack_channel?: string;
+  dispatch_error?: string;
+  slack_error?: string | null;
 };
 
 type RenewalContract = {
@@ -49,7 +63,6 @@ export default function MeetingRenewalHub() {
   const [wf17Loading, setWf17Loading] = useState(false);
   const [wf17Result, setWf17Result] = useState<MeetingResult | null>(null);
   const [wf17Error, setWf17Error] = useState('');
-  const [n8nFormUrl, setN8nFormUrl] = useState('http://localhost:5678/form/83379929-b8cd-4b41-9f1b-34406cbef931');
 
   // WF-18 state
   const [contracts, setContracts] = useState<RenewalContract[]>([]);
@@ -58,13 +71,6 @@ export default function MeetingRenewalHub() {
   const [wf18Loading, setWf18Loading] = useState(false);
   const [wf18Result, setWf18Result] = useState<Record<string, unknown> | null>(null);
   const [wf18Error, setWf18Error] = useState('');
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const host = window.location.hostname || 'localhost';
-      setN8nFormUrl(`http://${host}:5678/form/83379929-b8cd-4b41-9f1b-34406cbef931`);
-    }
-  }, []);
 
   const loadContracts = useCallback(async () => {
     try {
@@ -180,24 +186,20 @@ export default function MeetingRenewalHub() {
           </button>
         </div>
 
-        <a
-          href={n8nFormUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-extrabold text-indigo-700 hover:bg-indigo-100"
-        >
-          ↗ Mở Form n8n WF-17 (Jira + Slack trực tiếp)
-        </a>
+        <div className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          <span>Đồng bộ trực tiếp Jira Cloud &amp; Slack #all-duc-w</span>
+        </div>
       </div>
 
       {/* ==================== WF-17: MEETING-TO-EXECUTION ==================== */}
       {subTab === 'wf17' && (
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 space-y-4">
+          <section className="min-w-0 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 space-y-4">
             <div>
               <h2 className="text-lg font-black text-slate-900">Trợ Lý Bóc Băng Cuộc Họp AI (WF-17)</h2>
               <p className="text-sm text-slate-600">
-                Tải file ghi âm cuộc họp với khách hàng (.mp3, .wav, .m4a) — AI tự bóc băng (Groq Whisper), tóm tắt, trích xuất đầu việc Jira và đề xuất lịch họp tiếp theo.
+                Tải file ghi âm cuộc họp với khách hàng (.mp3, .wav, .m4a) — AI tự bóc băng (Groq Whisper), tóm tắt, tự động tạo Issue thật trên Jira Cloud và gửi biên bản tới Slack #all-duc-w.
               </p>
             </div>
 
@@ -244,16 +246,64 @@ export default function MeetingRenewalHub() {
             </button>
           </section>
 
-          <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 space-y-4">
+          <section className="min-w-0 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 space-y-4">
             <h3 className="text-sm font-black uppercase tracking-wide text-slate-500">Biên bản &amp; Action Items</h3>
             {!wf17Result ? (
               <p className="text-sm text-slate-500">Chưa có kết quả. Tải file ghi âm và bấm nút phân tích để xem biên bản cuộc họp.</p>
             ) : (
               <div className="space-y-4">
+                {(wf17Result.n8n_dispatched || wf17Result.dispatch_error) && (
+                  <div className="flex flex-wrap gap-2 text-xs font-bold">
+                    {wf17Result.n8n_dispatched ? (
+                      <>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1 text-blue-700 ring-1 ring-blue-200">
+                          📌 Jira: Đã tạo {wf17Result.jira_created_count ?? 0} task
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 ring-1 ${
+                            wf17Result.slack_sent
+                              ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+                              : 'bg-amber-50 text-amber-800 ring-amber-200'
+                          }`}
+                        >
+                          {wf17Result.slack_sent
+                            ? `✅ Slack: Đã gửi ${wf17Result.slack_channel || '#all-duc-w'}`
+                            : `⚠️ Slack: ${wf17Result.slack_error || 'Chưa gửi được'}`}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-1.5 text-amber-800 ring-1 ring-amber-200">
+                        ⚠️ Đã bóc băng xong nhưng chưa đồng bộ được n8n Jira/Slack: {wf17Result.dispatch_error}
+                      </span>
+                    )}
+                  </div>
+                )}
+
                 {wf17Result.summary && (
                   <div className="rounded-xl bg-indigo-50 p-3.5 text-sm text-indigo-950 ring-1 ring-indigo-200">
                     <p className="text-xs font-black uppercase text-indigo-700 mb-1">Tóm tắt cuộc họp</p>
                     <p>{wf17Result.summary}</p>
+                  </div>
+                )}
+
+                {wf17Result.jira_tasks && wf17Result.jira_tasks.length > 0 && (
+                  <div className="rounded-xl bg-blue-50/70 p-3.5 text-xs ring-1 ring-blue-200 space-y-2">
+                    <p className="font-black uppercase text-blue-800">
+                      Ticket Jira đã tạo thành công ({wf17Result.jira_tasks.length})
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {wf17Result.jira_tasks.map((task) => (
+                        <a
+                          key={task.key}
+                          href={task.url || '#'}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 font-mono font-bold text-blue-700 ring-1 ring-blue-200 hover:bg-blue-100"
+                        >
+                          <span>↗ {task.key}</span>
+                        </a>
+                      ))}
+                    </div>
                   </div>
                 )}
 
@@ -262,20 +312,35 @@ export default function MeetingRenewalHub() {
                     <p className="text-xs font-black uppercase text-slate-600">
                       Danh sách Task Jira ({wf17Result.action_items.length} việc • Project {wf17Result.jira_project || 'ESFLDHJA'})
                     </p>
-                    {wf17Result.action_items.map((item, idx) => (
-                      <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-extrabold text-slate-900">{item.title}</span>
-                          <span className="rounded-full bg-amber-100 px-2 py-0.5 font-bold text-amber-800">
-                            {item.priority || 'Medium'}
-                          </span>
+                    {wf17Result.action_items.map((item, idx) => {
+                      const createdTicket = wf17Result.jira_tasks?.[idx];
+                      return (
+                        <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs space-y-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-extrabold text-slate-900">{item.title}</span>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {createdTicket?.key && (
+                                <a
+                                  href={createdTicket.url || '#'}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="rounded-full bg-blue-100 px-2 py-0.5 font-mono font-bold text-blue-800 hover:bg-blue-200"
+                                >
+                                  {createdTicket.key}
+                                </a>
+                              )}
+                              <span className="rounded-full bg-amber-100 px-2 py-0.5 font-bold text-amber-800">
+                                {item.priority || 'Medium'}
+                              </span>
+                            </div>
+                          </div>
+                          {item.description && <p className="text-slate-600">{item.description}</p>}
+                          <p className="text-[11px] text-slate-500">
+                            Phụ trách: <strong>{item.assignee || 'Sales Team'}</strong> • Hạn: <strong>{item.due_date || 'Trong tuần'}</strong>
+                          </p>
                         </div>
-                        {item.description && <p className="text-slate-600">{item.description}</p>}
-                        <p className="text-[11px] text-slate-500">
-                          Phụ trách: <strong>{item.assignee || 'Sales Team'}</strong> • Hạn: <strong>{item.due_date || 'Trong tuần'}</strong>
-                        </p>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
 
@@ -303,7 +368,7 @@ export default function MeetingRenewalHub() {
       {/* ==================== WF-18: CONTRACT RENEWAL TRACKING ==================== */}
       {subTab === 'wf18' && (
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 space-y-4">
+          <section className="min-w-0 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 space-y-4">
             <div>
               <h2 className="text-lg font-black text-slate-900">Quản Lý Gia Hạn Hợp Đồng (WF-18)</h2>
               <p className="text-sm text-slate-600">
@@ -372,7 +437,7 @@ export default function MeetingRenewalHub() {
             </button>
           </section>
 
-          <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 space-y-4">
+          <section className="min-w-0 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 space-y-4">
             <h3 className="text-sm font-black uppercase tracking-wide text-slate-500">Báo cáo thực thi WF-18</h3>
             {!wf18Result ? (
               <p className="text-sm text-slate-500">Bấm “Quét &amp; Kích Hoạt Nhắc Gia Hạn” để xem kết quả đánh giá rủi ro và ưu đãi gia hạn.</p>
