@@ -68,6 +68,10 @@ export default function InteractiveAiConsole() {
       if (audioRef.current) audioRef.current.pause();
       const audio = new Audio(`data:${mimeType};base64,${base64}`);
       audioRef.current = audio;
+      audio.playbackRate = 1.15;
+      if ('preservesPitch' in audio) {
+        (audio as any).preservesPitch = true;
+      }
       audio.onplay = () => setIsPlayingAudio(true);
       audio.onended = () => setIsPlayingAudio(false);
       audio.onerror = () => {
