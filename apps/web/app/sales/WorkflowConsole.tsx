@@ -68,6 +68,10 @@ export default function WorkflowConsole({
   const [callSpeakerState, setCallSpeakerState] = useState<CallSpeakerState>('idle');
   const [callDurationSec, setCallDurationSec] = useState(0);
   const [liveTurns, setLiveTurns] = useState<LiveCallTurn[]>([]);
+  const liveTurnsRef = useRef<LiveCallTurn[]>([]);
+  useEffect(() => {
+    liveTurnsRef.current = liveTurns;
+  }, [liveTurns]);
   const [liveInterimSpeech, setLiveInterimSpeech] = useState('');
   const [callReport, setCallReport] = useState<any>(null);
   const [isMicMuted, setIsMicMuted] = useState(false);
@@ -609,6 +613,10 @@ export default function WorkflowConsole({
     try {
       const activeVoiceId = selectedVoiceIdRef.current || selectedVoiceId;
       const lead = leads.find((l) => l.id === selectedLeadId) || leads[0];
+      const historyContext = liveTurnsRef.current
+        .slice(-8)
+        .map((t) => `${t.role === 'customer' ? 'Khách hàng' : activeAgentName}: ${t.text}`)
+        .join('\n');
       const res = await fetch('/api/sales/voice-workflows', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -621,6 +629,7 @@ export default function WorkflowConsole({
                   phone: phone || lead?.phone || '0905112233',
                   voice_id: activeVoiceId,
                   customer_speech: userText,
+                  context: historyContext,
                   scenario: scenarioModeRef.current === 'retail' ? 'retail_tech_store' : 'b2b_saas',
                 }
               : {
@@ -629,6 +638,7 @@ export default function WorkflowConsole({
                   speech: userText,
                   customer_speech: userText,
                   query: userText,
+                  context: historyContext,
                   voice_id: activeVoiceId,
                   scenario: scenarioModeRef.current === 'retail' ? 'retail_tech_store' : 'b2b_saas',
                 },
