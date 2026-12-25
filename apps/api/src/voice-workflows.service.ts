@@ -1331,82 +1331,102 @@ export class VoiceWorkflowsService implements OnModuleInit {
 
     if (scenario === 'scenario_retail' || scenario === 'retail_tech_store') {
       const customerName = dto.full_name || 'Anh Hoàng Long';
-      const companyName = 'Cửa hàng TechZone (Đơn hàng Bán lẻ)';
+      const queryText = String(dto.customer_query || dto.summary || '');
+      const lowerQ = queryText.toLowerCase();
+
+      // Tự động khớp đúng sản phẩm khách hàng vừa trao đổi trong cuộc gọi
+      const matchedProduct =
+        RETAIL_PRODUCTS.find((p) => {
+          const n = p.name.toLowerCase();
+          if (lowerQ.includes('air') && lowerQ.includes('m2')) return n.includes('air') && n.includes('m2');
+          if (lowerQ.includes('air') && lowerQ.includes('m3')) return n.includes('air') && n.includes('m3');
+          if (lowerQ.includes('pro 16') || (lowerQ.includes('macbook') && lowerQ.includes('16'))) return n.includes('pro 16');
+          if (lowerQ.includes('m4') || (lowerQ.includes('macbook') && lowerQ.includes('14'))) return n.includes('pro 14') && n.includes('m4');
+          if (lowerQ.includes('macbook')) return n.includes('macbook air 13-inch m2');
+          if (lowerQ.includes('iphone 13') || lowerQ.includes('ip 13')) return n.includes('iphone 13');
+          if (lowerQ.includes('iphone 14') || lowerQ.includes('ip 14')) return n.includes('iphone 14');
+          if (lowerQ.includes('15 pro max')) return n.includes('15 pro max');
+          if (lowerQ.includes('iphone 15') || lowerQ.includes('ip 15')) return n.includes('iphone 15 128gb');
+          if (lowerQ.includes('iphone 16 128') || (lowerQ.includes('iphone 16') && !lowerQ.includes('pro'))) return n.includes('iphone 16 128gb');
+          return false;
+        }) || RETAIL_PRODUCTS[0];
+
+      const needsDiscountApproval =
+        /giảm|chiết khấu|bớt|rẻ hơn|triệu được không|không đủ tiền|xin giá/i.test(lowerQ);
+      const originalPrice = matchedProduct.list_price_vnd;
+      const discountPct = needsDiscountApproval ? 15 : 10;
+      const proposedPrice = needsDiscountApproval
+        ? Math.round((originalPrice * (100 - discountPct)) / 100 / 10000) * 10000
+        : matchedProduct.sale_price_vnd;
+      const savingsVnd = Math.max(0, originalPrice - proposedPrice);
+      const dbStatus = needsDiscountApproval ? 'pending' : 'approved';
+      const approvalType = needsDiscountApproval
+        ? 'quote_discount'
+        : 'retail_order_confirmation';
+
       const payload = {
         customer_name: `${customerName} — Khách Hàng TechZone`,
-        service_package: 'Đơn Hàng: iPhone 16 Pro Max 256GB Titan Sa Mạc (Chính Hãng SA/A)',
-        contract_period: 'Giao hỏa tốc 2 giờ',
-        original_price_vnd: 34990000,
-        discount_pct: 10,
-        proposed_value_vnd: 31490000,
-        savings_vnd: 3500000,
+        service_package: `${matchedProduct.name} (${matchedProduct.variant.replace(/\s*\([^)]*\)/g, '').trim()})`,
+        contract_period: 'Giao hỏa tốc 2 giờ · Bảo hành 1 đổi 1',
+        original_price_vnd: originalPrice,
+        discount_pct: discountPct,
+        proposed_value_vnd: proposedPrice,
+        savings_vnd: savingsVnd,
         max_allowed_discount: 10,
-        reason:
-          dto.summary ||
-          `Khách hàng ${customerName} chốt mua iPhone 16 Pro Max 256GB Titan Sa Mạc qua hotline TechZone, áp dụng voucher ưu đãi giảm 3.500.000đ và tặng sạc nhanh Apple 30W.`,
-        ai_recommendation:
-          'Hệ thống TechZone Orchestrator (WF-03) tự động giữ chỗ 01 máy tại kho Đà Nẵng, kích hoạt bảo hành 1 đổi 1 trong 30 ngày và freeship hỏa tốc 2h.',
+        reason: needsDiscountApproval
+          ? `Khách hàng ${customerName} đề nghị mức giảm sâu (${discountPct}%, vượt ngưỡng 10% của hệ thống) cho ${matchedProduct.name}. Cần quản lý phê duyệt.`
+          : `Khách hàng ${customerName} quan tâm ${matchedProduct.name} qua tổng đài TechZone, áp dụng ưu đãi chuẩn trong hạn mức.`,
+        ai_recommendation: needsDiscountApproval
+          ? `Chiết khấu ${discountPct}% vượt ngưỡng 10% — WF-03 đã tự động tạo yêu cầu chờ Quản lý duyệt tại mục Phê duyệt báo giá.`
+          : `Ưu đãi nằm trong hạn mức 10% — WF-03 đã tự động giữ chỗ 01 máy ${matchedProduct.name} và kích hoạt giao hỏa tốc 2h.`,
       };
 
       const appRes = await this.db.query(
         `INSERT INTO approvals (organization_id, entity_type, entity_id, approval_type, status, payload, requested_at)
-         VALUES ($1, 'lead', COALESCE($2::uuid, $1::uuid), 'retail_order_confirmation', 'approved', $3::jsonb, NOW())
+         VALUES ($1, 'lead', COALESCE($2::uuid, $1::uuid), $3, $4, $5::jsonb, NOW())
          RETURNING id`,
-        [organizationId, dto.lead_id || null, JSON.stringify(payload)],
+        [organizationId, dto.lead_id || null, approvalType, dbStatus, JSON.stringify(payload)],
       );
 
       const steps = [
         {
           step_index: 1,
-          name: 'Nhận diện Sản phẩm & Phiên bản (NLU Product Match)',
+          name: 'Nhận diện Sản phẩm & Ngữ cảnh cuộc gọi',
           agent: 'NLU Reasoning Agent',
           status: 'completed',
-          detail: 'Khách hàng chốt: iPhone 16 Pro Max 256GB Titan Sa Mạc (Giá niêm yết: 34.990.000đ).',
+          detail: `Khớp sản phẩm: ${matchedProduct.name} (Giá niêm yết: ${originalPrice.toLocaleString('vi-VN')}đ).`,
         },
         {
           step_index: 2,
-          name: 'Kiểm tra Tồn kho & Giữ chỗ Chi nhánh (Inventory Lock)',
-          agent: 'ERP Inventory Tool',
+          name: 'Kiểm tra Policy Gate (Ngưỡng chiết khấu 10%)',
+          agent: 'Policy Compliance Agent',
           status: 'completed',
-          detail: 'Chi nhánh Đà Nẵng (123 Nguyễn Văn Linh) còn 8 máy. Đã tự động giữ chỗ 1 máy thành công.',
+          detail: needsDiscountApproval
+            ? `Khách đề nghị giảm ${discountPct}% (> 10%) → Chuyển trạng thái Chờ Quản lý duyệt (Human-in-the-Loop).`
+            : `Mức ưu đãi ${discountPct}% nằm trong thẩm quyền tự động duyệt.`,
         },
         {
           step_index: 3,
-          name: 'Áp dụng Ưu đãi & Quà tặng Kèm (Promotion Engine)',
-          agent: 'Retail Promotion Tool',
+          name: 'Ghi nhận vào bảng Phê duyệt PostgreSQL',
+          agent: 'Core API Gateway (WF-05)',
           status: 'completed',
-          detail: 'Áp voucher giảm 3.500.000đ (còn 31.490.000đ) + Tặng củ sạc Apple 30W (690.000đ) + Freeship hỏa tốc 2h.',
-        },
-        {
-          step_index: 4,
-          name: 'Khởi tạo Đơn hàng Bán lẻ & Phiếu xuất kho (Retail Order Provisioning)',
-          agent: 'E-Commerce Dispatcher',
-          status: 'completed',
-          detail: `Tạo mã đơn hàng #ORD-TZ-2026-8814 đã tự động duyệt xuất kho (ID: ${appRes.rows[0]?.id?.slice(0, 8)}...).`,
+          detail: `Đã tạo bản ghi approval (ID: ${appRes.rows[0]?.id?.slice(0, 8)}..., status=${dbStatus}).`,
         },
       ];
 
       return {
-        scenario_type: 'retail_order',
+        scenario_type: needsDiscountApproval ? 'discount' : 'retail_order',
         lead_id: dto.lead_id || null,
         customer_name: customerName,
         company_name: 'TechZone Store',
         approval_id: appRes.rows[0]?.id,
         package: payload.service_package,
-        contract_period: payload.contract_period,
-        original_price_vnd: payload.original_price_vnd,
-        discount_pct: payload.discount_pct,
-        final_price_vnd: payload.proposed_value_vnd,
-        savings_vnd: payload.savings_vnd,
-        status: 'order_confirmed',
+        original_price_vnd: originalPrice,
+        discount_pct: discountPct,
+        final_price_vnd: proposedPrice,
+        status: needsDiscountApproval ? 'pending_approval' : 'order_confirmed',
         ai_recommendation: payload.ai_recommendation,
         steps,
-        decision: {
-          chosen_tool: 'tool_retail_order_provision',
-          target_workflow: 'WF-15 (Retail Fulfillment)',
-          confidence: 0.99,
-          policy_rule: 'Đơn hàng mua máy kèm quà tặng chính hãng đủ điều kiện xuất kho hỏa tốc.',
-        },
       };
     }
 

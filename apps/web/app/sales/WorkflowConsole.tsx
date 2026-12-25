@@ -43,9 +43,11 @@ type UserProfile = {
 
 export default function WorkflowConsole({
   onApprovalCreated,
+  onOpenApprovals,
   currentUser,
 }: {
   onApprovalCreated?: () => void;
+  onOpenApprovals?: () => void;
   currentUser?: UserProfile | null;
 }) {
   const [activeWf, setActiveWf] = useState<WorkflowKey>('wf01');
@@ -1128,7 +1130,11 @@ export default function WorkflowConsole({
                   Thẩm định chính sách &amp; Báo giá
                 </span>
                 <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                  {wf03Result?.status === 'calendar_confirmed' ? 'Đã đặt lịch' : 'Chờ phê duyệt'}
+                  {wf03Result?.status === 'calendar_confirmed'
+                    ? 'Đã đặt lịch'
+                    : wf03Result?.status === 'order_confirmed'
+                      ? 'Đã xác nhận'
+                      : 'Chờ phê duyệt'}
                 </span>
               </div>
 
@@ -1185,16 +1191,19 @@ export default function WorkflowConsole({
                       'Đề xuất duyệt chiết khấu 15% cho hợp đồng thanh toán trong 48 giờ.'}
                   </p>
 
-                  <a
-                    href="#approvals"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      window.location.href = '/sales#approvals';
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (onOpenApprovals) {
+                        onOpenApprovals();
+                      } else {
+                        window.location.href = '/sales#approvals';
+                      }
                     }}
-                    className="block w-full rounded-lg border border-slate-200 bg-white hover:bg-slate-50 py-2 text-center text-xs font-semibold text-[#0f172a] transition-colors"
+                    className="block w-full rounded-lg border border-slate-200 bg-white hover:bg-slate-50 py-2 text-center text-xs font-semibold text-[#0f172a] transition-colors cursor-pointer"
                   >
                     Xem tại mục Phê duyệt báo giá
-                  </a>
+                  </button>
                 </div>
               )}
             </div>
