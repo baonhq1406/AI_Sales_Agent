@@ -1140,159 +1140,471 @@ export default function WorkflowConsole({
     );
   }
 
+  const VOICE_CARDS = [
+    { id: 'vn-trucly-female', initials: 'TL', name: 'Trúc Ly', tag: 'Nữ · Miền Bắc' },
+    { id: 'vn-thuydung-female', initials: 'TD', name: 'Thùy Dung', tag: 'Nữ · Miền Nam' },
+    { id: 'vn-haidang-male', initials: 'HĐ', name: 'Hải Đăng', tag: 'Nam · Miền Bắc' },
+    { id: 'vn-minhtriet-male', initials: 'MT', name: 'Minh Triết', tag: 'Nam · Miền Nam' },
+  ];
+
+  const activeAgentName =
+    VOICE_CARDS.find((v) => v.id === selectedVoiceId)?.name || 'Trúc Ly';
+
   function renderAutonomousPostCallPanel() {
     return (
-      <div className="rounded-xl bg-white border border-[#0369a1]/30 p-5 sm:p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200">
-          <div className="flex items-center gap-3">
-            <span className="relative flex h-3 w-3">
-              <span className=" absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-400" />
-            </span>
-            <div>
-              <div className="flex items-center gap-2">
-                <h4 className="text-sm sm:text-base font-black text-[#0f172a]">
-                  ⚡🤖 Hệ Thống Tác Tử Tự Động Hóa Chạy Ngầm (Autonomous Engine)
-                </h4>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 font-bold border border-emerald-500/30">
-                  Tự động kích hoạt hậu cuộc gọi
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-600 mt-0.5">
-                Hệ thống tự động phân tích nội dung cuộc gọi, lập báo giá và soạn tin nhắn chăm sóc.
-              </p>
-            </div>
+      <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div>
+            <h4 className="text-sm font-semibold text-[#0f172a]">
+              Xử lý tự động sau cuộc gọi
+            </h4>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Hệ thống tự động thẩm định báo giá, soạn tin chăm sóc và đồng bộ dữ liệu CRM.
+            </p>
           </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 self-start sm:self-auto">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+            {autoBgStatus === 'running' ? 'Đang xử lý...' : 'Đã hoàn tất'}
+          </span>
         </div>
 
         {autoBgStatus === 'running' ? (
-          <div className="p-6 rounded-2xl bg-indigo-950/30 border border-[#0369a1]/30 text-center space-y-3 animate-pulse">
-            <div className="inline-block h-6 w-6 border-2 border-indigo-400 border-t-transparent rounded-full animate-spin" />
-            <div className="text-xs font-bold text-indigo-200">
-              Đang tự động phân tích biên bản đàm thoại, kiểm tra quy chế thẩm quyền chiết khấu và soạn thảo follow-up...
-            </div>
+          <div className="rounded-lg border border-slate-200 bg-[#f8fafc] p-5 flex items-center justify-center gap-3 text-xs text-slate-600">
+            <span className="h-4 w-4 rounded-full border-2 border-[#0369a1] border-t-transparent animate-spin" />
+            <span>Đang phân tích biên bản cuộc gọi, lập báo giá và soạn tin chăm sóc...</span>
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* CARD 1: Báo giá Policy Orchestrator & Quote Result */}
-            <div className="p-4 rounded-2xl bg-slate-50 border border-amber-500/30 space-y-3">
+            {/* Card 1: Quote & Policy */}
+            <div className="rounded-lg border border-slate-200 bg-[#f8fafc] p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-base">⚡</span>
-                  <span className="text-xs font-bold text-[#0f172a]">Thẩm định chính sách &amp; Báo giá</span>
-                </div>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-700 font-bold">
-                  {wf03Result?.status === 'calendar_confirmed' ? 'Calendar Sync' : 'Chờ duyệt'}
+                <span className="text-xs font-semibold text-[#0f172a]">
+                  Thẩm định chính sách &amp; Báo giá
+                </span>
+                <span className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700">
+                  {wf03Result?.status === 'calendar_confirmed' ? 'Đã đặt lịch' : 'Chờ phê duyệt'}
                 </span>
               </div>
 
               {wf03Result?.scenario_type === 'demo' ? (
-                <div className="space-y-2 text-xs">
+                <div className="space-y-2.5 text-xs">
                   <div className="text-slate-600">
-                    Khách hàng: <strong className="text-[#0f172a]">{wf03Result.customer_name}</strong> ({wf03Result.company_name})
+                    Khách hàng:{' '}
+                    <strong className="text-[#0f172a]">{wf03Result.customer_name}</strong>{' '}
+                    ({wf03Result.company_name})
                   </div>
-                  <div className="p-2.5 rounded-xl bg-white border border-slate-200 text-[11px] text-slate-600">
-                    📅 Đã lên lịch: <strong className="text-indigo-400">{wf03Result.scheduled_time}</strong>
+                  <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-slate-700">
+                    Lịch hẹn: <strong className="text-[#0f172a]">{wf03Result.scheduled_time}</strong>
                   </div>
                   <a
                     href={wf03Result.meeting_link}
                     target="_blank"
                     rel="noreferrer"
-                    className="block w-full py-2 rounded-xl bg-[#0369a1] hover:bg-[#f0f9ff]0 text-white font-bold text-center text-[11px] transition-all"
+                    className="block w-full rounded-lg bg-[#0369a1] hover:bg-[#075985] py-2 text-center text-xs font-semibold text-white transition-colors"
                   >
-                    Mở Google Meet Demo ↗
+                    Mở liên kết cuộc họp
                   </a>
                 </div>
               ) : (
-                <div className="space-y-2 text-xs">
+                <div className="space-y-3 text-xs">
                   <div className="flex items-center justify-between text-slate-600">
-                    <span>Gói đề xuất: <strong className="text-[#0f172a]">{wf03Result?.package || 'Gói Pro Voice AI'}</strong></span>
-                    <span className="text-amber-400 font-bold">Chiết khấu: -{wf03Result?.discount_pct || 15}%</span>
+                    <span>
+                      Gói đề xuất:{' '}
+                      <strong className="text-[#0f172a]">
+                        {wf03Result?.package || 'Gói Pro Voice AI'}
+                      </strong>
+                    </span>
+                    <span className="font-mono font-semibold text-[#0369a1]">
+                      -{wf03Result?.discount_pct || 15}%
+                    </span>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-center">
-                    <div className="p-2 rounded-xl bg-white border border-slate-200">
-                      <div className="text-[9.5px] text-slate-400 uppercase">Giá niêm yết</div>
-                      <div className="text-xs font-bold text-slate-400 line-through">
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="rounded-md border border-slate-200 bg-white p-2.5">
+                      <div className="text-[11px] text-slate-500">Giá niêm yết</div>
+                      <div className="mt-0.5 font-mono text-xs text-slate-400 line-through tabular-nums">
                         {(wf03Result?.original_price_vnd || 60000000).toLocaleString('vi-VN')} đ
                       </div>
                     </div>
-                    <div className="p-2 rounded-xl bg-white border border-emerald-500/30">
-                      <div className="text-[9.5px] text-emerald-400 uppercase">Giá đề xuất cuối</div>
-                      <div className="text-xs font-bold text-emerald-400">
+                    <div className="rounded-md border border-slate-200 bg-white p-2.5">
+                      <div className="text-[11px] text-slate-500">Giá đề xuất</div>
+                      <div className="mt-0.5 font-mono text-xs font-semibold text-[#0f172a] tabular-nums">
                         {(wf03Result?.final_price_vnd || 51000000).toLocaleString('vi-VN')} đ
                       </div>
                     </div>
                   </div>
-                  <div className="text-[10.5px] text-amber-200/90 leading-snug">
-                    💡 {wf03Result?.ai_recommendation || 'AI Orchestrator đề xuất duyệt chiết khấu 15% vì khách thanh toán trong 48h.'}
-                  </div>
+
+                  <p className="text-[11px] text-slate-600 leading-relaxed">
+                    {wf03Result?.ai_recommendation ||
+                      'Đề xuất duyệt chiết khấu 15% cho hợp đồng thanh toán trong 48 giờ.'}
+                  </p>
+
                   <a
                     href="#approvals"
                     onClick={(e) => {
                       e.preventDefault();
                       window.location.href = '/sales#approvals';
                     }}
-                    className="block w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-center text-[11px] transition-all shadow-md"
+                    className="block w-full rounded-lg border border-slate-200 bg-white hover:bg-slate-50 py-2 text-center text-xs font-semibold text-[#0f172a] transition-colors"
                   >
-                    Mở mục Phê duyệt báo giá
+                    Xem tại mục Phê duyệt báo giá
                   </a>
                 </div>
               )}
             </div>
 
-            {/* CARD 2: Chăm sóc Autonomous ReAct Copilot Result */}
-            <div className="p-4 rounded-2xl bg-slate-50 border border-emerald-500/30 space-y-3">
+            {/* Card 2: Follow-up & CRM Sync */}
+            <div className="rounded-lg border border-slate-200 bg-[#f8fafc] p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-base">🤖</span>
-                  <span className="text-xs font-bold text-[#0f172a]">Soạn thảo chăm sóc &amp; Đồng bộ CRM</span>
-                </div>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 font-bold">
-                  Gemini 3.5 Flash
+                <span className="text-xs font-semibold text-[#0f172a]">
+                  Soạn tin chăm sóc &amp; Đồng bộ CRM
+                </span>
+                <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                  Sẵn sàng gửi
                 </span>
               </div>
 
-              <div className="space-y-2 text-xs">
-                <div className="text-[11px] text-slate-600 line-clamp-1">
-                  📧 Tiêu đề Email: <strong className="text-emerald-400">{wf04Result?.content?.subject || '[AI Sales Agent] Báo giá & kế hoạch Voice AI'}</strong>
+              <div className="space-y-3 text-xs">
+                <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-slate-600 truncate">
+                  Tiêu đề:{' '}
+                  <strong className="text-[#0f172a]">
+                    {wf04Result?.content?.subject || 'Báo giá & kế hoạch triển khai tổng đài thoại'}
+                  </strong>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => handleCopyText(wf04Result?.content?.email_body || '', 'Email')}
-                    className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-emerald-600 text-slate-800 hover:text-white transition-all text-[11px] font-bold border border-slate-200 cursor-pointer"
+                    className="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 py-2 text-xs font-semibold text-[#0f172a] transition-colors cursor-pointer"
                   >
-                    📋 Sao Chép Email
+                    Sao chép Email
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleCopyText(wf04Result?.content?.zalo_message || '', 'Tin nhắn Zalo')}
-                    className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-cyan-600 text-slate-800 hover:text-white transition-all text-[11px] font-bold border border-slate-200 cursor-pointer"
+                    onClick={() =>
+                      handleCopyText(wf04Result?.content?.zalo_message || '', 'Tin nhắn Zalo')
+                    }
+                    className="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 py-2 text-xs font-semibold text-[#0f172a] transition-colors cursor-pointer"
                   >
-                    📋 Sao Chép Zalo
+                    Sao chép Zalo
                   </button>
                 </div>
 
-                {/* Webhook Sync Badges */}
-                <div className="pt-2 border-t border-slate-200 space-y-1">
-                  <div className="text-[10px] text-slate-400 font-bold uppercase">Đồng bộ Webhook Đa Kênh:</div>
-                  <div className="flex flex-wrap gap-1.5">
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-950/60 text-emerald-400 border border-emerald-800/40">
-                      HubSpot CRM ✓ 200 OK
+                <div className="pt-2 border-t border-slate-200 flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] text-slate-500 mr-1">Đồng bộ:</span>
+                  {['CRM', 'Zalo OA', 'Lịch sử cuộc gọi'].map((sys) => (
+                    <span
+                      key={sys}
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-700"
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                      {sys}
                     </span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-950/60 text-cyan-400 border border-cyan-800/40">
-                      Zalo OA ZNS ✓ 200 OK
-                    </span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-950/60 text-purple-400 border border-purple-800/40">
-                      SAP ERP ✓ 200 OK
-                    </span>
-                  </div>
+                  ))}
                 </div>
               </div>
             </div>
           </div>
         )}
+      </div>
+    );
+  }
+
+  function renderActiveCallTerminal(wf: 'wf01' | 'wf02') {
+    const isInbound = wf === 'wf02';
+    const currentLead = leads.find((l) => l.id === selectedLeadId);
+    const calleeTitle = isInbound
+      ? 'Hotline 1900-8888'
+      : currentLead?.name || 'Khách hàng tiềm năng';
+    const calleeSubtitle = isInbound
+      ? `Lễ tân đang trực: ${activeAgentName}`
+      : `${currentLead?.company || 'Doanh nghiệp'} · ${phone}`;
+
+    const quickPrompts = isInbound
+      ? [
+          'Bảng giá gói dịch vụ hiện tại là bao nhiêu?',
+          'Có chính sách dùng thử 14 ngày không?',
+          'Tích hợp với CRM mất bao lâu?',
+          'Chuyển máy giúp anh sang chuyên viên.',
+        ]
+      : [
+          'Gói Pro giá bao nhiêu và có chiết khấu không?',
+          'Chính sách dùng thử 14 ngày như thế nào?',
+          'Hệ thống có bảo mật và triển khai riêng không?',
+          'Gửi giúp anh báo giá qua email nhé.',
+        ];
+
+    return (
+      <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+        {/* Clean Light Call Header Bar */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-slate-200 bg-[#f8fafc] px-5 py-3.5">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-sky-200 bg-[#f0f9ff] text-xs font-bold text-[#0369a1]">
+              {calleeTitle.charAt(0).toUpperCase()}
+            </div>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <h4 className="text-sm font-semibold text-[#0f172a] truncate">{calleeTitle}</h4>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-medium text-emerald-700 tabular-nums">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                  {callStatus === 'dialing' ? 'Đang kết nối...' : formatDuration(callDurationSec)}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 truncate">{calleeSubtitle}</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Speaker State Pill */}
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700">
+              {callSpeakerState === 'ai_thinking' ? (
+                <span className="h-2.5 w-2.5 rounded-full border-2 border-[#0369a1] border-t-transparent animate-spin" />
+              ) : (
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    callSpeakerState === 'user_listening'
+                      ? 'bg-emerald-600'
+                      : callSpeakerState === 'ai_speaking'
+                        ? 'bg-[#0369a1]'
+                        : 'bg-slate-400'
+                  }`}
+                />
+              )}
+              <span>
+                {callSpeakerState === 'ai_speaking'
+                  ? `${activeAgentName} đang nói`
+                  : callSpeakerState === 'user_listening'
+                    ? 'Đang nghe micro'
+                    : callSpeakerState === 'ai_thinking'
+                      ? 'Đang phản hồi...'
+                      : 'Sẵn sàng'}
+              </span>
+            </span>
+
+            <button
+              type="button"
+              onClick={() => setIsMicMuted(!isMicMuted)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                isMicMuted
+                  ? 'border-amber-200 bg-amber-50 text-amber-800'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                {isMicMuted ? (
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                ) : (
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+                )}
+              </svg>
+              <span>{isMicMuted ? 'Đang tắt mic' : 'Micro bật'}</span>
+            </button>
+
+            {isInbound && (
+              <button
+                type="button"
+                onClick={() =>
+                  alert('Đã kích hoạt chuyển tiếp cuộc gọi sang chuyên viên tư vấn cấp cao.')
+                }
+                className="hidden sm:inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                Chuyển máy
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={endLivePhoneCall}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 hover:bg-red-700 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors cursor-pointer"
+            >
+              <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M16 8l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M5 3a2 2 0 00-2 2v1c0 8.284 6.716 15 15 15h1a2 2 0 002-2v-3.28a1 1 0 00-.684-.948l-4.493-1.498a1 1 0 00-1.21.502l-1.13 2.257a11.042 11.042 0 01-5.516-5.517l2.257-1.128a1 1 0 00.502-1.21L9.228 3.683A1 1 0 008.279 3H5z" />
+              </svg>
+              <span>Kết thúc</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Live Transcript Conversation Body */}
+        <div className="p-5 space-y-4">
+          <div className="flex items-center justify-between text-xs text-slate-500">
+            <span className="font-medium text-[#0f172a]">
+              Nội dung đàm thoại ({liveTurns.length} lượt)
+            </span>
+            <span>Nói trực tiếp qua micro hoặc nhập bên dưới</span>
+          </div>
+
+          <div
+            ref={transcriptScrollRef}
+            className="h-72 overflow-y-auto space-y-3 rounded-xl border border-slate-200 bg-[#f8fafc] p-4 scroll-smooth"
+          >
+            {liveTurns.length === 0 && (
+              <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                Đang kết nối đường truyền âm thanh...
+              </div>
+            )}
+
+            {liveTurns.map((turn, idx) => (
+              <div
+                key={idx}
+                className={`flex flex-col ${turn.role === 'customer' ? 'items-end' : 'items-start'}`}
+              >
+                <div className="mb-1 flex items-center gap-2 text-[11px] text-slate-400 px-1">
+                  <span className="font-medium text-slate-600">
+                    {turn.role === 'customer' ? 'Khách hàng' : activeAgentName}
+                  </span>
+                  <span className="font-mono tabular-nums">{turn.timestamp}</span>
+                </div>
+                <div
+                  className={`max-w-[82%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                    turn.role === 'customer'
+                      ? 'bg-[#0369a1] text-white'
+                      : 'border border-slate-200 bg-white text-[#0f172a]'
+                  }`}
+                >
+                  {turn.text}
+                </div>
+              </div>
+            ))}
+
+            {liveInterimSpeech && (
+              <div className="flex flex-col items-end">
+                <div className="rounded-xl border border-sky-200 bg-[#f0f9ff] px-3.5 py-2 text-xs text-[#0369a1]">
+                  Đang nhận giọng: &ldquo;{liveInterimSpeech}&rdquo;
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Quick Question Chips */}
+          <div className="flex flex-wrap gap-1.5">
+            {quickPrompts.map((promptText) => (
+              <button
+                key={promptText}
+                type="button"
+                disabled={callSpeakerState === 'ai_thinking'}
+                onClick={() => sendUserSpeechTurn(wf, promptText)}
+                className="rounded-lg border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                {promptText}
+              </button>
+            ))}
+          </div>
+
+          {/* Clean Text Input Bar */}
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={customCallInput}
+              onChange={(e) => setCustomCallInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && customCallInput.trim()) {
+                  sendUserSpeechTurn(wf, customCallInput.trim());
+                  setCustomCallInput('');
+                }
+              }}
+              placeholder="Nhập câu nói hoặc câu hỏi rồi nhấn Enter..."
+              className="flex-1 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm text-[#0f172a] placeholder-slate-400 focus:border-[#0369a1] focus:outline-none focus:ring-2 focus:ring-[#0369a1]/15"
+            />
+            <button
+              type="button"
+              disabled={!customCallInput.trim() || callSpeakerState === 'ai_thinking'}
+              onClick={() => {
+                if (customCallInput.trim()) {
+                  sendUserSpeechTurn(wf, customCallInput.trim());
+                  setCustomCallInput('');
+                }
+              }}
+              className="rounded-lg bg-[#0369a1] hover:bg-[#075985] px-4 py-2 text-xs font-semibold text-white disabled:opacity-40 transition-colors cursor-pointer shrink-0"
+            >
+              Gửi
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  function renderEndedCallSummary(wf: 'wf01' | 'wf02') {
+    const isInbound = wf === 'wf02';
+    return (
+      <div className="space-y-5">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+            <div>
+              <h4 className="text-base font-semibold text-[#0f172a]">
+                {isInbound ? 'Biên bản tiếp nhận tổng đài 1900-8888' : 'Biên bản tóm tắt cuộc gọi tư vấn'}
+              </h4>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Nhân sự phụ trách: {activeAgentName} · Đã lưu tự động vào lịch sử cuộc gọi
+              </p>
+            </div>
+            <span className="inline-flex items-center rounded-md border border-slate-200 bg-[#f8fafc] px-2.5 py-1 font-mono text-xs font-semibold text-[#0f172a] tabular-nums self-start sm:self-auto">
+              Thời lượng: {formatDuration(callReport?.durationSec || callDurationSec)}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="rounded-lg border border-slate-200 bg-[#f8fafc] p-3.5">
+              <div className="text-[11px] font-medium text-slate-500">Số lượt trao đổi</div>
+              <div className="mt-1 text-base font-bold text-[#0f172a] tabular-nums">
+                {callReport?.turnCount || liveTurns.length} lượt
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-[#f8fafc] p-3.5">
+              <div className="text-[11px] font-medium text-slate-500">Nhu cầu ghi nhận</div>
+              <div className="mt-1 text-sm font-semibold text-[#0f172a] truncate">
+                {callReport?.intent === 'pricing'
+                  ? 'Tra cứu bảng giá'
+                  : callReport?.intent || 'Yêu cầu báo giá'}
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-[#f8fafc] p-3.5">
+              <div className="text-[11px] font-medium text-slate-500">Mức độ quan tâm</div>
+              <div className="mt-1 text-sm font-semibold text-emerald-700">
+                Tích cực (+20 điểm)
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-[#f8fafc] p-3.5">
+              <div className="text-[11px] font-medium text-slate-500">
+                {isInbound ? 'Nguồn tri thức' : 'Gói đề xuất'}
+              </div>
+              <div className="mt-1 text-sm font-semibold text-[#0369a1] truncate">
+                {isInbound ? 'Đã đối chiếu tài liệu' : 'Gói Pro (5tr/tháng)'}
+              </div>
+            </div>
+          </div>
+
+          {renderAutonomousPostCallPanel()}
+
+          <div>
+            <div className="text-xs font-semibold text-[#0f172a] mb-2">
+              Toàn văn nội dung cuộc gọi
+            </div>
+            <div className="max-h-48 overflow-y-auto rounded-lg border border-slate-200 bg-[#f8fafc] p-3.5 space-y-2 text-xs text-slate-700">
+              {liveTurns.map((turn, i) => (
+                <div key={i} className="leading-relaxed">
+                  <span className="font-mono text-[11px] text-slate-400 mr-1.5">
+                    [{turn.timestamp}]
+                  </span>
+                  <strong className={turn.role === 'customer' ? 'text-[#0369a1]' : 'text-[#0f172a]'}>
+                    {turn.role === 'customer' ? 'Khách hàng' : activeAgentName}:
+                  </strong>{' '}
+                  {turn.text}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setCallStatus('idle')}
+            className="w-full rounded-lg bg-[#0369a1] hover:bg-[#075985] py-3 text-sm font-semibold text-white transition-colors cursor-pointer"
+          >
+            {isInbound ? 'Thực hiện cuộc gọi mới đến tổng đài' : 'Thực hiện cuộc gọi tư vấn mới'}
+          </button>
+        </div>
       </div>
     );
   }
@@ -1305,9 +1617,14 @@ export default function WorkflowConsole({
         preload="auto"
       />
 
-      {/* Unified Compact Enterprise Toolbar (replaces 3 stacked headers) */}
+      {copiedToast && (
+        <div className="fixed bottom-5 right-5 z-50 rounded-lg border border-slate-200 bg-[#0f172a] px-4 py-2.5 text-xs font-medium text-white shadow-lg">
+          {copiedToast}
+        </div>
+      )}
+
+      {/* Unified Compact Enterprise Toolbar */}
       <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        {/* Left: Mode Segmented Control (User-facing phone modes only) */}
         <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 self-start">
           {[
             { id: 'wf01' as const, label: 'Gọi tư vấn' },
@@ -1331,7 +1648,6 @@ export default function WorkflowConsole({
           })}
         </div>
 
-        {/* Right: Scenario Switcher + Voice Preview */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
             <button
@@ -1389,929 +1705,285 @@ export default function WorkflowConsole({
         </div>
       </div>
 
-      {/* Expandable Retail Catalog only when Retail mode is active */}
       {scenarioMode === 'retail' && renderScenarioSelector()}
 
-      {/* ============================================================== */}
-      {/* Outbound Voice AI Workbench                                    */}
-      {/* ============================================================== */}
-      {activeWf === 'wf01' && (
-        <div className="animate-tab-pane">
-          <div className="rounded-xl bg-white border border-slate-200 shadow-2xs p-5 sm:p-6">
-            {/* CALL STATUS: IDLE (Clean Split-Pane Softphone Setup) */}
-            {callStatus === 'idle' && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <div className="lg:col-span-5 space-y-5">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#0f172a] mb-2">
-                      1. Chọn khách hàng cần gọi
-                    </label>
-                    <div className="space-y-2">
-                      {(scenarioMode === 'retail'
-                        ? [
-                            ...leads.filter(
-                              (l) =>
-                                l.company.toLowerCase().includes('techzone') ||
-                                l.company.toLowerCase().includes('bán lẻ'),
-                            ),
-                            ...leads,
-                          ]
-                        : [
-                            ...leads.filter(
-                              (l) => !l.company.toLowerCase().includes('techzone'),
-                            ),
-                            ...leads,
-                          ]
-                      )
-                        .filter(
-                          (lead, index, self) =>
-                            self.findIndex((t) => t.id === lead.id) === index,
-                        )
-                        .slice(0, 4)
-                        .map((lead) => {
-                        const active = selectedLeadId === lead.id;
-                        return (
-                          <button
-                            key={lead.id}
-                            type="button"
-                            onClick={() => {
-                              setSelectedLeadId(lead.id);
-                              setPhone(lead.phone);
-                            }}
-                            className={`w-full flex items-center justify-between p-3 rounded-lg border text-left transition-colors cursor-pointer ${
-                              active
-                                ? 'border-[#0369a1] bg-[#f0f9ff]/60'
-                                : 'border-slate-200 bg-white hover:bg-slate-50'
-                            }`}
-                          >
-                            <div className="min-w-0">
-                              <p className="text-xs font-semibold text-[#0f172a] truncate">{lead.name}</p>
-                              <p className="text-[11px] text-slate-500 truncate mt-0.5">
-                                {lead.company} · {lead.phone}
-                              </p>
-                            </div>
-                            <span className="px-2 py-0.5 rounded-md font-mono text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/80 shrink-0 tabular-nums">
-                              {lead.score}/100
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
+      {/* Active Call or Ended Summary (Unified across WF-01 & WF-02) */}
+      {(callStatus === 'dialing' || callStatus === 'connected') && renderActiveCallTerminal(activeWf)}
+      {callStatus === 'ended' && renderEndedCallSummary(activeWf)}
 
-                  <div>
-                    <label className="block text-xs font-semibold text-[#0f172a] mb-2">
-                      2. Chọn giọng nói tư vấn
-                    </label>
-                    <div className="grid grid-cols-2 gap-2">
-                      {[
-                        { id: 'vn-trucly-female', name: 'Trúc Ly', tag: 'Nữ · Miền Bắc', orb: 'from-sky-400 to-cyan-500' },
-                        { id: 'vn-thuydung-female', name: 'Thùy Dung', tag: 'Nữ · Miền Nam', orb: 'from-teal-400 to-emerald-500' },
-                        { id: 'vn-haidang-male', name: 'Hải Đăng', tag: 'Nam · Miền Bắc', orb: 'from-blue-500 to-indigo-600' },
-                        { id: 'vn-minhtriet-male', name: 'Minh Triết', tag: 'Nam · Miền Nam', orb: 'from-slate-500 to-sky-700' },
-                      ].map((v) => {
-                        const active = selectedVoiceId === v.id;
-                        return (
-                          <button
-                            key={v.id}
-                            type="button"
-                            onClick={() => setSelectedVoiceId(v.id)}
-                            className={`flex items-center gap-2.5 p-2.5 rounded-lg border text-left transition-colors cursor-pointer ${
-                              active
-                                ? 'border-[#0369a1] bg-[#f0f9ff]/70 ring-1 ring-[#0369a1]/15'
-                                : 'border-slate-200 bg-white hover:bg-slate-50'
-                            }`}
-                          >
-                            <span className={`h-7 w-7 shrink-0 rounded-full bg-gradient-to-br ${v.orb}`} />
-                            <div className="min-w-0">
-                              <div className="text-xs font-semibold text-[#0f172a] truncate">{v.name}</div>
-                              <div className="text-[11px] text-slate-500 truncate">{v.tag}</div>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => startLivePhoneCall('wf01')}
-                    className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#0369a1] hover:bg-[#075985] py-3 px-5 text-sm font-semibold text-white transition-colors cursor-pointer"
-                  >
-                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                    </svg>
-                    <span>Bắt đầu cuộc gọi tư vấn</span>
-                  </button>
-                </div>
-
-                {/* Right 7 Cols: Crisp Softphone Ready Stage (replaces clip-art SVG) */}
-                <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-[#f8fafc] p-6 flex flex-col justify-between min-h-[340px]">
-                  <div className="flex items-center justify-between border-b border-slate-200/80 pb-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[#0f172a]">
-                      <span className="h-2 w-2 rounded-full bg-emerald-600" />
-                      <span>Sẵn sàng kết nối cuộc gọi</span>
-                    </div>
-                    <span className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-medium text-slate-700 tabular-nums">
-                      {phone}
-                    </span>
-                  </div>
-
-                  <div className="my-6 rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-                    <div className="flex items-center justify-between gap-4">
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#f0f9ff] border border-sky-200 text-sm font-bold text-[#0369a1]">
-                          {(leads.find((l) => l.id === selectedLeadId)?.name || 'K').charAt(0).toUpperCase()}
-                        </div>
-                        <div className="min-w-0">
-                          <h4 className="text-base font-bold text-[#0f172a] truncate">
-                            {leads.find((l) => l.id === selectedLeadId)?.name || 'Khách hàng tiềm năng'}
-                          </h4>
-                          <p className="text-xs text-slate-500 truncate">
-                            {leads.find((l) => l.id === selectedLeadId)?.company || 'Doanh nghiệp'}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-end gap-[3px] h-6 shrink-0" aria-hidden="true">
-                        <span className="w-[2.5px] rounded-full bg-[#0369a1]/40 h-2" />
-                        <span className="w-[2.5px] rounded-full bg-[#0369a1]/60 h-4" />
-                        <span className="w-[2.5px] rounded-full bg-[#0369a1] h-6" />
-                        <span className="w-[2.5px] rounded-full bg-[#0369a1]/60 h-3" />
-                        <span className="w-[2.5px] rounded-full bg-[#0369a1]/40 h-2" />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 text-xs">
-                      <div>
-                        <p className="text-slate-400">Giọng nói đã chọn</p>
-                        <p className="mt-0.5 font-semibold text-[#0f172a]">
-                          {voices.find((v) => v.id === selectedVoiceId)?.display_name.split('—')[0] || 'Trúc Ly'}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-slate-400">Kịch bản áp dụng</p>
-                        <p className="mt-0.5 font-semibold text-[#0f172a]">
-                          {scenarioMode === 'retail' ? 'Tư vấn bán lẻ TechZone' : 'Tư vấn gói B2B'}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2.5 text-center text-[11px]">
-                    <div className="rounded-lg border border-slate-200 bg-white py-2 px-2 text-slate-600 font-medium">
-                      Đàm thoại rảnh tay
-                    </div>
-                    <div className="rounded-lg border border-slate-200 bg-white py-2 px-2 text-slate-600 font-medium">
-                      Tự động ghi âm
-                    </div>
-                    <div className="rounded-lg border border-slate-200 bg-white py-2 px-2 text-slate-600 font-medium">
-                      Tóm tắt &amp; tạo báo giá
-                    </div>
-                  </div>
+      {/* IDLE SETUP: Outbound (wf01) */}
+      {callStatus === 'idle' && activeWf === 'wf01' && (
+        <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-5 space-y-5">
+              <div>
+                <label className="block text-xs font-semibold text-[#0f172a] mb-2">
+                  Khách hàng cần liên hệ
+                </label>
+                <div className="space-y-1.5">
+                  {(scenarioMode === 'retail'
+                    ? [
+                        ...leads.filter(
+                          (l) =>
+                            l.company.toLowerCase().includes('techzone') ||
+                            l.company.toLowerCase().includes('bán lẻ'),
+                        ),
+                        ...leads,
+                      ]
+                    : [
+                        ...leads.filter((l) => !l.company.toLowerCase().includes('techzone')),
+                        ...leads,
+                      ]
+                  )
+                    .filter((lead, index, self) => self.findIndex((t) => t.id === lead.id) === index)
+                    .slice(0, 4)
+                    .map((lead) => {
+                      const active = selectedLeadId === lead.id;
+                      return (
+                        <button
+                          key={lead.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedLeadId(lead.id);
+                            setPhone(lead.phone);
+                          }}
+                          className={`w-full flex items-center justify-between rounded-lg border px-3 py-2.5 text-left transition-colors cursor-pointer ${
+                            active
+                              ? 'border-[#0369a1] bg-[#f0f9ff]/60'
+                              : 'border-slate-200 bg-white hover:bg-slate-50'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-[#0f172a] truncate">{lead.name}</p>
+                            <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                              {lead.company} · {lead.phone}
+                            </p>
+                          </div>
+                          <span className="rounded-md border border-slate-200 bg-[#f8fafc] px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700 shrink-0 tabular-nums">
+                            {lead.score}/100
+                          </span>
+                        </button>
+                      );
+                    })}
                 </div>
               </div>
-            )}
 
-            {/* CALL STATUS: DIALING or CONNECTED (Live Conversational Softphone Terminal) */}
-            {(callStatus === 'dialing' || callStatus === 'connected') && (
-              <div className="pt-6">
-                <div className="rounded-xl bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 border border-slate-200 p-6 text-white shadow-2xl relative overflow-hidden">
-                  {/* Top Call Status Bar */}
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-slate-200 gap-3">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-3 w-3 relative">
-                        <span className=" absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                        <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500" />
-                      </span>
-                      <div>
-                        <div className="text-xs font-mono font-black text-emerald-400 tracking-wider">
-                          {callStatus === 'dialing' ? 'ĐANG ĐỔ CHUÔNG...' : `ĐÃ KẾT NỐI • ${formatDuration(callDurationSec)}`}
-                        </div>
-                        <div className="text-[11px] text-slate-400">
-                          {leads.find((l) => l.id === selectedLeadId)?.name || 'Khách hàng'} • {phone}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Live State Badge */}
-                    <div className="flex items-center gap-2">
-                      {callSpeakerState === 'ai_speaking' && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f0f9ff]0/20 text-[#0369a1] text-xs font-bold border border-[#0369a1]/30 animate-pulse">
-                          <span>🔊</span> {voices.find((v) => v.id === selectedVoiceId)?.display_name.split('—')[0] || 'AI Voice'} đang nói...
-                        </span>
-                      )}
-                      {callSpeakerState === 'user_listening' && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-700 text-xs font-bold border border-emerald-500/40 animate-pulse shadow-md shadow-emerald-500/20">
-                          <span>🎙️</span> Micro đang mở — Bạn hãy nói vào micro...
-                        </span>
-                      )}
-                      {callSpeakerState === 'ai_thinking' && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-700 text-xs font-bold border border-amber-500/30">
-                          <svg className="h-3 w-3 animate-spin text-amber-400" fill="none" viewBox="0 0 24 24">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                          </svg>
-                          AI đang suy luận câu trả lời...
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Center Audio Visualizer & Dynamic Waveform */}
-                  <div className="py-8 flex flex-col items-center justify-center">
-                    <div className="relative mb-4 flex items-center justify-center">
-                      {/* Pulsing radar rings for listening */}
-                      {callSpeakerState === 'user_listening' && (
-                        <>
-                          <div className="absolute h-36 w-36 rounded-full bg-emerald-500/10  pointer-events-none" />
-                          <div className="absolute h-28 w-28 rounded-full bg-emerald-500/20 animate-pulse pointer-events-none" />
-                        </>
-                      )}
-                      {/* Pulsing rings for AI speaking */}
-                      {callSpeakerState === 'ai_speaking' && (
-                        <>
-                          <div className="absolute h-36 w-36 rounded-full bg-[#f0f9ff]0/10  pointer-events-none" />
-                          <div className="absolute h-28 w-28 rounded-full bg-[#f0f9ff]0/20 animate-pulse pointer-events-none" />
-                        </>
-                      )}
-                      <div
-                        className={`h-20 w-20 rounded-full flex items-center justify-center text-3xl shadow-xs transition-all ${
-                          callSpeakerState === 'user_listening'
-                            ? 'bg-gradient-to-tr from-emerald-600 to-teal-500 border-2 border-emerald-400 text-white ring-4 ring-emerald-500/30'
-                            : callSpeakerState === 'ai_speaking'
-                              ? 'bg-gradient-to-tr from-indigo-600 to-blue-500 border-2 border-indigo-400 text-white ring-4 ring-[#0369a1]/30'
-                              : 'bg-slate-100 border-2 border-slate-200 text-slate-600'
+              <div>
+                <label className="block text-xs font-semibold text-[#0f172a] mb-2">
+                  Giọng nói tư vấn
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {VOICE_CARDS.map((v) => {
+                    const active = selectedVoiceId === v.id;
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => setSelectedVoiceId(v.id)}
+                        className={`flex items-center gap-2.5 rounded-lg border p-2.5 text-left transition-colors cursor-pointer ${
+                          active
+                            ? 'border-[#0369a1] bg-[#f0f9ff]/70'
+                            : 'border-slate-200 bg-white hover:bg-slate-50'
                         }`}
                       >
-                        {callSpeakerState === 'user_listening' ? '🎙️' : callSpeakerState === 'ai_speaking' ? '🗣️' : '📞'}
-                      </div>
-                    </div>
-
-                    {/* Dynamic Bouncing Waveform Spectrum */}
-                    <div className="flex items-center justify-center gap-1.5 h-12 my-2">
-                      {[35, 75, 45, 95, 60, 100, 50, 85, 40, 90, 55, 70, 30].map((val, idx) => {
-                        const isSpeaking = callSpeakerState === 'ai_speaking' || callSpeakerState === 'user_listening';
-                        return (
-                          <span
-                            key={idx}
-                            className={`w-1 rounded-full transition-all duration-200 ${
-                              callSpeakerState === 'user_listening'
-                                ? 'bg-gradient-to-t from-emerald-500 to-teal-300'
-                                : 'bg-gradient-to-t from-indigo-500 to-cyan-300'
-                            }`}
-                            style={{
-                              height: isSpeaking ? `${val}%` : '20%',
-                              opacity: isSpeaking ? 1 : 0.35,
-                            }}
-                          />
-                        );
-                      })}
-                    </div>
-
-                    {/* Live Speech Recognition Bubble (What user is currently saying) */}
-                    {liveInterimSpeech && (
-                      <div className="mt-2 max-w-md px-4 py-2 rounded-2xl bg-emerald-950/70 border border-emerald-500/40 text-emerald-200 text-xs font-medium text-center animate-pulse shadow-lg">
-                        <span className="font-bold text-emerald-400">Bạn đang nói:</span> &quot;{liveInterimSpeech}&quot;
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Multi-Turn Interactive Transcript */}
-                  <div className="space-y-2 mb-4">
-                    <div className="flex items-center justify-between text-[11px] font-bold text-slate-400 px-1">
-                      <span>LỊCH SỬ ĐỐI THOẠI TRỰC TIẾP ({liveTurns.length} lượt)</span>
-                      <span>Tự động cuộn</span>
-                    </div>
-                    <div
-                      ref={transcriptScrollRef}
-                      className="max-h-56 overflow-y-auto space-y-2.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs scroll-smooth"
-                    >
-                      {liveTurns.map((turn, idx) => (
-                        <div
-                          key={idx}
-                          className={`flex items-start gap-2.5 ${turn.role === 'customer' ? 'justify-end' : 'justify-start'}`}
-                        >
-                          {turn.role === 'ai' && (
-                            <span className="h-6 w-6 rounded-full bg-[#0369a1] flex items-center justify-center text-[10px] shrink-0 text-white font-bold">
-                              AI
-                            </span>
-                          )}
-                          <div
-                            className={`p-3 rounded-2xl max-w-[85%] sm:max-w-[75%] leading-relaxed ${
-                              turn.role === 'customer'
-                                ? 'bg-emerald-600/90 text-white rounded-tr-none'
-                                : 'bg-slate-100 text-slate-800 border border-slate-200 rounded-tl-none'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between gap-3 text-[10px] opacity-75 mb-1 font-mono">
-                              <span>{turn.role === 'customer' ? '👤 Khách hàng (Bạn)' : `🤖 ${voices.find((v) => v.id === selectedVoiceId)?.display_name.split('—')[0] || 'AI Sales'}`}</span>
-                              <span>{turn.timestamp}</span>
-                            </div>
-                            <p className="text-xs whitespace-pre-wrap">{turn.text}</p>
-                          </div>
-                          {turn.role === 'customer' && (
-                            <span className="h-6 w-6 rounded-full bg-emerald-600 flex items-center justify-center text-[10px] shrink-0 text-white font-bold">
-                              👤
-                            </span>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Quick Speech Chips: 1-Touch Speech Trigger (Super useful in noisy rooms or testing with teacher) */}
-                  <div className="pt-2 border-t border-slate-200">
-                    <div className="text-[11px] font-bold text-slate-400 mb-2">
-                      💡 Gợi ý câu hỏi nhanh (Bấm để gửi ngay câu thoại vào cuộc gọi):
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {[
-                        'Gói Pro giá bao nhiêu và có chiết khấu không em?',
-                        'Bên em có chính sách dùng thử 14 ngày miễn phí không?',
-                        'Hệ thống có bảo mật và tích hợp CRM sẵn có không?',
-                        'Bên em có những gói cước nào và chi phí cụ thể ra sao em?',
-                      ].map((promptText) => (
-                        <button
-                          key={promptText}
-                          type="button"
-                          disabled={callSpeakerState === 'ai_thinking'}
-                          onClick={() => sendUserSpeechTurn('wf01', promptText)}
-                          className="text-xs px-3 py-1.5 rounded-full bg-slate-100 hover:bg-[#0369a1] text-slate-600 hover:text-white border border-slate-200 hover:border-[#0369a1] transition-all active:scale-95 disabled:opacity-50"
-                        >
-                          💬 {promptText}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Optional write-in box during call */}
-                  <div className="mt-3 flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={customCallInput}
-                      onChange={(e) => setCustomCallInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && customCallInput.trim()) {
-                          sendUserSpeechTurn('wf01', customCallInput.trim());
-                          setCustomCallInput('');
-                        }
-                      }}
-                      placeholder="Hoặc gõ câu nói tại đây rồi nhấn Enter để gửi..."
-                      className="flex-1 rounded-xl bg-slate-100 border border-slate-200 px-3.5 py-2 text-xs text-[#0f172a] placeholder-slate-500 focus:border-[#0369a1] outline-none"
-                    />
-                    <button
-                      type="button"
-                      disabled={!customCallInput.trim() || callSpeakerState === 'ai_thinking'}
-                      onClick={() => {
-                        if (customCallInput.trim()) {
-                          sendUserSpeechTurn('wf01', customCallInput.trim());
-                          setCustomCallInput('');
-                        }
-                      }}
-                      className="px-4 py-2 rounded-xl bg-[#0369a1] text-white font-bold text-xs hover:bg-indigo-700 disabled:opacity-40 transition-all shrink-0"
-                    >
-                      Gửi ➤
-                    </button>
-                  </div>
-
-                  {/* Bottom Softphone Controls Dock */}
-                  <div className="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between gap-4">
-                    <button
-                      type="button"
-                      onClick={() => setIsMicMuted(!isMicMuted)}
-                      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                        isMicMuted
-                          ? 'bg-amber-500/20 text-amber-700 border border-amber-500/40'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-700'
-                      }`}
-                    >
-                      <span>{isMicMuted ? '🔇' : '🎙️'}</span>
-                      <span>{isMicMuted ? 'Mic: Đã Tắt' : 'Mic: Đang Bật'}</span>
-                    </button>
-
-                    {/* BIG RED HANGUP BUTTON */}
-                    <button
-                      type="button"
-                      onClick={endLivePhoneCall}
-                      className="inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-full bg-red-600 hover:bg-red-700 text-white font-black text-sm shadow-xs shadow-red-600/40 active:scale-95 transition-all"
-                    >
-                      <span className="text-lg">🔴</span>
-                      <span>GÁC MÁY / KẾT THÚC CUỘC GỌI</span>
-                    </button>
-
-                    <div className="text-[11px] text-slate-400 hidden sm:block text-right">
-                      <div>Thời lượng: <strong className="text-emerald-400 font-mono">{formatDuration(callDurationSec)}</strong></div>
-                      <div>Chế độ: <strong className="text-indigo-400">Full Duplex Audio</strong></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* CALL STATUS: ENDED (Call Summary & Deal Closing Report) */}
-            {callStatus === 'ended' && (
-              <div className="pt-6 space-y-5 animate-fade-in-up">
-                <div className="p-6 rounded-xl bg-slate-50 border border-slate-200 text-[#0f172a] space-y-4">
-                  <div className="flex items-center justify-between pb-4 border-b border-slate-200">
-                    <div className="flex items-center gap-2.5 text-emerald-400">
-                      <span className="h-6 w-6 rounded-full bg-emerald-500/20 flex items-center justify-center text-sm font-bold border border-emerald-500/40">
-                        ✓
-                      </span>
-                      <h4 className="text-base font-black text-[#0f172a]">Biên Bản Tóm Tắt Cuộc Gọi (Call Debrief)</h4>
-                    </div>
-                    <span className="text-xs font-mono text-slate-400">
-                      Tổng thời lượng: <strong className="text-emerald-400">{formatDuration(callReport?.durationSec || callDurationSec)}</strong>
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="p-3.5 rounded-xl bg-white border border-slate-200">
-                      <div className="text-[10px] text-slate-400 font-bold uppercase">Số lượt đối thoại</div>
-                      <div className="text-lg font-black text-[#0f172a] mt-1">{callReport?.turnCount || liveTurns.length} lượt</div>
-                    </div>
-                    <div className="p-3.5 rounded-xl bg-white border border-slate-200">
-                      <div className="text-[10px] text-slate-400 font-bold uppercase">Ý định phân tích</div>
-                      <div className="text-xs font-bold text-indigo-400 mt-2 truncate">
-                        {callReport?.intent || 'request_proposal'}
-                      </div>
-                    </div>
-                    <div className="p-3.5 rounded-xl bg-white border border-slate-200">
-                      <div className="text-[10px] text-slate-400 font-bold uppercase">Đánh giá cảm xúc</div>
-                      <div className="text-xs font-bold text-emerald-400 mt-2">
-                        {callReport?.sentiment || 'positive'} (+20đ Hot)
-                      </div>
-                    </div>
-                    <div className="p-3.5 rounded-xl bg-white border border-slate-200">
-                      <div className="text-[10px] text-slate-400 font-bold uppercase">Tạo Báo Giá CRM</div>
-                      <div className="text-xs font-bold text-amber-400 mt-2 truncate">Gói Pro (5Tr/tháng)</div>
-                    </div>
-                  </div>
-
-                  {/* Underlying Autonomous Engine Results (Báo giá & Chăm sóc) */}
-                  {renderAutonomousPostCallPanel()}
-
-                  {/* Transcript Review */}
-                  <div>
-                    <div className="text-xs font-bold text-slate-400 mb-2">Toàn văn cuộc đàm thoại:</div>
-                    <div className="max-h-48 overflow-y-auto p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-2 font-mono">
-                      {liveTurns.map((turn, i) => (
-                        <div key={i} className="leading-relaxed">
-                          <strong className={turn.role === 'customer' ? 'text-emerald-400' : 'text-indigo-400'}>
-                            [{turn.timestamp}] {turn.role === 'customer' ? 'Khách hàng' : 'Voice AI'}:
-                          </strong>{' '}
-                          {turn.text}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setCallStatus('idle')}
-                    className="w-full py-3.5 rounded-2xl bg-[#0369a1] hover:bg-indigo-700 text-white font-bold text-sm shadow-lg transition-all"
-                  >
-                    📞 BẮT ĐẦU CUỘC GỌI MỚI VỚI KHÁCH HÀNG KHÁC
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* ============================================================== */}
-      {/* Inbound Receptionist Workbench                                 */}
-      {/* ============================================================== */}
-      {activeWf === 'wf02' && (
-        <div className="animate-tab-pane">
-          <div className="rounded-xl bg-white border border-slate-200 shadow-2xs p-5 sm:p-6">
-            {/* CALL STATUS: IDLE (Clean Inbound Setup) */}
-            {callStatus === 'idle' && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <div className="lg:col-span-5 space-y-5">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#0f172a] mb-2">
-                      1. Chọn giọng lễ tân tiếp nhận
-                    </label>
-                    <div className="grid grid-cols-2 gap-2">
-                      {[
-                        { id: 'vn-trucly-female', name: 'Trúc Ly', tag: 'Nữ · Miền Bắc', orb: 'from-sky-400 to-cyan-500' },
-                        { id: 'vn-thuydung-female', name: 'Thùy Dung', tag: 'Nữ · Miền Nam', orb: 'from-teal-400 to-emerald-500' },
-                        { id: 'vn-haidang-male', name: 'Hải Đăng', tag: 'Nam · Miền Bắc', orb: 'from-blue-500 to-indigo-600' },
-                        { id: 'vn-minhtriet-male', name: 'Minh Triết', tag: 'Nam · Miền Nam', orb: 'from-slate-500 to-sky-700' },
-                      ].map((v) => {
-                        const active = selectedVoiceId === v.id;
-                        return (
-                          <button
-                            key={v.id}
-                            type="button"
-                            onClick={() => setSelectedVoiceId(v.id)}
-                            className={`flex items-center gap-2.5 p-2.5 rounded-lg border text-left transition-colors cursor-pointer ${
-                              active
-                                ? 'border-[#0369a1] bg-[#f0f9ff]/70 ring-1 ring-[#0369a1]/15'
-                                : 'border-slate-200 bg-white hover:bg-slate-50'
-                            }`}
-                          >
-                            <span className={`h-7 w-7 shrink-0 rounded-full bg-gradient-to-br ${v.orb}`} />
-                            <div className="min-w-0">
-                              <div className="text-xs font-semibold text-[#0f172a] truncate">{v.name}</div>
-                              <div className="text-[11px] text-slate-500 truncate">{v.tag}</div>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div>
-                    <span className="block text-xs font-semibold text-[#0f172a] mb-2">
-                      2. Chủ đề hỗ trợ trực tiếp qua tổng đài
-                    </span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {[
-                        'Bảng giá gói dịch vụ',
-                        'Chính sách chiết khấu',
-                        'Dùng thử 14 ngày',
-                        'Tích hợp CRM & Zalo',
-                        'Bảo mật & triển khai riêng',
-                        'Chuyển máy chuyên viên',
-                      ].map((chip) => (
                         <span
-                          key={chip}
-                          className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700"
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[11px] font-bold ${
+                            active
+                              ? 'bg-[#0369a1] text-white'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}
                         >
-                          {chip}
+                          {v.initials}
                         </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => startLivePhoneCall('wf02')}
-                    className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#0369a1] hover:bg-[#075985] py-3 px-5 text-sm font-semibold text-white transition-colors cursor-pointer"
-                  >
-                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-                    </svg>
-                    <span>Kết nối tổng đài 1900-8888</span>
-                  </button>
-                </div>
-
-                {/* Right 7 Cols: Crisp Inbound Receptionist Ready Stage */}
-                <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-[#f8fafc] p-6 flex flex-col justify-between min-h-[340px]">
-                  <div className="flex items-center justify-between border-b border-slate-200/80 pb-4">
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[#0f172a]">
-                      <span className="h-2 w-2 rounded-full bg-emerald-600" />
-                      <span>Tổng đài tiếp nhận 24/7</span>
-                    </div>
-                    <span className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-medium text-[#0369a1]">
-                      1900-8888
-                    </span>
-                  </div>
-
-                  <div className="my-6 rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-                    <div>
-                      <h4 className="text-base font-bold text-[#0f172a]">
-                        Hotline Chăm sóc &amp; Tư vấn khách hàng
-                      </h4>
-                      <p className="mt-1 text-xs text-slate-500">
-                        Lễ tân đang trực:{' '}
-                        <strong className="text-[#0f172a]">
-                          {voices.find((v) => v.id === selectedVoiceId)?.display_name.split('—')[0] || 'Trúc Ly'}
-                        </strong>
-                      </p>
-                    </div>
-
-                    <div className="space-y-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
-                      <div className="flex items-center justify-between">
-                        <span>Kho tri thức sản phẩm &amp; bảng giá</span>
-                        <span className="font-medium text-emerald-700">Đã đồng bộ</span>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <span>Tự động chuyển máy chuyên viên</span>
-                        <span className="font-medium text-emerald-700">Đang bật</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2.5 text-center text-[11px]">
-                    <div className="rounded-lg border border-slate-200 bg-white py-2 px-2 text-slate-600 font-medium">
-                      Phản hồi tức thì
-                    </div>
-                    <div className="rounded-lg border border-slate-200 bg-white py-2 px-2 text-slate-600 font-medium">
-                      Tra cứu tài liệu thật
-                    </div>
-                    <div className="rounded-lg border border-slate-200 bg-white py-2 px-2 text-slate-600 font-medium">
-                      Lưu lịch sử tự động
-                    </div>
-                  </div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-[#0f172a] truncate">{v.name}</div>
+                          <div className="text-[11px] text-slate-500 truncate">{v.tag}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
-            )}
 
-            {/* CALL STATUS: DIALING or CONNECTED for Gọi đến */}
-            {(callStatus === 'dialing' || callStatus === 'connected') && (
-              <div className="pt-6">
-                <div className="rounded-xl bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 border border-slate-200 p-6 text-white shadow-2xl relative overflow-hidden">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-slate-200 gap-3">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-3 w-3 relative">
-                        <span className=" absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75" />
-                        <span className="relative inline-flex rounded-full h-3 w-3 bg-purple-500" />
-                      </span>
-                      <div>
-                        <div className="text-xs font-mono font-black text-purple-400 tracking-wider">
-                          {callStatus === 'dialing' ? 'ĐANG KẾT NỐI TỚI TỔNG ĐÀI...' : `ĐANG TRỰC TUYẾN • ${formatDuration(callDurationSec)}`}
-                        </div>
-                        <div className="text-[11px] text-slate-400">
-                          Hotline AI Sales Agent • 1900-8888 (Tra cứu RAG trực tiếp)
-                        </div>
-                      </div>
-                    </div>
+              <button
+                type="button"
+                onClick={() => startLivePhoneCall('wf01')}
+                className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#0369a1] hover:bg-[#075985] py-2.5 px-5 text-sm font-semibold text-white transition-colors cursor-pointer"
+              >
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                </svg>
+                <span>Bắt đầu cuộc gọi tư vấn</span>
+              </button>
+            </div>
 
-                    <div className="flex items-center gap-2">
-                      {callSpeakerState === 'ai_speaking' && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-500/20 text-purple-700 text-xs font-bold border border-purple-500/30 animate-pulse">
-                          <span>🔊</span> {voices.find((v) => v.id === selectedVoiceId)?.display_name.split('—')[0] || 'Lễ Tân AI'} đang giải đáp...
-                        </span>
-                      )}
-                      {callSpeakerState === 'user_listening' && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-700 text-xs font-bold border border-emerald-500/40 animate-pulse shadow-md shadow-emerald-500/20">
-                          <span>🎙️</span> Micro đang mở — Bạn hãy đặt câu hỏi...
-                        </span>
-                      )}
-                      {callSpeakerState === 'ai_thinking' && (
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 text-amber-700 text-xs font-bold border border-amber-500/30">
-                          <svg className="h-3 w-3 animate-spin text-amber-400" fill="none" viewBox="0 0 24 24">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                          </svg>
-                          Đang tra cứu thông tin và tổng hợp phản hồi...
-                        </span>
-                      )}
-                    </div>
+            <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-[#f8fafc] p-5 flex flex-col justify-between min-h-[340px]">
+              <div className="flex items-center justify-between border-b border-slate-200/80 pb-3.5">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#0f172a]">
+                  <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                  <span>Đường dây sẵn sàng</span>
+                </div>
+                <span className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-medium text-slate-700 tabular-nums">
+                  {phone}
+                </span>
+              </div>
+
+              <div className="my-5 rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-[#f8fafc] text-sm font-bold text-[#0f172a]">
+                    {(leads.find((l) => l.id === selectedLeadId)?.name || 'K').charAt(0).toUpperCase()}
                   </div>
-
-                  {/* Center Visualizer */}
-                  <div className="py-8 flex flex-col items-center justify-center">
-                    <div className="relative mb-4 flex items-center justify-center">
-                      {callSpeakerState === 'user_listening' && (
-                        <>
-                          <div className="absolute h-36 w-36 rounded-full bg-emerald-500/10  pointer-events-none" />
-                          <div className="absolute h-28 w-28 rounded-full bg-emerald-500/20 animate-pulse pointer-events-none" />
-                        </>
-                      )}
-                      {callSpeakerState === 'ai_speaking' && (
-                        <>
-                          <div className="absolute h-36 w-36 rounded-full bg-purple-500/10  pointer-events-none" />
-                          <div className="absolute h-28 w-28 rounded-full bg-purple-500/20 animate-pulse pointer-events-none" />
-                        </>
-                      )}
-                      <div
-                        className={`h-20 w-20 rounded-full flex items-center justify-center text-3xl shadow-xs transition-all ${
-                          callSpeakerState === 'user_listening'
-                            ? 'bg-gradient-to-tr from-emerald-600 to-teal-500 border-2 border-emerald-400 text-white ring-4 ring-emerald-500/30'
-                            : 'bg-gradient-to-tr from-purple-600 to-indigo-600 border-2 border-purple-400 text-white ring-4 ring-purple-500/30'
-                        }`}
-                      >
-                        {callSpeakerState === 'user_listening' ? '🎙️' : '🎧'}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-center gap-1.5 h-12 my-2">
-                      {[40, 80, 50, 90, 65, 95, 45, 85, 35, 100, 50, 75, 40].map((val, idx) => {
-                        const isSpeaking = callSpeakerState === 'ai_speaking' || callSpeakerState === 'user_listening';
-                        return (
-                          <span
-                            key={idx}
-                            className={`w-1 rounded-full transition-all duration-200 ${
-                              callSpeakerState === 'user_listening'
-                                ? 'bg-gradient-to-t from-emerald-500 to-teal-300'
-                                : 'bg-gradient-to-t from-purple-500 to-pink-300'
-                            }`}
-                            style={{
-                              height: isSpeaking ? `${val}%` : '20%',
-                              opacity: isSpeaking ? 1 : 0.35,
-                            }}
-                          />
-                        );
-                      })}
-                    </div>
-
-                    {liveInterimSpeech && (
-                      <div className="mt-2 max-w-md px-4 py-2 rounded-2xl bg-emerald-950/70 border border-emerald-500/40 text-emerald-200 text-xs font-medium text-center animate-pulse shadow-lg">
-                        <span className="font-bold text-emerald-400">Bạn đang nói:</span> &quot;{liveInterimSpeech}&quot;
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Transcript History */}
-                  <div className="space-y-2 mb-4">
-                    <div className="flex items-center justify-between text-[11px] font-bold text-slate-400 px-1">
-                      <span>LỊCH SỬ ĐỐI THOẠI VỚI LỄ TÂN ({liveTurns.length} lượt)</span>
-                      <span>Tra cứu RAG tự động</span>
-                    </div>
-                    <div
-                      ref={transcriptScrollRef}
-                      className="max-h-56 overflow-y-auto space-y-2.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs scroll-smooth"
-                    >
-                      {liveTurns.map((turn, idx) => (
-                        <div
-                          key={idx}
-                          className={`flex items-start gap-2.5 ${turn.role === 'customer' ? 'justify-end' : 'justify-start'}`}
-                        >
-                          {turn.role === 'ai' && (
-                            <span className="h-6 w-6 rounded-full bg-purple-600 flex items-center justify-center text-[10px] shrink-0 text-white font-bold">
-                              AI
-                            </span>
-                          )}
-                          <div
-                            className={`p-3 rounded-2xl max-w-[85%] sm:max-w-[75%] leading-relaxed ${
-                              turn.role === 'customer'
-                                ? 'bg-emerald-600/90 text-white rounded-tr-none'
-                                : 'bg-slate-100 text-slate-800 border border-slate-200 rounded-tl-none'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between gap-3 text-[10px] opacity-75 mb-1 font-mono">
-                              <span>{turn.role === 'customer' ? '👤 Khách hàng (Bạn)' : `🎧 ${voices.find((v) => v.id === selectedVoiceId)?.display_name.split('—')[0] || 'Lễ Tân AI'}`}</span>
-                              <span>{turn.timestamp}</span>
-                            </div>
-                            <p className="text-xs whitespace-pre-wrap">{turn.text}</p>
-                          </div>
-                          {turn.role === 'customer' && (
-                            <span className="h-6 w-6 rounded-full bg-emerald-600 flex items-center justify-center text-[10px] shrink-0 text-white font-bold">
-                              👤
-                            </span>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Gọi đến Quick Chips */}
-                  <div className="pt-2 border-t border-slate-200">
-                    <div className="text-[11px] font-bold text-slate-400 mb-2">
-                      💡 Gợi ý câu hỏi RAG (Bấm để hỏi ngay qua loa):
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {[
-                        'Bảng giá các gói dịch vụ AI Sales Agent hiện tại là bao nhiêu?',
-                        'Hệ thống có chính sách dùng thử 14 ngày miễn phí và bảo mật không?',
-                        'Quy trình tích hợp vào tổng đài và CRM mất khoảng bao lâu?',
-                        'Em chuyển máy giúp anh sang chuyên viên tư vấn cấp cao.',
-                      ].map((promptText) => (
-                        <button
-                          key={promptText}
-                          type="button"
-                          disabled={callSpeakerState === 'ai_thinking'}
-                          onClick={() => sendUserSpeechTurn('wf02', promptText)}
-                          className="text-xs px-3 py-1.5 rounded-full bg-slate-100 hover:bg-purple-600 text-slate-600 hover:text-white border border-slate-200 hover:border-purple-500 transition-all active:scale-95 disabled:opacity-50"
-                        >
-                          💬 {promptText}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Inline text input */}
-                  <div className="mt-3 flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={customCallInput}
-                      onChange={(e) => setCustomCallInput(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && customCallInput.trim()) {
-                          sendUserSpeechTurn('wf02', customCallInput.trim());
-                          setCustomCallInput('');
-                        }
-                      }}
-                      placeholder="Hoặc gõ câu hỏi tại đây rồi nhấn Enter để gửi..."
-                      className="flex-1 rounded-xl bg-slate-100 border border-slate-200 px-3.5 py-2 text-xs text-[#0f172a] placeholder-slate-500 focus:border-purple-500 outline-none"
-                    />
-                    <button
-                      type="button"
-                      disabled={!customCallInput.trim() || callSpeakerState === 'ai_thinking'}
-                      onClick={() => {
-                        if (customCallInput.trim()) {
-                          sendUserSpeechTurn('wf02', customCallInput.trim());
-                          setCustomCallInput('');
-                        }
-                      }}
-                      className="px-4 py-2 rounded-xl bg-purple-600 text-white font-bold text-xs hover:bg-purple-700 disabled:opacity-40 transition-all shrink-0"
-                    >
-                      Gửi ➤
-                    </button>
-                  </div>
-
-                  {/* Bottom Dock */}
-                  <div className="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between gap-4">
-                    <button
-                      type="button"
-                      onClick={() => setIsMicMuted(!isMicMuted)}
-                      className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                        isMicMuted
-                          ? 'bg-amber-500/20 text-amber-700 border border-amber-500/40'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-700'
-                      }`}
-                    >
-                      <span>{isMicMuted ? '🔇' : '🎙️'}</span>
-                      <span>{isMicMuted ? 'Mic: Đã Tắt' : 'Mic: Đang Bật'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={endLivePhoneCall}
-                      className="inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-full bg-red-600 hover:bg-red-700 text-white font-black text-sm shadow-xs shadow-red-600/40 active:scale-95 transition-all"
-                    >
-                      <span className="text-lg">🔴</span>
-                      <span>GÁC MÁY / KẾT THÚC CUỘC GỌI</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => alert('Đã kích hoạt chuyển tiếp cuộc gọi sang chuyên viên tư vấn cấp cao!')}
-                      className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-700 text-amber-700 font-bold text-xs hidden sm:block border border-slate-200"
-                    >
-                      🔀 Chuyển máy chuyên viên
-                    </button>
+                  <div className="min-w-0">
+                    <h4 className="text-base font-semibold text-[#0f172a] truncate">
+                      {leads.find((l) => l.id === selectedLeadId)?.name || 'Khách hàng tiềm năng'}
+                    </h4>
+                    <p className="text-xs text-slate-500 truncate">
+                      {leads.find((l) => l.id === selectedLeadId)?.company || 'Doanh nghiệp'}
+                    </p>
                   </div>
                 </div>
-              </div>
-            )}
 
-            {/* CALL STATUS: ENDED for Gọi đến (Comprehensive Debrief & Transcript Review) */}
-            {callStatus === 'ended' && (
-              <div className="pt-6 space-y-5 animate-fade-in-up">
-                <div className="p-6 rounded-xl bg-slate-50 border border-slate-200 text-[#0f172a] space-y-4">
-                  <div className="flex items-center justify-between pb-4 border-b border-slate-200">
-                    <div className="flex items-center gap-2.5 text-purple-400">
-                      <span className="h-6 w-6 rounded-full bg-purple-500/20 flex items-center justify-center text-sm font-bold border border-purple-500/40">
-                        ✓
-                      </span>
-                      <h4 className="text-base font-black text-[#0f172a]">Biên Bản Tiếp Nhận Tổng Đài Lễ Tân (Call Debrief)</h4>
-                    </div>
-                    <span className="text-xs font-mono text-slate-400">
-                      Tổng thời lượng: <strong className="text-purple-400">{formatDuration(callReport?.durationSec || callDurationSec)}</strong>
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="p-3.5 rounded-xl bg-white border border-slate-200">
-                      <div className="text-[10px] text-slate-400 font-bold uppercase">Số lượt đối thoại</div>
-                      <div className="text-lg font-black text-[#0f172a] mt-1">{callReport?.turnCount || liveTurns.length} lượt</div>
-                    </div>
-                    <div className="p-3.5 rounded-xl bg-white border border-slate-200">
-                      <div className="text-[10px] text-slate-400 font-bold uppercase">Ý định phân tích</div>
-                      <div className="text-xs font-bold text-purple-400 mt-2 truncate">
-                        {callReport?.intent === 'pricing' ? 'Tra cứu Bảng giá' : callReport?.intent || 'Tra cứu tri thức'}
-                      </div>
-                    </div>
-                    <div className="p-3.5 rounded-xl bg-white border border-slate-200">
-                      <div className="text-[10px] text-slate-400 font-bold uppercase">Đánh giá cảm xúc</div>
-                      <div className="text-xs font-bold text-emerald-400 mt-2">
-                        {callReport?.sentiment || 'positive'} (+20đ Hot Lead)
-                      </div>
-                    </div>
-                    <div className="p-3.5 rounded-xl bg-white border border-slate-200">
-                      <div className="text-[10px] text-slate-400 font-bold uppercase">Kho Tri Thức RAG</div>
-                      <div className="text-xs font-bold text-emerald-400 mt-2 truncate">Khớp tài liệu 98.4%</div>
-                    </div>
-                  </div>
-
-                  {/* Underlying Autonomous Engine Results (Báo giá & Chăm sóc) */}
-                  {renderAutonomousPostCallPanel()}
-
-                  {/* Transcript Review */}
+                <div className="grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 text-xs">
                   <div>
-                    <div className="text-xs font-bold text-slate-400 mb-2">Toàn văn cuộc tiếp nhận qua Hotline 1900-8888:</div>
-                    <div className="max-h-48 overflow-y-auto p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 space-y-2 font-mono">
-                      {liveTurns.map((turn, i) => (
-                        <div key={i} className="leading-relaxed">
-                          <strong className={turn.role === 'customer' ? 'text-emerald-400' : 'text-purple-400'}>
-                            [{turn.timestamp}] {turn.role === 'customer' ? 'Khách hàng' : (voices.find((v) => v.id === selectedVoiceId)?.display_name.split('—')[0] || 'Lễ Tân AI')}:
-                          </strong>{' '}
-                          {turn.text}
-                        </div>
-                      ))}
-                    </div>
+                    <p className="text-slate-400">Giọng tư vấn</p>
+                    <p className="mt-0.5 font-semibold text-[#0f172a]">{activeAgentName}</p>
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setCallStatus('idle')}
-                    className="w-full py-3.5 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm shadow-lg transition-all cursor-pointer"
-                  >
-                    🎧 THỰC HIỆN CUỘC GỌI MỚI ĐẾN TỔNG ĐÀI LỄ TÂN (HOTLINE 1900-8888)
-                  </button>
+                  <div>
+                    <p className="text-slate-400">Kịch bản</p>
+                    <p className="mt-0.5 font-semibold text-[#0f172a]">
+                      {scenarioMode === 'retail' ? 'Bán lẻ TechZone' : 'Tư vấn gói B2B'}
+                    </p>
+                  </div>
                 </div>
               </div>
-            )}
+
+              <div className="flex items-center justify-between text-xs text-slate-500 border-t border-slate-200/80 pt-3.5">
+                <span>Đàm thoại hai chiều qua micro</span>
+                <span>Tự động lưu biên bản &amp; báo giá</span>
+              </div>
+            </div>
           </div>
         </div>
       )}
 
+      {/* IDLE SETUP: Inbound (wf02) */}
+      {callStatus === 'idle' && activeWf === 'wf02' && (
+        <div className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-5 space-y-5">
+              <div>
+                <label className="block text-xs font-semibold text-[#0f172a] mb-2">
+                  Giọng lễ tân tiếp nhận
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {VOICE_CARDS.map((v) => {
+                    const active = selectedVoiceId === v.id;
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => setSelectedVoiceId(v.id)}
+                        className={`flex items-center gap-2.5 rounded-lg border p-2.5 text-left transition-colors cursor-pointer ${
+                          active
+                            ? 'border-[#0369a1] bg-[#f0f9ff]/70'
+                            : 'border-slate-200 bg-white hover:bg-slate-50'
+                        }`}
+                      >
+                        <span
+                          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[11px] font-bold ${
+                            active
+                              ? 'bg-[#0369a1] text-white'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {v.initials}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-[#0f172a] truncate">{v.name}</div>
+                          <div className="text-[11px] text-slate-500 truncate">{v.tag}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <span className="block text-xs font-semibold text-[#0f172a] mb-2">
+                  Phạm vi tiếp nhận trực tiếp
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    'Bảng giá dịch vụ',
+                    'Chính sách chiết khấu',
+                    'Dùng thử 14 ngày',
+                    'Tích hợp CRM & Zalo',
+                    'Triển khai riêng',
+                    'Chuyển máy chuyên viên',
+                  ].map((chip) => (
+                    <span
+                      key={chip}
+                      className="rounded-md border border-slate-200 bg-[#f8fafc] px-2.5 py-1 text-xs font-medium text-slate-700"
+                    >
+                      {chip}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => startLivePhoneCall('wf02')}
+                className="w-full flex items-center justify-center gap-2 rounded-lg bg-[#0369a1] hover:bg-[#075985] py-2.5 px-5 text-sm font-semibold text-white transition-colors cursor-pointer"
+              >
+                <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                </svg>
+                <span>Kết nối tổng đài 1900-8888</span>
+              </button>
+            </div>
+
+            <div className="lg:col-span-7 rounded-xl border border-slate-200 bg-[#f8fafc] p-5 flex flex-col justify-between min-h-[340px]">
+              <div className="flex items-center justify-between border-b border-slate-200/80 pb-3.5">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#0f172a]">
+                  <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                  <span>Tổng đài trực tuyến 24/7</span>
+                </div>
+                <span className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-xs font-medium text-[#0369a1]">
+                  1900-8888
+                </span>
+              </div>
+
+              <div className="my-5 rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+                <div>
+                  <h4 className="text-base font-semibold text-[#0f172a]">
+                    Hotline Chăm sóc &amp; Tư vấn khách hàng
+                  </h4>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Lễ tân đang trực: <strong className="text-[#0f172a]">{activeAgentName}</strong>
+                  </p>
+                </div>
+
+                <div className="space-y-2 border-t border-slate-100 pt-3 text-xs text-slate-600">
+                  <div className="flex items-center justify-between">
+                    <span>Kho tri thức sản phẩm &amp; bảng giá</span>
+                    <span className="font-medium text-emerald-700">Đã đồng bộ</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span>Chuyển máy chuyên viên khi cần</span>
+                    <span className="font-medium text-emerald-700">Đang bật</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between text-xs text-slate-500 border-t border-slate-200/80 pt-3.5">
+                <span>Tra cứu tài liệu trực tiếp</span>
+                <span>Tự động lưu lịch sử cuộc gọi</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
