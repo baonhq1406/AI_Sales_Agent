@@ -55,9 +55,14 @@ export default function WorkflowConsole({
   const [selectedLeadId, setSelectedLeadId] = useState<string>('');
   const [phone, setPhone] = useState('0905112233');
 
-  // Preview voice state
+  // Preview voice & speech speed state
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewVoiceId, setPreviewVoiceId] = useState<string | null>(null);
+  const [speechSpeed, setSpeechSpeed] = useState<number>(1.15);
+  const speechSpeedRef = useRef<number>(1.15);
+  useEffect(() => {
+    speechSpeedRef.current = speechSpeed;
+  }, [speechSpeed]);
 
   // Live Phone Call Engine State (Gọi ra & Gọi đến)
   const [callStatus, setCallStatus] = useState<CallStatus>('idle');
@@ -376,8 +381,41 @@ export default function WorkflowConsole({
       return;
     }
 
-    // 1. Web Audio API Engine: Không bao giờ bị trình duyệt chặn âm thanh
-    // sau khi AudioContext đã được mở khóa ở lần bấm đầu tiên
+    const rate = speechSpeedRef.current || 1.15;
+
+    // 1. HTML5 Audio Engine (ưu tiên để giữ nguyên tông giọng tự nhiên khi tăng tốc với preservesPitch = true)
+    try {
+      const blob = b64toBlob(base64, mimeType);
+      const objectUrl = URL.createObjectURL(blob);
+      let finished = false;
+
+      const finishOnce = () => {
+        if (!finished) {
+          finished = true;
+          try {
+            URL.revokeObjectURL(objectUrl);
+          } catch {}
+          onEnded?.();
+        }
+      };
+
+      const player = audioPlayerRef.current || new Audio();
+      player.pause();
+      player.volume = 1.0;
+      player.src = objectUrl;
+      player.playbackRate = rate;
+      if ('preservesPitch' in player) {
+        (player as any).preservesPitch = true;
+      }
+      player.onended = finishOnce;
+      player.onerror = () => finishOnce();
+      await player.play();
+      return;
+    } catch (e) {
+      console.warn('HTML5 audio playback failed, falling back to Web Audio API:', e);
+    }
+
+    // 2. Dự phòng: Web Audio API Engine
     try {
       const ctx = getAudioContext();
       if (ctx) {
@@ -405,6 +443,7 @@ export default function WorkflowConsole({
 
         const source = ctx.createBufferSource();
         source.buffer = audioBuffer;
+        source.playbackRate.value = rate;
         source.connect(ctx.destination);
 
         let finished = false;
@@ -420,44 +459,6 @@ export default function WorkflowConsole({
         source.start(0);
         return;
       }
-    } catch (e) {
-      console.warn('Web Audio API playback failed, falling back to HTML5 audio:', e);
-    }
-
-    // 2. Dự phòng: HTML5 Audio element
-    try {
-      const blob = b64toBlob(base64, mimeType);
-      const objectUrl = URL.createObjectURL(blob);
-      let finished = false;
-
-      const finishOnce = () => {
-        if (!finished) {
-          finished = true;
-          try {
-            URL.revokeObjectURL(objectUrl);
-          } catch {}
-          onEnded?.();
-        }
-      };
-
-      const player = audioPlayerRef.current;
-      if (player) {
-        player.pause();
-        player.volume = 1.0;
-        player.src = objectUrl;
-        player.onended = finishOnce;
-        player.onerror = () => finishOnce();
-        const playPromise = player.play();
-        if (playPromise) {
-          playPromise.catch(() => finishOnce());
-        }
-      } else {
-        const direct = new Audio(objectUrl);
-        direct.volume = 1.0;
-        direct.onended = finishOnce;
-        direct.onerror = finishOnce;
-        direct.play().catch(() => finishOnce());
-      }
     } catch {
       onEnded?.();
     }
@@ -468,15 +469,15 @@ export default function WorkflowConsole({
     setPreviewVoiceId(voiceId);
     setPreviewLoading(true);
     try {
-      const v = voices.find((item) => item.id === voiceId);
-      const text =
-        v?.id.includes('sontung') || v?.id.includes('mtp')
-          ? 'Ú òa! Sơn Tùng M-TP xin chào cả nhà Sky và quý khách hàng nha! Rất vui được đồng hành cùng giải pháp AI Sales Agent siêu đỉnh này!'
-          : v?.id.includes('jack') || v?.id.includes('j97')
-            ? 'Dạ em chào anh chị và đại gia đình Đom Đóm nha! Em là Jack đây, chúc anh chị một ngày làm việc thật nhiều niềm vui và may mắn!'
-            : v?.id.includes('domixi') || v?.id.includes('mixi')
-              ? 'Hế lô anh em, lại là tôi Tộc Trưởng Độ Phùng đây! Giải pháp AI Sales Agent này nó phải gọi là đỉnh nóc kịch trần luôn anh em ơi!'
-              : 'Dạ xin kính chào quý khách đã gọi đến tổng đài AI Sales Agent! Em là Trúc Ly, rất vui được giải đáp mọi thắc mắc của anh chị về giải pháp Voice AI và bảng giá bên em ạ!';
+      const agentName =
+        voiceId === 'vn-thuydung-female'
+          ? 'Thùy Dung'
+          : voiceId === 'vn-haidang-male'
+            ? 'Hải Đăng'
+            : voiceId === 'vn-minhtriet-male'
+              ? 'Minh Triết'
+              : 'Trúc Ly';
+      const text = `Xin chào anh chị, em là ${agentName} từ tổng đài AI Sales Agent. Em sẵn sàng hỗ trợ tư vấn ngay ạ!`;
 
       const res = await fetch('/api/sales/voice-workflows', {
         method: 'POST',
@@ -1355,6 +1356,23 @@ export default function WorkflowConsole({
             >
               Bán lẻ ({RETAIL_PRODUCTS.length})
             </button>
+          </div>
+
+          <div className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5" title="Tốc độ giọng đọc">
+            {[1.0, 1.15, 1.3].map((spd) => (
+              <button
+                key={spd}
+                type="button"
+                onClick={() => setSpeechSpeed(spd)}
+                className={`rounded-md px-2 py-1 font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
+                  speechSpeed === spd
+                    ? 'bg-white text-[#0369a1] shadow-2xs ring-1 ring-slate-200/80'
+                    : 'text-slate-500 hover:text-[#0f172a]'
+                }`}
+              >
+                {spd}x
+              </button>
+            ))}
           </div>
 
           <button
