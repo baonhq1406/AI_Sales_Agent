@@ -272,21 +272,21 @@ export default function RevenueOpsStudio() {
     }
   }
 
-  const subTabs: { id: SubPanel; code: string; label: string; icon: string }[] = [
-    { id: 'wf13', code: 'WF-13', label: 'Chấm Điểm Lead AI', icon: '🎯' },
-    { id: 'wf14', code: 'WF-14', label: 'Sinh Báo Giá PDF', icon: '📄' },
-    { id: 'wf16', code: 'WF-16', label: 'Phê Duyệt & Sự Kiện', icon: '✅' },
-    { id: 'wf15', code: 'WF-15', label: 'Đồng Bộ CRM OAuth', icon: '🔄' },
+  const subTabs: { id: SubPanel; label: string }[] = [
+    { id: 'wf13', label: 'Chấm điểm Lead' },
+    { id: 'wf14', label: 'Sinh báo giá PDF' },
+    { id: 'wf16', label: 'Phê duyệt & Sự kiện' },
+    { id: 'wf15', label: 'Đồng bộ CRM' },
   ];
 
   const selectedQuote = quotations.find((q) => q.id === selectedQuoteId);
   const approvalQuote = quotations.find((q) => q.id === approvalQuoteId);
 
   return (
-    <div className="space-y-5">
-      {/* Sub-navigation bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200/80">
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-4">
+      {/* Unified Compact Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+        <div className="inline-flex flex-wrap items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5">
           {subTabs.map((t) => {
             const active = panel === t.id;
             return (
@@ -294,21 +294,13 @@ export default function RevenueOpsStudio() {
                 key={t.id}
                 type="button"
                 onClick={() => setPanel(t.id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-extrabold transition ${
+                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   active
-                    ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-sm'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200/80'
+                    ? 'bg-white text-[#0369a1] shadow-2xs ring-1 ring-slate-200/80'
+                    : 'text-slate-600 hover:text-[#0f172a]'
                 }`}
               >
-                <span>{t.icon}</span>
-                <span>{t.label}</span>
-                <span
-                  className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] ${
-                    active ? 'bg-white/20 text-white' : 'bg-white text-slate-600'
-                  }`}
-                >
-                  {t.code}
-                </span>
+                {t.label}
               </button>
             );
           })}
@@ -318,31 +310,31 @@ export default function RevenueOpsStudio() {
           type="button"
           onClick={loadData}
           disabled={loadingLists}
-          className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#0f172a] hover:bg-slate-50 transition-colors cursor-pointer disabled:opacity-50"
         >
-          {loadingLists ? 'Đang tải…' : `↻ Làm mới (${leads.length} leads • ${quotations.length} báo giá)`}
+          {loadingLists ? 'Đang tải...' : `Làm mới (${leads.length} khách hàng · ${quotations.length} báo giá)`}
         </button>
       </div>
 
-      {/* ==================== WF-13: AI LEAD SCORING ==================== */}
+      {/* ==================== AI LEAD SCORING ==================== */}
       {panel === 'wf13' && (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 space-y-4">
+        <div className="grid gap-5 lg:grid-cols-2">
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
             <div>
-              <h2 className="text-lg font-black text-slate-900">Chấm điểm &amp; Phân loại Lead AI (WF-13)</h2>
-              <p className="text-sm text-slate-600">
-                Phân tích tiêu chí BANT, chấm điểm tiềm năng (0–100), gắn tag ưu tiên và lưu trực tiếp vào PostgreSQL.
+              <h2 className="text-base font-semibold text-[#0f172a]">Chấm điểm &amp; Phân loại khách hàng tiềm năng</h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Phân tích tiêu chí BANT, chấm điểm tiềm năng (0–100), gắn nhãn ưu tiên và lưu trực tiếp vào hệ thống.
               </p>
             </div>
 
-            <label className="block text-xs font-bold text-slate-600">
-              Chọn khách hàng tiềm năng (PostgreSQL)
+            <label className="block text-xs font-semibold text-slate-700">
+              Chọn khách hàng tiềm năng
               <select
                 value={selectedLeadId}
                 onChange={(e) => setSelectedLeadId(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-900"
+                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#0369a1] focus:outline-none"
               >
-                {leads.length === 0 && <option value="">Chưa có lead nào trong DB</option>}
+                {leads.length === 0 && <option value="">Chưa có khách hàng nào</option>}
                 {leads.map((l) => (
                   <option key={l.id} value={l.id}>
                     {[l.first_name, l.last_name].filter(Boolean).join(' ') || l.email || l.id} — {l.company_name || 'N/A'} (Điểm: {l.score ?? 'chưa chấm'})
@@ -351,54 +343,54 @@ export default function RevenueOpsStudio() {
               </select>
             </label>
 
-            <label className="block text-xs font-bold text-slate-600">
+            <label className="block text-xs font-semibold text-slate-700">
               Ngân sách dự kiến (VNĐ — tùy chọn)
               <input
                 type="number"
                 value={budgetOverride}
                 onChange={(e) => setBudgetOverride(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-[#0f172a] focus:border-[#0369a1] focus:outline-none"
                 placeholder="50000000"
               />
             </label>
 
-            <label className="block text-xs font-bold text-slate-600">
+            <label className="block text-xs font-semibold text-slate-700">
               Ghi chú tương tác / Bối cảnh BANT
               <textarea
                 rows={3}
                 value={interactionNotes}
                 onChange={(e) => setInteractionNotes(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-[#0f172a] focus:border-[#0369a1] focus:outline-none"
               />
             </label>
 
-            {wf13Error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{wf13Error}</p>}
+            {wf13Error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">{wf13Error}</p>}
 
             <button
               type="button"
               disabled={!selectedLeadId || wf13Loading}
               onClick={runWf13}
-              className="w-full rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 px-4 py-3 text-sm font-extrabold text-white shadow-sm disabled:opacity-50"
+              className="w-full rounded-lg bg-[#0369a1] hover:bg-[#075985] px-4 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer disabled:opacity-50"
             >
-              {wf13Loading ? 'Đang chạy WF-13 trên n8n…' : '🎯 Chấm Điểm Lead Bằng AI (WF-13)'}
+              {wf13Loading ? 'Đang chấm điểm...' : 'Chấm điểm khách hàng'}
             </button>
           </section>
 
-          <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 space-y-4">
-            <h3 className="text-sm font-black uppercase tracking-wide text-slate-500">Kết quả chấm điểm &amp; Phân hạng</h3>
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Kết quả chấm điểm &amp; Phân hạng</h3>
             {!wf13Result ? (
-              <p className="text-sm text-slate-500">Chọn 1 khách hàng và bấm “Chấm Điểm Lead Bằng AI” để xem điểm BANT &amp; phân hạng.</p>
+              <p className="text-xs text-slate-500">Chọn một khách hàng và bấm “Chấm điểm khách hàng” để xem điểm BANT &amp; phân hạng.</p>
             ) : (
               <div className="space-y-4">
-                <div className="flex items-center justify-between rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 p-4 ring-1 ring-amber-200">
+                <div className="flex items-center justify-between rounded-xl border border-sky-200 bg-[#f0f9ff] p-4">
                   <div>
-                    <p className="text-xs font-bold uppercase text-amber-700">Điểm Tiềm Năng (AI Score)</p>
-                    <p className="text-3xl font-black text-slate-900">
+                    <p className="text-xs font-semibold text-[#0369a1]">Điểm tiềm năng</p>
+                    <p className="mt-0.5 text-3xl font-bold text-[#0f172a] tabular-nums">
                       {String(wf13Result.final_score ?? wf13Result.score ?? '—')}
-                      <span className="text-base font-bold text-slate-500"> / 100</span>
+                      <span className="text-sm font-medium text-slate-500"> / 100</span>
                     </p>
                   </div>
-                  <span className="rounded-full bg-amber-600 px-3.5 py-1.5 text-xs font-black uppercase text-white">
+                  <span className="rounded-md bg-[#0369a1] px-3 py-1 text-xs font-semibold uppercase text-white">
                     {String(wf13Result.tier ?? wf13Result.segment ?? 'SCORED')}
                   </span>
                 </div>
@@ -406,7 +398,7 @@ export default function RevenueOpsStudio() {
                 {Array.isArray(wf13Result.tags) && wf13Result.tags.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {(wf13Result.tags as string[]).map((tag) => (
-                      <span key={tag} className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">
+                      <span key={tag} className="rounded-md border border-slate-200 bg-[#f8fafc] px-2.5 py-1 text-xs font-medium text-slate-700">
                         #{tag}
                       </span>
                     ))}
@@ -414,14 +406,14 @@ export default function RevenueOpsStudio() {
                 )}
 
                 {Boolean(wf13Result.recommended_action) && (
-                  <div className="rounded-xl bg-emerald-50 p-3.5 text-sm text-emerald-900 ring-1 ring-emerald-200">
-                    <p className="text-xs font-black uppercase text-emerald-700 mb-1">Hành động đề xuất</p>
+                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-900">
+                    <p className="font-semibold text-emerald-700 mb-1">Hành động đề xuất</p>
                     <p>{String(wf13Result.recommended_action)}</p>
                   </div>
                 )}
 
-                <details className="rounded-xl bg-slate-50 p-3 text-xs">
-                  <summary className="cursor-pointer font-bold text-slate-600">Xem JSON phản hồi từ n8n WF-13</summary>
+                <details className="rounded-lg border border-slate-200 bg-[#f8fafc] p-3 text-xs">
+                  <summary className="cursor-pointer font-semibold text-slate-600">Xem dữ liệu chi tiết</summary>
                   <pre className="mt-2 max-h-60 overflow-auto text-[11px] text-slate-700">
                     {JSON.stringify(wf13Result, null, 2)}
                   </pre>
@@ -432,85 +424,85 @@ export default function RevenueOpsStudio() {
         </div>
       )}
 
-      {/* ==================== WF-14: PERSONALIZED PDF QUOTATION ==================== */}
+      {/* ==================== PERSONALIZED PDF QUOTATION ==================== */}
       {panel === 'wf14' && (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 space-y-4">
+        <div className="grid gap-5 lg:grid-cols-2">
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h2 className="text-lg font-black text-slate-900">Sinh Báo Giá Cá Nhân Hóa PDF (WF-14)</h2>
-                <p className="text-sm text-slate-600">
-                  Tính toán chiết khấu, dựng mẫu báo giá chuyên nghiệp, cập nhật DB và gửi thông báo Slack.
+                <h2 className="text-base font-semibold text-[#0f172a]">Sinh báo giá cá nhân hóa PDF</h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  Tính toán chiết khấu, tạo mẫu báo giá chuyên nghiệp, cập nhật hệ thống và gửi thông báo.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowNewQuote((v) => !v)}
-                className="shrink-0 rounded-xl bg-indigo-50 px-3 py-1.5 text-xs font-extrabold text-indigo-700 hover:bg-indigo-100"
+                className="shrink-0 rounded-lg border border-slate-200 bg-[#f8fafc] hover:bg-slate-100 px-3 py-1.5 text-xs font-semibold text-[#0369a1] cursor-pointer"
               >
-                {showNewQuote ? 'Đóng form' : '+ Tạo báo giá mới'}
+                {showNewQuote ? 'Đóng form' : '+ Tạo báo giá'}
               </button>
             </div>
 
             {showNewQuote && (
-              <div className="rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200 space-y-3">
-                <p className="text-xs font-black uppercase text-slate-600">Tạo bản ghi báo giá mới vào PostgreSQL</p>
+              <div className="rounded-lg border border-slate-200 bg-[#f8fafc] p-4 space-y-3">
+                <p className="text-xs font-semibold text-[#0f172a]">Tạo bản ghi báo giá mới</p>
                 <div className="grid gap-2.5 sm:grid-cols-2">
                   <input
                     value={newQuoteForm.customer_name}
                     onChange={(e) => setNewQuoteForm({ ...newQuoteForm, customer_name: e.target.value })}
                     placeholder="Tên khách hàng"
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
                   />
                   <input
                     value={newQuoteForm.customer_email}
                     onChange={(e) => setNewQuoteForm({ ...newQuoteForm, customer_email: e.target.value })}
                     placeholder="Email khách hàng"
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
                   />
                   <input
                     value={newQuoteForm.company_name}
                     onChange={(e) => setNewQuoteForm({ ...newQuoteForm, company_name: e.target.value })}
                     placeholder="Công ty"
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
                   />
                   <input
                     value={newQuoteForm.product}
                     onChange={(e) => setNewQuoteForm({ ...newQuoteForm, product: e.target.value })}
                     placeholder="Tên gói sản phẩm / dịch vụ"
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
                   />
                   <input
                     type="number"
                     value={newQuoteForm.unit_price}
                     onChange={(e) => setNewQuoteForm({ ...newQuoteForm, unit_price: Number(e.target.value) })}
                     placeholder="Đơn giá (VNĐ)"
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
                   />
                   <input
                     type="number"
                     value={newQuoteForm.discount_percent}
                     onChange={(e) => setNewQuoteForm({ ...newQuoteForm, discount_percent: Number(e.target.value) })}
                     placeholder="Chiết khấu (%)"
-                    className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs"
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs"
                   />
                 </div>
                 <button
                   type="button"
                   onClick={createNewQuotation}
-                  className="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-indigo-700"
+                  className="rounded-lg bg-[#0369a1] hover:bg-[#075985] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer"
                 >
-                  Lưu Báo Giá Vào DB
+                  Lưu báo giá
                 </button>
               </div>
             )}
 
-            <label className="block text-xs font-bold text-slate-600">
-              Chọn báo giá từ PostgreSQL
+            <label className="block text-xs font-semibold text-slate-700">
+              Chọn báo giá
               <select
                 value={selectedQuoteId}
                 onChange={(e) => setSelectedQuoteId(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-900"
+                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#0369a1] focus:outline-none"
               >
                 {quotations.length === 0 && <option value="">Chưa có báo giá nào</option>}
                 {quotations.map((q) => (
@@ -522,50 +514,50 @@ export default function RevenueOpsStudio() {
             </label>
 
             {selectedQuote && (
-              <div className="rounded-xl bg-slate-50 p-3.5 text-xs space-y-1.5 ring-1 ring-slate-200">
+              <div className="rounded-lg border border-slate-200 bg-[#f8fafc] p-3.5 text-xs space-y-1.5">
                 <div className="flex justify-between">
                   <span className="text-slate-500">Khách hàng:</span>
-                  <span className="font-bold text-slate-900">{selectedQuote.customer_name} ({selectedQuote.customer_email})</span>
+                  <span className="font-semibold text-[#0f172a]">{selectedQuote.customer_name} ({selectedQuote.customer_email})</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Công ty:</span>
-                  <span className="font-bold text-slate-900">{selectedQuote.company_name}</span>
+                  <span className="font-semibold text-[#0f172a]">{selectedQuote.company_name}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">Chiết khấu / Tổng thanh toán:</span>
-                  <span className="font-black text-indigo-700">
-                    -{selectedQuote.discount_percent}% • {vnd(selectedQuote.total_amount)}
+                  <span className="font-semibold text-[#0369a1] tabular-nums">
+                    -{selectedQuote.discount_percent}% · {vnd(selectedQuote.total_amount)}
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">Trạng thái hiện tại:</span>
-                  <span className="rounded-full bg-slate-200 px-2 py-0.5 font-mono font-bold text-slate-700">
+                  <span className="text-slate-500">Trạng thái:</span>
+                  <span className="rounded border border-slate-200 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
                     {selectedQuote.pdf_status || 'PENDING'}
                   </span>
                 </div>
               </div>
             )}
 
-            {wf14Error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{wf14Error}</p>}
+            {wf14Error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">{wf14Error}</p>}
 
             <button
               type="button"
               disabled={!selectedQuoteId || wf14Loading}
               onClick={runWf14}
-              className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 px-4 py-3 text-sm font-extrabold text-white shadow-sm disabled:opacity-50"
+              className="w-full rounded-lg bg-[#0369a1] hover:bg-[#075985] px-4 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer disabled:opacity-50"
             >
-              {wf14Loading ? 'Đang chạy WF-14 tạo báo giá…' : '📄 Sinh Báo Giá PDF & Thông Báo Slack (WF-14)'}
+              {wf14Loading ? 'Đang tạo báo giá PDF...' : 'Sinh báo giá PDF & Gửi thông báo'}
             </button>
           </section>
 
-          <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 space-y-4">
-            <h3 className="text-sm font-black uppercase tracking-wide text-slate-500">Kết quả sinh báo giá</h3>
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Kết quả sinh báo giá</h3>
             {!wf14Result ? (
-              <p className="text-sm text-slate-500">Chọn báo giá và bấm “Sinh Báo Giá PDF” để kích hoạt luồng WF-14.</p>
+              <p className="text-xs text-slate-500">Chọn báo giá và bấm “Sinh báo giá PDF &amp; Gửi thông báo” để tạo tài liệu.</p>
             ) : (
               <div className="space-y-3">
-                <div className="rounded-xl bg-emerald-50 p-4 ring-1 ring-emerald-200">
-                  <p className="text-sm font-black text-emerald-800">✅ {String(wf14Result.message || 'Đã tạo báo giá thành công!')}</p>
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+                  <p className="text-xs font-semibold text-emerald-800">{String(wf14Result.message || 'Đã tạo báo giá thành công.')}</p>
                   {typeof wf14Result.data === 'object' && wf14Result.data !== null && (
                     <div className="mt-2 grid gap-1 text-xs text-emerald-900">
                       <p><strong>Mã báo giá:</strong> {String((wf14Result.data as Record<string, unknown>).quote_id || selectedQuoteId)}</p>
@@ -573,8 +565,8 @@ export default function RevenueOpsStudio() {
                     </div>
                   )}
                 </div>
-                <details open className="rounded-xl bg-slate-50 p-3 text-xs">
-                  <summary className="cursor-pointer font-bold text-slate-600">Chi tiết phản hồi WF-14</summary>
+                <details open className="rounded-lg border border-slate-200 bg-[#f8fafc] p-3 text-xs">
+                  <summary className="cursor-pointer font-semibold text-slate-600">Chi tiết phản hồi</summary>
                   <pre className="mt-2 max-h-72 overflow-auto text-[11px] text-slate-700">
                     {JSON.stringify(wf14Result, null, 2)}
                   </pre>
@@ -585,23 +577,23 @@ export default function RevenueOpsStudio() {
         </div>
       )}
 
-      {/* ==================== WF-16: APPROVAL & EVENT DISPATCHER ==================== */}
+      {/* ==================== APPROVAL & EVENT DISPATCHER ==================== */}
       {panel === 'wf16' && (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 space-y-4">
+        <div className="grid gap-5 lg:grid-cols-2">
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
             <div>
-              <h2 className="text-lg font-black text-slate-900">Phê Duyệt Báo Giá &amp; Event Dispatcher (WF-16)</h2>
-              <p className="text-sm text-slate-600">
-                Đánh giá chính sách chiết khấu, tạo Slack Interactive Block cho quản lý, cập nhật PostgreSQL và phát sự kiện hạ nguồn.
+              <h2 className="text-base font-semibold text-[#0f172a]">Phê duyệt báo giá &amp; Điều phối sự kiện</h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Đánh giá chính sách chiết khấu, gửi yêu cầu duyệt cho quản lý, cập nhật trạng thái và kích hoạt luồng tiếp theo.
               </p>
             </div>
 
-            <label className="block text-xs font-bold text-slate-600">
+            <label className="block text-xs font-semibold text-slate-700">
               Chọn báo giá cần duyệt
               <select
                 value={approvalQuoteId}
                 onChange={(e) => setApprovalQuoteId(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-900"
+                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-[#0f172a] focus:border-[#0369a1] focus:outline-none"
               >
                 {quotations.map((q) => (
                   <option key={q.id} value={q.id}>
@@ -612,56 +604,56 @@ export default function RevenueOpsStudio() {
             </label>
 
             {approvalQuote && (
-              <div className="rounded-xl bg-amber-50/70 p-3.5 text-xs ring-1 ring-amber-200 space-y-1">
-                <p className="font-bold text-slate-900">
+              <div className="rounded-lg border border-slate-200 bg-[#f8fafc] p-3.5 text-xs space-y-1">
+                <p className="font-semibold text-[#0f172a]">
                   {approvalQuote.company_name} — {vnd(approvalQuote.total_amount)} (Chiết khấu {approvalQuote.discount_percent}%)
                 </p>
-                <p className="text-slate-600">Trạng thái DB: <strong>{approvalQuote.pdf_status || 'PENDING'}</strong></p>
+                <p className="text-slate-600">Trạng thái hiện tại: <strong>{approvalQuote.pdf_status || 'PENDING'}</strong></p>
               </div>
             )}
 
-            <label className="block text-xs font-bold text-slate-600">
+            <label className="block text-xs font-semibold text-slate-700">
               Ghi chú phê duyệt của quản lý
               <textarea
                 rows={2}
                 value={approvalNote}
                 onChange={(e) => setApprovalNote(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-[#0f172a] focus:border-[#0369a1] focus:outline-none"
               />
             </label>
 
-            {wf16Error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{wf16Error}</p>}
+            {wf16Error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">{wf16Error}</p>}
 
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 disabled={!approvalQuoteId || wf16Loading}
                 onClick={() => runWf16('APPROVED')}
-                className="rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-3 text-sm font-extrabold text-white shadow-sm disabled:opacity-50"
+                className="rounded-lg bg-emerald-600 hover:bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer disabled:opacity-50"
               >
-                {wf16Loading ? 'Đang xử lý…' : '✅ Phê Duyệt (Approve)'}
+                {wf16Loading ? 'Đang xử lý...' : 'Phê duyệt'}
               </button>
               <button
                 type="button"
                 disabled={!approvalQuoteId || wf16Loading}
                 onClick={() => runWf16('REJECTED')}
-                className="rounded-xl bg-gradient-to-r from-rose-600 to-red-600 px-4 py-3 text-sm font-extrabold text-white shadow-sm disabled:opacity-50"
+                className="rounded-lg bg-red-600 hover:bg-red-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer disabled:opacity-50"
               >
-                {wf16Loading ? 'Đang xử lý…' : '⛔ Từ Chối (Reject)'}
+                {wf16Loading ? 'Đang xử lý...' : 'Từ chối'}
               </button>
             </div>
           </section>
 
-          <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 space-y-4">
-            <h3 className="text-sm font-black uppercase tracking-wide text-slate-500">Kết quả duyệt &amp; Sự kiện đã phát</h3>
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Kết quả duyệt &amp; Sự kiện đã phát</h3>
             {!wf16Result ? (
-              <p className="text-sm text-slate-500">Chọn báo giá và bấm Phê Duyệt / Từ Chối để chạy WF-16.</p>
+              <p className="text-xs text-slate-500">Chọn báo giá và bấm Phê duyệt hoặc Từ chối để cập nhật trạng thái.</p>
             ) : (
               <div className="space-y-3">
-                <div className="rounded-xl bg-emerald-50 p-4 ring-1 ring-emerald-200 text-sm font-bold text-emerald-900">
-                  ✅ WF-16 đã cập nhật trạng thái báo giá vào PostgreSQL và kích hoạt Event Dispatcher.
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-900">
+                  Đã cập nhật trạng thái báo giá và kích hoạt luồng xử lý tiếp theo.
                 </div>
-                <pre className="max-h-72 overflow-auto rounded-xl bg-slate-50 p-3 text-[11px] text-slate-700">
+                <pre className="max-h-72 overflow-auto rounded-lg border border-slate-200 bg-[#f8fafc] p-3 text-[11px] text-slate-700">
                   {JSON.stringify(wf16Result, null, 2)}
                 </pre>
               </div>
@@ -670,15 +662,15 @@ export default function RevenueOpsStudio() {
         </div>
       )}
 
-      {/* ==================== WF-15: CRM & OAUTH SYNC ==================== */}
+      {/* ==================== CRM & OAUTH SYNC ==================== */}
       {panel === 'wf15' && (
-        <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 space-y-4">
+        <div className="grid gap-5 lg:grid-cols-2">
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h2 className="text-lg font-black text-slate-900">Đồng Bộ CRM 2 Chiều &amp; OAuth (WF-15)</h2>
-                <p className="text-sm text-slate-600">
-                  Nhận dữ liệu từ HubSpot/Salesforce/Zoho, chuẩn hóa, Upsert vào PostgreSQL và phản hồi OAuth Outbound.
+                <h2 className="text-base font-semibold text-[#0f172a]">Đồng bộ CRM hai chiều</h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  Nhận dữ liệu từ HubSpot, Salesforce hoặc Zoho, chuẩn hóa và đồng bộ hai chiều với cơ sở dữ liệu nội bộ.
                 </p>
               </div>
               <button
@@ -694,89 +686,89 @@ export default function RevenueOpsStudio() {
                     status: 'qualified',
                   })
                 }
-                className="shrink-0 rounded-xl bg-amber-50 px-3 py-1.5 text-xs font-extrabold text-amber-700 hover:bg-amber-100"
+                className="shrink-0 rounded-lg border border-slate-200 bg-[#f8fafc] hover:bg-slate-100 px-3 py-1.5 text-xs font-semibold text-[#0369a1] cursor-pointer"
               >
-                ⚡ Tạo mẫu mới
+                Tạo mẫu mới
               </button>
             </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-xs font-bold text-slate-600">
+              <label className="text-xs font-semibold text-slate-700">
                 Nguồn CRM
                 <select
                   value={crmForm.external_source}
                   onChange={(e) => setCrmForm({ ...crmForm, external_source: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-[#0f172a]"
                 >
                   <option value="hubspot">HubSpot CRM</option>
                   <option value="salesforce">Salesforce</option>
                   <option value="zoho">Zoho CRM</option>
                 </select>
               </label>
-              <label className="text-xs font-bold text-slate-600">
-                CRM External ID
+              <label className="text-xs font-semibold text-slate-700">
+                Mã CRM bên ngoài
                 <input
                   value={crmForm.crm_id}
                   onChange={(e) => setCrmForm({ ...crmForm, crm_id: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-[#0f172a]"
                 />
               </label>
-              <label className="text-xs font-bold text-slate-600">
+              <label className="text-xs font-semibold text-slate-700">
                 Họ và tên
                 <input
                   value={crmForm.full_name}
                   onChange={(e) => setCrmForm({ ...crmForm, full_name: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-[#0f172a]"
                 />
               </label>
-              <label className="text-xs font-bold text-slate-600">
+              <label className="text-xs font-semibold text-slate-700">
                 Công ty
                 <input
                   value={crmForm.company_name}
                   onChange={(e) => setCrmForm({ ...crmForm, company_name: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-[#0f172a]"
                 />
               </label>
-              <label className="text-xs font-bold text-slate-600">
+              <label className="text-xs font-semibold text-slate-700">
                 Email
                 <input
                   value={crmForm.email}
                   onChange={(e) => setCrmForm({ ...crmForm, email: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-[#0f172a]"
                 />
               </label>
-              <label className="text-xs font-bold text-slate-600">
+              <label className="text-xs font-semibold text-slate-700">
                 Số điện thoại
                 <input
                   value={crmForm.phone}
                   onChange={(e) => setCrmForm({ ...crmForm, phone: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-[#0f172a]"
                 />
               </label>
             </div>
 
-            {wf15Error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{wf15Error}</p>}
+            {wf15Error && <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">{wf15Error}</p>}
 
             <button
               type="button"
               disabled={wf15Loading}
               onClick={runWf15}
-              className="w-full rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 px-4 py-3 text-sm font-extrabold text-white shadow-sm disabled:opacity-50"
+              className="w-full rounded-lg bg-[#0369a1] hover:bg-[#075985] px-4 py-2.5 text-sm font-semibold text-white transition-colors cursor-pointer disabled:opacity-50"
             >
-              {wf15Loading ? 'Đang đồng bộ CRM qua WF-15…' : '🔄 Đồng Bộ CRM 2 Chiều (WF-15)'}
+              {wf15Loading ? 'Đang đồng bộ CRM...' : 'Đồng bộ CRM hai chiều'}
             </button>
           </section>
 
-          <section className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/80 space-y-4">
-            <h3 className="text-sm font-black uppercase tracking-wide text-slate-500">Nhật ký đồng bộ (Sync Audit Log)</h3>
+          <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">Nhật ký đồng bộ</h3>
             {!wf15Result ? (
-              <p className="text-sm text-slate-500">Điền thông tin từ CRM và bấm “Đồng Bộ CRM 2 Chiều” để kiểm tra Upsert &amp; OAuth Handshake.</p>
+              <p className="text-xs text-slate-500">Điền thông tin từ CRM và bấm “Đồng bộ CRM hai chiều” để cập nhật dữ liệu.</p>
             ) : (
               <div className="space-y-3">
-                <div className="rounded-xl bg-emerald-50 p-4 ring-1 ring-emerald-200 text-sm font-bold text-emerald-900">
-                  ✅ Đã đồng bộ thành công với PostgreSQL và hoàn tất OAuth Outbound Handshake!
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-900">
+                  Đã đồng bộ thành công với cơ sở dữ liệu và hoàn tất xác thực OAuth.
                 </div>
-                <pre className="max-h-72 overflow-auto rounded-xl bg-slate-50 p-3 text-[11px] text-slate-700">
+                <pre className="max-h-72 overflow-auto rounded-lg border border-slate-200 bg-[#f8fafc] p-3 text-[11px] text-slate-700">
                   {JSON.stringify(wf15Result, null, 2)}
                 </pre>
               </div>
