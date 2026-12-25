@@ -181,10 +181,8 @@ PY
 if [[ "$NEED_HUNTER" == "1" || "$NEED_WEBHOOK" == "1" ]]; then
     echo "[2/6] Import credentials moi..."
 
-    docker compose cp "$TMP_CREDS" "n8n:$CONTAINER_CREDS"
-
     docker compose exec -T n8n \
-      n8n import:credentials --input="$CONTAINER_CREDS"
+      n8n import:credentials --input=/dev/stdin < "$TMP_CREDS"
 else
     echo "[2/6] Tat ca credentials da ton tai."
 fi
@@ -192,10 +190,8 @@ fi
 # 6. Import workflow
 echo "[3/6] Import WF-08 workflow..."
 
-docker compose cp "$WORKFLOW_FILE" "n8n:$CONTAINER_WORKFLOW"
-
 docker compose exec -T n8n \
-    n8n import:workflow --input="$CONTAINER_WORKFLOW"
+    n8n import:workflow --input=/dev/stdin < "$WORKFLOW_FILE"
 
 # 7. Publish bằng ID hardcode
 echo "[4/6] Publish WF-08..."
