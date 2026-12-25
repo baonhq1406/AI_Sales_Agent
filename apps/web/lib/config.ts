@@ -98,3 +98,6 @@ export const getN8nQuotationApprovalWebhookUrl = (): string =>
 
 export const getN8nRenewalTrackingWebhookUrl = (): string =>
   `${getN8nBaseUrl()}/webhook/renewal-tracking`;
+
+export const getN8nMeetingExecutionWebhookUrl = (): string =>
+  `${getN8nBaseUrl()}/webhook/meeting-execution`;

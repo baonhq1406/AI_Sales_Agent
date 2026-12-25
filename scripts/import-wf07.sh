@@ -138,32 +138,21 @@ PY
 echo "Đã tạo credentials JSON."
 
 # =========================================================
-# 5. Copy file vào container n8n
+# 5. Import credentials và workflow qua stdin
 # =========================================================
-
-docker compose cp "$TMP_CREDS" n8n:/tmp/wf07-creds.json
-
-docker compose cp \
-    "$WORKFLOW_FILE" \
-    n8n:/tmp/wf07.json
-
-# =========================================================
-# 6. Import credentials
-# =========================================================
-
 echo "Importing WF-07 credentials..."
 
 docker compose exec -T n8n \
-    n8n import:credentials --input=/tmp/wf07-creds.json
+    n8n import:credentials --input=/dev/stdin < "$TMP_CREDS"
 
 # =========================================================
-# 7. Import workflow
+# 6. Import workflow
 # =========================================================
 
 echo "Importing WF-07 workflow..."
 
 docker compose exec -T n8n \
-    n8n import:workflow --input=/tmp/wf07.json
+    n8n import:workflow --input=/dev/stdin < "$WORKFLOW_FILE"
 
 # =========================================================
 # 8. Publish workflow

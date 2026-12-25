@@ -57,6 +57,7 @@ export default function WorkflowConsole({
 
   // Preview voice & speech speed state
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewVoiceId, setPreviewVoiceId] = useState<string | null>(null);
   const [speechSpeed, setSpeechSpeed] = useState<number>(1.15);
   const speechSpeedRef = useRef<number>(1.15);
   useEffect(() => {
