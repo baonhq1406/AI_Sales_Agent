@@ -157,63 +157,17 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "WITH org AS (\n  SELECT COALESCE((SELECT id FROM organizations WHERE id = $1::uuid), (SELECT id FROM organizations LIMIT 1)) AS id\n),\nlead_ref AS (\n  SELECT id FROM leads WHERE id = $2::uuid LIMIT 1\n),\nins_interaction AS (\n  INSERT INTO interactions (organization_id, lead_id, channel, direction, interaction_type, subject, transcript, occurred_at, metadata)\n  SELECT org.id, lead_ref.id, 'system', 'internal', 'orchestration_decision', $3::text, $4::text, NOW(), $5::jsonb\n  FROM org LEFT JOIN lead_ref ON true\n  RETURNING id\n),\nins_task AS (\n  INSERT INTO agent_tasks (organization_id, agent_name, status, correlation_id, input, output, completed_at)\n  SELECT org.id, 'WF-03 Multi-Agent Orchestrator', 'completed', $6::uuid, $5::jsonb, $7::jsonb, NOW()\n  FROM org\n  RETURNING id\n),\nins_approval AS (\n  INSERT INTO approvals (organization_id, entity_type, entity_id, approval_type, status, payload, requested_at)\n  SELECT org.id, 'lead', COALESCE(lead_ref.id, org.id), 'quote_discount', 'pending', $7::jsonb, NOW()\n  FROM org LEFT JOIN lead_ref ON true\n  WHERE $8::boolean = true\n  RETURNING id\n)\nSELECT\n  (SELECT id FROM ins_interaction) AS id,\n  (SELECT id FROM ins_task) AS task_id,\n  (SELECT id FROM ins_approval) AS approval_id;",
+        "query": "WITH org AS (\n  SELECT COALESCE((SELECT id FROM organizations WHERE id = $1::uuid), (SELECT id FROM organizations LIMIT 1)) AS id\n),\nlead_ref AS (\n  SELECT id FROM leads WHERE id = $2::uuid LIMIT 1\n),\nins_interaction AS (\n  INSERT INTO interactions (organization_id, lead_id, channel, direction, interaction_type, subject, transcript, occurred_at, metadata)\n  SELECT org.id, lead_ref.id, 'system', 'internal', 'orchestration_decision', $3::text, $4::text, NOW(), $5::jsonb\n  FROM org LEFT JOIN lead_ref ON true\n  RETURNING id\n),\nins_task AS (\n  INSERT INTO agent_tasks (organization_id, agent_name, status, correlation_id, input, output, completed_at)\n  SELECT org.id, 'WF-03 Multi-Agent Orchestrator', 'completed', $6::uuid, $5::jsonb, $7::jsonb, NOW()\n  FROM org\n  RETURNING id\n),\nins_approval AS (\n  INSERT INTO approvals (organization_id, entity_type, entity_id, approval_type, status, payload, requested_at)\n  SELECT org.id, 'lead', COALESCE(lead_ref.id, org.id), 'quote_discount', 'pending', $7::jsonb, NOW()\n  FROM org LEFT JOIN lead_ref ON true\n  WHERE $8::boolean = true\n  RETURNING id\n),\nupd_lead AS (\n  UPDATE leads\n  SET\n    status = $9::text,\n    score = LEAST(100, GREATEST(0, COALESCE(score, 50) + $10::numeric)),\n    metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object('last_orchestration', NOW(), 'next_best_action', $11::text, 'recommended_package', $12::text),\n    updated_at = NOW()\n  WHERE id = (SELECT id FROM lead_ref)\n  RETURNING id, status, score\n),\nins_outbox AS (\n  INSERT INTO event_outbox (organization_id, event_name, aggregate_type, aggregate_id, correlation_id, payload, status)\n  SELECT org.id, 'orchestration.decision.dispatched', 'lead', lead_ref.id, $6::uuid, $5::jsonb || jsonb_build_object('interaction_id', (SELECT id FROM ins_interaction)), 'pending'\n  FROM org LEFT JOIN lead_ref ON true\n  RETURNING id\n)\nSELECT\n  (SELECT id FROM ins_interaction) AS id,\n  (SELECT id FROM ins_task) AS task_id,\n  (SELECT id FROM ins_approval) AS approval_id,\n  COALESCE((SELECT id FROM upd_lead), $2::uuid) AS lead_id,\n  COALESCE((SELECT status FROM upd_lead), $9::text) AS lead_status,\n  COALESCE((SELECT score FROM upd_lead), 50) AS lead_score;",
         "options": {
-          "queryReplacement": "={{ [ $json.organization_id, $json.lead_id, 'AI Orchestrator Decision - ' + $json.decision.chosen_tool, $json.decision.reason, JSON.stringify({ chosen_tool: $json.decision.chosen_tool, target_workflow: $json.decision.target_workflow, confidence: $json.decision.confidence, action_result: $json.action_result }), $json.correlation_id, JSON.stringify({ customer_name: $json.customer_name + ' — ' + $json.company_name, service_package: $json.tool_parameters.recommended_package, contract_period: $json.tool_parameters.contract_period || '12 tháng', proposed_value_vnd: $json.tool_parameters.quote_amount, discount_pct: $json.tool_parameters.discount_pct || 12, max_allowed_discount: 10, reason: $json.decision.reason, ai_recommendation: 'AI Orchestrator WF-03 đề xuất phê duyệt báo giá ' + $json.tool_parameters.recommended_package + ' để chốt deal nhanh.' }), $json.decision.chosen_tool === 'tool_generate_quote' ] }}"
+          "queryReplacement": "={{ [ $json.organization_id, $json.lead_id, 'AI Orchestrator Decision - ' + $json.decision.chosen_tool, $json.decision.reason, JSON.stringify({ chosen_tool: $json.decision.chosen_tool, target_workflow: $json.decision.target_workflow, confidence: $json.decision.confidence, action_result: $json.action_result }), $json.correlation_id, JSON.stringify({ customer_name: $json.customer_name + ' — ' + $json.company_name, service_package: $json.tool_parameters.recommended_package, contract_period: $json.tool_parameters.contract_period || '12 tháng', proposed_value_vnd: $json.tool_parameters.quote_amount, discount_pct: $json.tool_parameters.discount_pct || 12, max_allowed_discount: 10, reason: $json.decision.reason, ai_recommendation: 'AI Orchestrator WF-03 đề xuất phê duyệt báo giá ' + $json.tool_parameters.recommended_package + ' để chốt deal nhanh.' }), $json.decision.chosen_tool === 'tool_generate_quote', $json.lifecycle_update.next_status, $json.lifecycle_update.score_delta, $json.decision.chosen_tool, $json.tool_parameters.recommended_package ] }}"
         }
       },
       "id": "bb960003-7b70-4284-883a-44249be5c3df",
-      "name": "08 Save Orchestration Interaction",
+      "name": "07 Persist Orchestration & CRM",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
         1700,
-        100
-      ],
-      "credentials": {
-        "postgres": {
-          "id": "wf07Postgres",
-          "name": "Sales Agent Postgres"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "WITH upd AS (\n  UPDATE leads\n  SET\n    status = $1::text,\n    score = LEAST(100, GREATEST(0, COALESCE(score, 50) + $2::numeric)),\n    metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object('last_orchestration', NOW(), 'next_best_action', $3::text, 'recommended_package', $4::text),\n    updated_at = NOW()\n  WHERE id = (SELECT id FROM leads WHERE id = $5::uuid LIMIT 1)\n  RETURNING id, status, score\n)\nSELECT id, status, score FROM upd\nUNION ALL\nSELECT $5::uuid AS id, $1::character varying(40) AS status, 50::numeric(5,2) AS score\nWHERE NOT EXISTS (SELECT 1 FROM upd)\nLIMIT 1;",
-        "options": {
-          "queryReplacement": "={{ [ $('06 NBA Policy & Tool Dispatcher').first().json.lifecycle_update.next_status, $('06 NBA Policy & Tool Dispatcher').first().json.lifecycle_update.score_delta, $('06 NBA Policy & Tool Dispatcher').first().json.decision.chosen_tool, $('06 NBA Policy & Tool Dispatcher').first().json.tool_parameters.recommended_package, $('06 NBA Policy & Tool Dispatcher').first().json.lead_id ] }}"
-        }
-      },
-      "id": "3c720003-287c-4861-9c60-ec1e69b2da5f",
-      "name": "09 Update Lead State & Lifecycle",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.5,
-      "position": [
-        1940,
-        100
-      ],
-      "credentials": {
-        "postgres": {
-          "id": "wf07Postgres",
-          "name": "Sales Agent Postgres"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "INSERT INTO event_outbox (organization_id, event_name, aggregate_type, aggregate_id, correlation_id, payload, status)\nVALUES (COALESCE((SELECT id FROM organizations WHERE id = $1::uuid), (SELECT id FROM organizations LIMIT 1)), 'orchestration.decision.dispatched', 'lead', (SELECT id FROM leads WHERE id = $2::uuid LIMIT 1), $3::uuid, $4::jsonb, 'pending')\nRETURNING id;",
-        "options": {
-          "queryReplacement": "={{ [ $('06 NBA Policy & Tool Dispatcher').first().json.organization_id, $('06 NBA Policy & Tool Dispatcher').first().json.lead_id, $('06 NBA Policy & Tool Dispatcher').first().json.correlation_id, JSON.stringify({ chosen_tool: $('06 NBA Policy & Tool Dispatcher').first().json.decision.chosen_tool, target_workflow: $('06 NBA Policy & Tool Dispatcher').first().json.decision.target_workflow, action_result: $('06 NBA Policy & Tool Dispatcher').first().json.action_result, interaction_id: $('08 Save Orchestration Interaction').first().json.id }) ] }}"
-        }
-      },
-      "id": "5e1f0003-3e4b-449e-8fa9-99ff2461d567",
-      "name": "10 Outbox Event Dispatch",
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.5,
-      "position": [
-        2180,
         100
       ],
       "credentials": {
@@ -232,7 +186,7 @@
         }
       },
       "id": "7a8b0003-3e4b-449e-8fa9-99ff2461d567",
-      "name": "11 PostgreSQL Update Run",
+      "name": "08 Finalize Workflow Run",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
@@ -251,11 +205,11 @@
         "options": {
           "responseCode": 200
         },
-        "responseBody": "={{ JSON.stringify({ status: \"success\", data: { lead_id: $(\"06 NBA Policy & Tool Dispatcher\").first().json.lead_id, customer_name: $(\"06 NBA Policy & Tool Dispatcher\").first().json.customer_name, customer_phone: $(\"06 NBA Policy & Tool Dispatcher\").first().json.customer_phone, company_name: $(\"06 NBA Policy & Tool Dispatcher\").first().json.company_name, decision: $(\"06 NBA Policy & Tool Dispatcher\").first().json.decision, action_result: $(\"06 NBA Policy & Tool Dispatcher\").first().json.action_result, approval_id: ($(\"08 Save Orchestration Interaction\").first()?.json || {}).approval_id || null, task_id: ($(\"08 Save Orchestration Interaction\").first()?.json || {}).task_id || null, interaction_id: ($(\"08 Save Orchestration Interaction\").first()?.json || {}).id || null, updated_lead: $(\"09 Update Lead State & Lifecycle\").first()?.json || {}, workflow_run_id: $(\"06 NBA Policy & Tool Dispatcher\").first().json.workflow_run_id, correlation_id: $(\"06 NBA Policy & Tool Dispatcher\").first().json.correlation_id } }) }}",
+        "responseBody": "={{ JSON.stringify({ status: \"success\", data: { lead_id: $(\"06 NBA Policy & Tool Dispatcher\").first().json.lead_id, customer_name: $(\"06 NBA Policy & Tool Dispatcher\").first().json.customer_name, customer_phone: $(\"06 NBA Policy & Tool Dispatcher\").first().json.customer_phone, company_name: $(\"06 NBA Policy & Tool Dispatcher\").first().json.company_name, decision: $(\"06 NBA Policy & Tool Dispatcher\").first().json.decision, action_result: $(\"06 NBA Policy & Tool Dispatcher\").first().json.action_result, approval_id: ($(\"07 Persist Orchestration & CRM\").first()?.json || {}).approval_id || null, task_id: ($(\"07 Persist Orchestration & CRM\").first()?.json || {}).task_id || null, interaction_id: ($(\"07 Persist Orchestration & CRM\").first()?.json || {}).id || null, updated_lead: { id: ($(\"07 Persist Orchestration & CRM\").first()?.json || {}).lead_id, status: ($(\"07 Persist Orchestration & CRM\").first()?.json || {}).lead_status, score: ($(\"07 Persist Orchestration & CRM\").first()?.json || {}).lead_score }, workflow_run_id: $(\"06 NBA Policy & Tool Dispatcher\").first().json.workflow_run_id, correlation_id: $(\"06 NBA Policy & Tool Dispatcher\").first().json.correlation_id } }) }}",
         "respondWith": "json"
       },
       "id": "9c0d0003-3e4b-449e-8fa9-99ff2461d567",
-      "name": "13 Respond to Webhook",
+      "name": "09 Respond to Webhook",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
@@ -266,7 +220,7 @@
     {
       "parameters": {},
       "id": "f58c0003-7b29-455b-8664-9dafc9b87b22",
-      "name": "14 Error Trigger",
+      "name": "10 Error Trigger",
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
       "position": [
@@ -279,7 +233,7 @@
         "jsCode": "// WF-03 | Stage 15 - Error Handle\nconst err = $input.first().json?.execution?.error || {};\nconst failedNode = $input.first().json?.execution?.lastNodeExecuted || 'unknown';\n\nlet workflowRunId = null;\ntry { workflowRunId = $('05 Create Workflow Run').first()?.json?.id || null; } catch (e) {}\n\nreturn [{\n  json: {\n    workflowRunId,\n    error: { message: err.message || 'Orchestration execution failed', failedNode, timestamp: new Date().toISOString() }\n  }\n}];"
       },
       "id": "fa450003-e4b5-4a41-b842-8c11e74bcf65",
-      "name": "15 Error Handle",
+      "name": "11 Error Handle",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
@@ -296,7 +250,7 @@
         }
       },
       "id": "cb140003-4e76-4dc5-8f67-8e68e4d4128f",
-      "name": "16 Persist Error",
+      "name": "12 Persist Error",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.5,
       "position": [
@@ -374,66 +328,33 @@
         ]
       ]
     },
-    "08 Save Orchestration Interaction": {
+    "08 Finalize Workflow Run": {
       "main": [
         [
           {
-            "node": "09 Update Lead State & Lifecycle",
+            "node": "09 Respond to Webhook",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "09 Update Lead State & Lifecycle": {
+    "10 Error Trigger": {
       "main": [
         [
           {
-            "node": "10 Outbox Event Dispatch",
+            "node": "11 Error Handle",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "10 Outbox Event Dispatch": {
+    "11 Error Handle": {
       "main": [
         [
           {
-            "node": "11 PostgreSQL Update Run",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "11 PostgreSQL Update Run": {
-      "main": [
-        [
-          {
-            "node": "13 Respond to Webhook",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "14 Error Trigger": {
-      "main": [
-        [
-          {
-            "node": "15 Error Handle",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "15 Error Handle": {
-      "main": [
-        [
-          {
-            "node": "16 Persist Error",
+            "node": "12 Persist Error",
             "type": "main",
             "index": 0
           }
@@ -444,7 +365,18 @@
       "main": [
         [
           {
-            "node": "08 Save Orchestration Interaction",
+            "node": "07 Persist Orchestration & CRM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "07 Persist Orchestration & CRM": {
+      "main": [
+        [
+          {
+            "node": "08 Finalize Workflow Run",
             "type": "main",
             "index": 0
           }
