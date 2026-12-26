@@ -711,7 +711,7 @@ export const RETAIL_PRODUCTS: RetailProduct[] = [
     variant: "Tr\u1eafng \u00c1nh Sao (Starlight)",
     sku: "MLPG3VN/A",
     list_price_vnd: 16490000,
-    sale_price_vnd: 13090000,
+    sale_price_vnd: 13490001,
     discount_vnd: 3000000,
     gift: "T\u1eb7ng s\u1ea1c 20W + D\u00e1n m\u00e0n h\u00ecnh",
     stock_hn: 15,
