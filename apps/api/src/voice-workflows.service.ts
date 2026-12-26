@@ -392,9 +392,7 @@ export class VoiceWorkflowsService implements OnModuleInit {
   }
 
   /**
-   * BƯỚC 3: Đọc Text thành Giọng Nói
-   * - Giọng mặc định: Sử dụng Gemini 3.8 Flash TTS siêu biểu cảm, giàu cảm xúc và tự nhiên
-   * - Giọng tự train: Sử dụng Custom Voice Clone Free 100% cục bộ
+   * BƯỚC 3: Đọc Text thành Giọng Nói (TTS) bằng VieNeu-TTS v3 Turbo 48kHz
    */
   async synthesizeSpeech(dto: TtsRequestDto) {
     const selectedVoice = this.resolveVoice(dto.voice_id);
